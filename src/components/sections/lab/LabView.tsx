@@ -32,7 +32,7 @@ interface Choice {
   inputs: Inputs;
 }
 
-const field = "mt-1 block min-h-11 w-full rounded-card border border-[#c8d0de] bg-paper px-3 text-base font-normal";
+const field = "mt-1 block min-h-11 w-full rounded-card border border-field bg-paper px-3 text-base font-normal";
 const isDate = (s: string | null): s is string => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
 
 /** Reads a shared link. Anything missing or wrong falls back to the starting choice. */

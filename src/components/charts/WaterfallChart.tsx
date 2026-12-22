@@ -52,7 +52,7 @@ export function WaterfallChart({ steps, format, stepFormat, axisFormat, label, h
           type: "custom",
           encode: { x: 0, y: [1, 2] },
           data: bars.map((b, i) => [i, b.from, b.to]),
-          markLine: { silent: true, symbol: "none", label: { show: false }, lineStyle: { color: "#aab5c8", type: "solid", width: 1 }, data: [{ yAxis: 0 }] },
+          markLine: { silent: true, symbol: "none", label: { show: false }, lineStyle: { color: COLORS.guide, type: "solid", width: 1 }, data: [{ yAxis: 0 }] },
           renderItem: (params: CustomSeriesRenderItemParams, api: CustomSeriesRenderItemAPI) => {
             const i = params.dataIndex;
             const step = steps[i];

@@ -66,7 +66,8 @@ src/config/                  Funds, colours, page list, method texts
 - **Add a page:** create it in `src/app/`, then add it to `PAGES` in `src/config/navigation.ts`.
 - **Add a Fund Lab calculation:** describe it in `sections/lab/calculations.ts` and add its result to `results.tsx`.
 - **Explain a measure:** add it to `src/config/methods.ts`, then pass its id as `method` to a `ChartCard`.
-- **Change colours:** `src/config/theme.ts` for charts, `src/app/globals.css` for the page.
+- **Change colours:** `src/app/globals.css` holds every colour, once for the light theme and once for the dark one. `src/config/theme.ts` gives them names for the charts.
+- **Change the prism on the home page:** `<Hero art="glass" />` in `src/app/page.tsx`. The choices are `charts`, `glass`, `layers`, `facets` and `line`.
 
 ## How the sample data works
 

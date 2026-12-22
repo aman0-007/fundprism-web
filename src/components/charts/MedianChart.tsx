@@ -44,7 +44,7 @@ export function MedianChart({ name, series: all, median, format, axisFormat, lab
       tooltip: {
         ...tooltip,
         trigger: "axis",
-        axisPointer: { type: "line", lineStyle: { color: "#aab5c8", type: [3, 3] } },
+        axisPointer: { type: "line", lineStyle: { color: COLORS.guide, type: [3, 3] } },
         formatter: (raw: unknown) => {
           // Only the last series holds real dates; the coloured ones include added crossing points.
           const point = (raw as { seriesIndex: number; dataIndex: number }[]).find((r) => r.seriesIndex === 2);
@@ -70,7 +70,7 @@ export function MedianChart({ name, series: all, median, format, axisFormat, lab
             silent: true,
             symbol: "none",
             lineStyle: { color: COLORS.muted, type: [5, 4], width: 1.25 },
-            label: { ...textStyle, color: COLORS.ink, fontWeight: 600, position: "insideStartTop", backgroundColor: "rgba(255,255,255,0.88)", padding: [2, 4], formatter: `Median ${format(median)}` },
+            label: { ...textStyle, color: COLORS.ink, fontWeight: 600, position: "insideStartTop", backgroundColor: COLORS.label, padding: [2, 4], formatter: `Median ${format(median)}` },
             data: [{ yAxis: median }],
           },
         },

@@ -37,7 +37,7 @@ export function NumberField({ label, value, onChange, min, max, step = 1, unit }
             const v = Number(e.target.value);
             if (e.target.value !== "" && v >= min && v <= max) onChange(v);
           }}
-          className={`min-h-11 w-full min-w-0 rounded-card border bg-paper px-3 ${valid ? "border-[#c8d0de]" : "border-2 border-amber"}`}
+          className={`min-h-11 w-full min-w-0 rounded-card border bg-paper px-3 ${valid ? "border-field" : "border-2 border-amber"}`}
         />
         {unit && <span className="shrink-0 text-sm text-muted">{unit}</span>}
       </div>

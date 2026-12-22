@@ -24,7 +24,7 @@ export function MethodList() {
       <div className="self-start lg:sticky lg:top-24">
         <label className="block text-sm font-medium">
           Find a measure
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} className="mt-1 block min-h-11 w-full rounded-card border border-[#c8d0de] bg-paper px-3 text-base font-normal" />
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} className="mt-1 block min-h-11 w-full rounded-card border border-field bg-paper px-3 text-base font-normal" />
         </label>
         <p className="mt-2 text-sm text-muted" aria-live="polite">{count} of {METHOD_COUNT} measures</p>
         <nav aria-label="Groups of measures" className="mt-4 hidden lg:block">

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { PAGES } from "@/config/navigation";
 import { Logo } from "./Logo";
+import { ThemeToggle } from "./ThemeToggle";
 
 const section = (path: string) => path.split("/")[1];
 
@@ -32,7 +33,9 @@ export function Header() {
         <Link href="/" aria-label="FundPrism home">
           <Logo />
         </Link>
-        <nav aria-label="Main" className="hidden gap-1 lg:flex">{links}</nav>
+        <nav aria-label="Main" className="ml-auto hidden gap-1 lg:flex">{links}</nav>
+        <div className="ml-auto flex items-center gap-2 lg:ml-3">
+        <ThemeToggle />
         <button
           type="button"
           className="rounded-card border border-line px-3 py-2 font-medium lg:hidden"
@@ -42,6 +45,7 @@ export function Header() {
         >
           {open ? "Close" : "Menu"}
         </button>
+        </div>
       </div>
       {open && (
         <nav id="mobile-menu" aria-label="Main" className="border-t border-line px-4 py-2 sm:px-6 lg:hidden">

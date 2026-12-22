@@ -43,12 +43,13 @@ export function CaptureChart({ points }: { points: CapturePoint[] }) {
         { type: "line", silent: true, showSymbol: false, color: COLORS.muted, lineStyle: { width: 1.5, type: [6, 4] }, data: [[lo, lo], [hi, hi]] },
         {
           type: "scatter",
+          emphasis: { disabled: true },
           data: ordered.map((p) => ({
             id: p.id,
             point: p,
             value: [p.down, p.up],
             symbolSize: p.color ? 18 : 11,
-            itemStyle: { opacity: 1, color: p.color ?? "#c3cddd", borderColor: COLORS.surface, borderWidth: 2 },
+            itemStyle: { opacity: 1, color: p.color ?? COLORS.quiet, borderColor: COLORS.surface, borderWidth: 2 },
             label: { show: !!p.color, position: "right", formatter: p.name.split(" ")[0], ...textStyle, color: COLORS.ink, fontWeight: 600 },
           })),
         },

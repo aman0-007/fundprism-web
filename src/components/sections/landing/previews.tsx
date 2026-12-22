@@ -28,7 +28,7 @@ export function BoardPreview({ rows }: { rows: (Quartile | null)[][] }) {
   const h = (H - 2 * PAD) / rows.length;
   return (
     <Frame label="Coloured grid of fund rankings">
-      {rows.map((r, i) => r.map((q, k) => <rect key={`${i}-${k}`} x={PAD + k * w + 1.5} y={PAD + i * h + 1.5} width={w - 3} height={h - 3} rx="4" fill={q ? QUARTILE[q].fill : "#eef2f8"} />))}
+      {rows.map((r, i) => r.map((q, k) => <rect key={`${i}-${k}`} x={PAD + k * w + 1.5} y={PAD + i * h + 1.5} width={w - 3} height={h - 3} rx="4" fill={q ? QUARTILE[q].fill : COLORS.mist} />))}
     </Frame>
   );
 }
@@ -85,7 +85,7 @@ export function OverlapPreview({ values }: { values: number[][] }) {
         const c = sequentialColor(v / 0.8);
         return (
           <g key={`${i}-${k}`}>
-            <rect x={PAD + k * w + 1.5} y={PAD + i * h + 1.5} width={w - 3} height={h - 3} rx="5" fill={i === k ? "#f5f7fb" : c.fill} />
+            <rect x={PAD + k * w + 1.5} y={PAD + i * h + 1.5} width={w - 3} height={h - 3} rx="5" fill={i === k ? "var(--canvas)" : c.fill} />
             {i !== k && <text x={PAD + (k + 0.5) * w} y={PAD + (i + 0.5) * h + 4.5} textAnchor="middle" fontSize="13" fontWeight="600" fill={c.text}>{pct(v, 0)}</text>}
           </g>
         );

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { CategoryGrowth } from "@/components/sections/landing/CategoryGrowth";
-import { PrismHero, type PrismFund } from "@/components/sections/landing/PrismHero";
+import { Hero } from "@/components/sections/landing/Hero";
 import { TryIt } from "@/components/sections/landing/TryIt";
 import { BoardPreview, BridgePreview, FallPreview, LinePreview, OverlapPreview } from "@/components/sections/landing/previews";
 import { METHOD_COUNT } from "@/config/methods";
@@ -10,9 +10,8 @@ import { overlap } from "@/lib/calculations/compare";
 import { sip } from "@/lib/calculations/performance";
 import { PERIODS, rollingReturns } from "@/lib/calculations/returns";
 import { drawdown } from "@/lib/calculations/risk";
-import { benchmarkSeries, getFund, getFunds, getMarket, navSeries } from "@/lib/data/load";
+import { benchmarkSeries, getFund, getFunds, navSeries } from "@/lib/data/load";
 import { categoryView, fundAttribution, medianRolling, peerReturns } from "@/lib/data/views";
-import { day } from "@/lib/format";
 import type { Series } from "@/types";
 
 const EXAMPLE = "satpura-flexi-cap";
@@ -61,23 +60,14 @@ const FAQ = [
   ["What is FundPrism?", "A free website for studying mutual funds. It ranks them, measures their risk and explains where their returns came from, using charts instead of factsheets."],
   ["Are these real funds?", "No. Every fund, fund house, company and price is invented, so nothing here says anything about a real investment. The calculations are real and work the same way on real data."],
   ["Do I need to know finance?", "No. Each chart says in one line what it means, and the Methods page explains every term. If you already know the terms, the formulas are there too."],
-  ["What do the colours mean?", "Blue means ahead of similar funds, red means behind. The darkest shades are the top and bottom quarters. Labels such as Q1 always appear too, so you never have to rely on colour."],
+  ["What do the colours mean?", "Blue means ahead of similar funds, red means behind. The strongest shades are the top and bottom quarters. Labels such as Q1 always appear too, so you never have to rely on colour."],
   ["Do I need an account?", "No. There is no login and no payment. Everything on the site is open."],
 ];
 
 const sectionClass = "mx-auto max-w-7xl px-4 sm:px-6";
 
 export default function Home() {
-  const market = getMarket();
   const all = getFunds();
-  const funds = all.map((f): PrismFund => {
-    const a = fundAttribution(f.id, 12)!;
-    return {
-      id: f.id, name: f.name, category: f.category, assetClass: f.assetClass,
-      total: a.fund, market: a.benchmark, sectors: a.allocation,
-      picks: a.selection + a.interaction, costs: a.residual,
-    };
-  });
   const lines = CATEGORIES.map((c) => ({ name: c.name, color: CATEGORY_COLOR[c.id], series: weekly(benchmarkSeries(c.id)) }));
   const board = [...categoryView("flexi-cap").rows].sort((a, b) => (a.cells["3Y"]?.rank ?? 99) - (b.cells["3Y"]?.rank ?? 99));
   const shown = [0, 1, 4, 7, 10].map((i) => board[i].fund.id);
@@ -89,13 +79,13 @@ export default function Home() {
 
   return (
     <>
-      <PrismHero funds={funds} initialId={EXAMPLE} period={`One year to ${day(market.asOf)}`} />
-      <div className="bg-deep text-white">
+      <Hero />
+      <div className="border-b border-line bg-paper">
         <dl className={`${sectionClass} pb-14`}>
-          <div className="grid gap-x-10 gap-y-6 border-t border-white/15 pt-8 sm:grid-cols-3">
+          <div className="grid gap-x-10 gap-y-6 border-t border-line pt-8 sm:grid-cols-3">
             {counts.map(([n, text]) => (
               <div key={text} className="flex items-baseline gap-3">
-                <dt className="order-2 text-haze">{text}</dt>
+                <dt className="order-2 text-muted">{text}</dt>
                 <dd className="display text-3xl font-semibold">{n}</dd>
               </div>
             ))}
@@ -174,14 +164,14 @@ export default function Home() {
       </section>
 
       <section className={sectionClass}>
-        <div className="flex flex-wrap items-center justify-between gap-6 rounded-[18px] bg-deep px-6 py-10 text-white sm:px-10">
+        <div className="flex flex-wrap items-center justify-between gap-6 rounded-[18px] bg-band px-6 py-10 sm:px-10">
           <div>
             <h2 className="text-2xl sm:text-3xl">Pick a fund and look inside</h2>
-            <p className="mt-2 text-haze">Start with the rankings, or run your own numbers in the Fund Lab.</p>
+            <p className="mt-2 text-muted">Start with the rankings, or run your own numbers in the Fund Lab.</p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <Link href="/explore/" className="rounded-card bg-brand-bright px-5 py-3 font-semibold hover:bg-brand">Explore the funds</Link>
-            <Link href="/lab/" className="rounded-card border border-white/25 px-5 py-3 font-semibold hover:bg-white/10">Open Fund Lab</Link>
+            <Link href="/explore/" className="rounded-card bg-action px-5 py-3 font-semibold text-white hover:bg-action-dark">Explore the funds</Link>
+            <Link href="/lab/" className="rounded-card border border-field bg-paper px-5 py-3 font-semibold hover:border-brand hover:text-brand">Open Fund Lab</Link>
           </div>
         </div>
       </section>

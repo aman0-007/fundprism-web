@@ -35,7 +35,7 @@ export function FundHeader({ meta, funds, asOf }: Props) {
           <h1 className="text-3xl sm:text-[2.625rem]">{meta.name}</h1>
           <p className="mt-2 text-muted">{meta.amcName}. Direct plan, growth option. Figures to {day(asOf)}.</p>
           <p className="mt-4 flex flex-wrap gap-3 text-[0.9375rem]">
-            <Link href={`/lab/?fund=${meta.id}`} className="rounded-card bg-brand px-4 py-2 font-semibold text-white hover:bg-brand-dark">Calculate with this fund</Link>
+            <Link href={`/lab/?fund=${meta.id}`} className="rounded-card bg-action px-4 py-2 font-semibold text-white hover:bg-action-dark">Calculate with this fund</Link>
             <Link href={`/compare/?f=${meta.id},${rival}`} className="rounded-card border border-line bg-paper px-4 py-2 font-semibold hover:border-brand hover:text-brand">Compare it</Link>
           </p>
         </div>

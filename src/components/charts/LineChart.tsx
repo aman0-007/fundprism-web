@@ -52,7 +52,7 @@ export function LineChart({ lines, format, axisFormat = format, label, height, z
       tooltip: {
         ...tooltip,
         trigger: "axis",
-        axisPointer: { type: "line", lineStyle: { color: "#aab5c8", type: [3, 3] } },
+        axisPointer: { type: "line", lineStyle: { color: COLORS.guide, type: [3, 3] } },
         formatter: (raw: unknown) => {
           const rows = raw as { seriesName: string; color: string; value: [string, number] }[];
           return `<b>${day(rows[0].value[0])}</b>` + rows.map((r) => tipRow(r.color, r.seriesName, format(r.value[1]))).join("");
@@ -83,7 +83,7 @@ export function LineChart({ lines, format, axisFormat = format, label, height, z
                 silent: true,
                 symbol: "none",
                 data: [
-                  ...(zeroLine ? [{ yAxis: 0, label: { show: false }, lineStyle: { color: "#aab5c8", type: "solid" as const, width: 1 } }] : []),
+                  ...(zeroLine ? [{ yAxis: 0, label: { show: false }, lineStyle: { color: COLORS.guide, type: "solid" as const, width: 1 } }] : []),
                   ...(reference
                     ? [{ yAxis: reference.value, label: { ...textStyle, position: "insideStartTop" as const, formatter: reference.name }, lineStyle: { color: COLORS.muted, type: "dashed" as const, width: 1.5 } }]
                     : []),

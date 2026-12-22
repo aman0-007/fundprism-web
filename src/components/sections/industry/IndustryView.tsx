@@ -86,7 +86,7 @@ function Shares({ houses, funds, dates, scope }: { houses: HouseShare[]; funds: 
               >
                 <span className="text-muted">{i + 1}</span>
                 <span className="truncate underline underline-offset-4">{h.name.replace(" Mutual Fund", "")}</span>
-                <span aria-hidden="true" className="h-3.5"><span className="block h-full rounded-[4px]" style={{ width: `${(h.share / max) * 100}%`, background: h.amcId === chosen ? COLORS.fund : "#c3cddd" }} /></span>
+                <span aria-hidden="true" className="h-3.5"><span className="block h-full rounded-[4px]" style={{ width: `${(h.share / max) * 100}%`, background: h.amcId === chosen ? COLORS.fund : COLORS.quiet }} /></span>
               </button>
               <EvidenceButton className="min-h-11" label={`${h.name}, share ${pct(h.share)}`} evidence={() => shareEvidence(houses, funds, h.amcId, scope)}>{pct(h.share)}</EvidenceButton>
               <EvidenceButton className="min-h-11 text-xs" label={`${h.name}, 12-month change ${bps(h.change)}`} evidence={() => shareChangeEvidence(houses, h.amcId, scope, dates)}>{bps(h.change)}</EvidenceButton>

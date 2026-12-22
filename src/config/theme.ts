@@ -1,49 +1,63 @@
 /**
- * Chart colours. Categorical set checked for colour-blind separation and
- * contrast on white. The CSS tokens in globals.css use the same values.
+ * Chart colours, as names of the CSS variables in app/globals.css. The browser
+ * fills them in, so charts follow the light and dark theme without redrawing.
+ * Both sets were checked for colour-blind separation on their own background.
  */
 export const COLORS = {
-  ink: "#1c2538",
-  muted: "#5b667a",
-  grid: "#e6eaf2",
-  surface: "#ffffff",
-  fund: "#3b6ad0",
-  benchmark: "#8290a8",
-  median: "#e0a04a",
-  green: "#2a9d7f",
-  violet: "#8f6bd6",
-  below: "#cb524e",
+  ink: "var(--ink)",
+  muted: "var(--muted)",
+  surface: "var(--paper)",
+  mist: "var(--mist)",
+  grid: "var(--c-grid)",
+  axis: "var(--c-axis)",
+  /** Zero lines and the line that follows the pointer. */
+  guide: "var(--c-guide)",
+  /** Peers behind the chosen fund. */
+  quiet: "var(--c-quiet)",
+  hover: "var(--c-hover)",
+  /** Behind a label that crosses a line. */
+  label: "var(--c-label)",
+  fund: "var(--c-fund)",
+  benchmark: "var(--c-benchmark)",
+  median: "var(--c-median)",
+  green: "var(--c-green)",
+  violet: "var(--c-violet)",
+  below: "var(--c-below)",
 } as const;
 
 /** Blue is ahead of peers, red is behind. The pair stays apart for colour-blind readers. Q labels always appear with them. */
 export const QUARTILE = {
-  1: { fill: "#3b6ad0", text: "#ffffff", label: "Q1", name: "Top quarter" },
-  2: { fill: "#cddcf8", text: "#1c2538", label: "Q2", name: "Second quarter" },
-  3: { fill: "#f9d9d2", text: "#1c2538", label: "Q3", name: "Third quarter" },
-  4: { fill: "#cb524e", text: "#ffffff", label: "Q4", name: "Bottom quarter" },
+  1: { fill: "var(--q1)", text: "#ffffff", label: "Q1", name: "Top quarter" },
+  2: { fill: "var(--q2)", text: COLORS.ink, label: "Q2", name: "Second quarter" },
+  3: { fill: "var(--q3)", text: COLORS.ink, label: "Q3", name: "Third quarter" },
+  4: { fill: "var(--q4)", text: "#ffffff", label: "Q4", name: "Bottom quarter" },
 } as const;
 
-const mix = (a: string, b: string, t: number) =>
-  "#" + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, "0")).join("");
+/** `t` from 0 to 1 is how much of the colour to mix into the neutral background. */
+const tint = (color: string, t: number) => `color-mix(in srgb, ${color} ${Math.round(t * 100)}%, var(--heat-zero))`;
 
-/** Heatmap colour for a value from −1 to 1: red below zero, grey at zero, blue above. */
+/** The strongest cells take the full colour with white text. In between, neither white nor dark text reads well. */
+const FULL = 0.78;
+const shade = (color: string, t: number) => (t > FULL ? { fill: color, text: "#ffffff" } : { fill: tint(color, t), text: COLORS.ink });
+
+/** Heatmap colour for a value from −1 to 1: red below zero, neutral at zero, blue above. */
 export function heatColor(x: number): { fill: string; text: string } {
   const t = Math.min(1, Math.abs(x)) ** 0.8;
-  return { fill: mix("#f4f6fa", x < 0 ? QUARTILE[4].fill : QUARTILE[1].fill, t), text: t > 0.78 ? "#ffffff" : COLORS.ink };
+  return shade(x < 0 ? QUARTILE[4].fill : QUARTILE[1].fill, t);
 }
 
-/** Single-hue steps, light to dark, for ordered groups such as company size. */
+/** Single-hue steps, strong to faint, for ordered groups such as company size. */
 export const STEPS = [
-  { fill: "#3b6ad0", text: "#ffffff" },
-  { fill: "#86a8ea", text: "#1c2538" },
-  { fill: "#cddcf8", text: "#1c2538" },
-  { fill: "#e6eaf2", text: "#1c2538" },
+  { fill: "var(--q1)", text: "#ffffff" },
+  { fill: "var(--step-2)", text: "var(--step-2-text)" },
+  { fill: "var(--q2)", text: COLORS.ink },
+  { fill: "var(--c-grid)", text: COLORS.ink },
 ] as const;
 
-/** One hue from light to dark, for values that only run upwards from zero. */
+/** One hue from faint to strong, for values that only run upwards from zero. */
 export function sequentialColor(x: number): { fill: string; text: string } {
   const t = Math.max(0, Math.min(1, x));
-  return { fill: mix("#eff4fd", QUARTILE[1].fill, t), text: t > 0.8 ? "#ffffff" : COLORS.ink };
+  return shade(QUARTILE[1].fill, t);
 }
 
 /** Each category has one colour wherever categories are compared. */

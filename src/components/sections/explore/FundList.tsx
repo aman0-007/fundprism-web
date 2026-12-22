@@ -32,7 +32,7 @@ export function FundList({ funds }: { funds: FundMeta[] }) {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="mt-1 block min-h-11 w-full rounded-card border border-[#c8d0de] bg-paper px-3 text-base font-normal"
+            className="mt-1 block min-h-11 w-full rounded-card border border-field bg-paper px-3 text-base font-normal"
           />
         </label>
         <label className="text-sm font-medium">
@@ -40,7 +40,7 @@ export function FundList({ funds }: { funds: FundMeta[] }) {
           <select
             value={sort}
             onChange={(e) => setSort(e.target.value as SortKey)}
-            className="mt-1 block min-h-11 rounded-card border border-[#c8d0de] bg-paper px-3 text-base font-normal"
+            className="mt-1 block min-h-11 rounded-card border border-field bg-paper px-3 text-base font-normal"
           >
             <option value="name">Name</option>
             <option value="aum">Largest first</option>

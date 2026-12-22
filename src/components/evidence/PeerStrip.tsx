@@ -29,9 +29,9 @@ export function PeerStrip({ strip }: { strip: NonNullable<Evidence["strip"]> }) 
         ))}
         {index && <span className="absolute -top-2.5 size-0 -translate-x-1/2 border-x-[6px] border-t-[9px] border-x-transparent border-t-ink" style={{ left: `${at(index.value)}%` }} />}
         {points.filter((p) => !p.own).map((p) => (
-          <span key={p.name} title={`${p.name}: ${format(p.value)}`} className="absolute top-1/2 size-2.5 -translate-1/2 rounded-full border-2 border-white" style={{ left: `${at(p.value)}%`, background: COLORS.muted }} />
+          <span key={p.name} title={`${p.name}: ${format(p.value)}`} className="absolute top-1/2 size-2.5 -translate-1/2 rounded-full border-2 border-paper" style={{ left: `${at(p.value)}%`, background: COLORS.muted }} />
         ))}
-        {own && <span title={`${own.name}: ${format(own.value)}`} className="absolute top-1/2 size-5 -translate-1/2 rounded-full border-[3px] border-white bg-ink" style={{ left: `${at(own.value)}%` }} />}
+        {own && <span title={`${own.name}: ${format(own.value)}`} className="absolute top-1/2 size-5 -translate-1/2 rounded-full border-[3px] border-paper bg-ink" style={{ left: `${at(own.value)}%` }} />}
       </div>
       <div className="mt-1.5 flex justify-between text-sm text-muted">
         <span>Lowest {format(low)}</span>

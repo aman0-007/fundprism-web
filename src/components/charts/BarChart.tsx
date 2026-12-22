@@ -43,7 +43,7 @@ export function BarChart({ categories, series, format, axisFormat = format, labe
       tooltip: {
         ...tooltip,
         trigger: "axis",
-        axisPointer: { type: "shadow", shadowStyle: { color: "rgba(59,106,208,0.06)" } },
+        axisPointer: { type: "shadow", shadowStyle: { color: COLORS.hover } },
         formatter: (raw: unknown) => {
           const rows = raw as { dataIndex: number; name: string; seriesIndex: number; value: number | null }[];
           const at = rows[0].dataIndex;
@@ -58,13 +58,14 @@ export function BarChart({ categories, series, format, axisFormat = format, labe
       yAxis: horizontal ? names : values,
       series: series.map((s, k) => ({
         type: "bar",
+        emphasis: { disabled: true },
         name: s.name,
         stack: stacked ? "all" : undefined,
         barMaxWidth: horizontal ? 14 : 22,
         barGap: "18%",
         barCategoryGap: "28%",
         color: s.color,
-        markLine: k === 0 ? { silent: true, symbol: "none", label: { show: false }, lineStyle: { color: "#aab5c8", type: "solid" as const, width: 1 }, data: [horizontal ? { xAxis: 0 } : { yAxis: 0 }] } : undefined,
+        markLine: k === 0 ? { silent: true, symbol: "none", label: { show: false }, lineStyle: { color: COLORS.guide, type: "solid" as const, width: 1 }, data: [horizontal ? { xAxis: 0 } : { yAxis: 0 }] } : undefined,
         cursor: onSelect ? "pointer" : "default",
         data: s.values.map((v) => {
           const down = v !== null && v < 0;

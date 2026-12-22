@@ -56,7 +56,7 @@ export function CompareView({ data }: { data: CompareData }) {
           <div key={slot} className="border-t-4 pt-3" style={{ borderColor: id ? SLOTS[slot] : "var(--color-line)" }}>
             <label className="block text-sm font-medium">
               Fund {slot + 1}
-              <select value={id ?? ""} onChange={(e) => put(slot, e.target.value || null)} className="mt-1 block min-h-11 w-full rounded-card border border-[#c8d0de] bg-paper px-3 text-base font-normal">
+              <select value={id ?? ""} onChange={(e) => put(slot, e.target.value || null)} className="mt-1 block min-h-11 w-full rounded-card border border-field bg-paper px-3 text-base font-normal">
                 <option value="">None</option>
                 {CATEGORIES.map((c) => (
                   <optgroup key={c.id} label={c.name}>

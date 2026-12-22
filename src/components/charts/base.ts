@@ -13,7 +13,7 @@ export const valueAxis = {
   axisLabel: textStyle,
 };
 export const lineAxis = {
-  axisLine: { lineStyle: { color: "#cbd3e1" } },
+  axisLine: { lineStyle: { color: COLORS.axis } },
   axisTick: { show: false },
   splitLine: { show: false },
   axisLabel: { ...textStyle, hideOverlap: true },
@@ -24,7 +24,7 @@ export const tooltip = {
   padding: [10, 12],
   textStyle: { fontFamily: FONT, color: COLORS.ink, fontSize: 13 },
   confine: true,
-  extraCssText: "border-radius:10px;box-shadow:0 8px 28px -10px rgb(28 37 56 / 0.28);",
+  extraCssText: "border-radius:10px;box-shadow:0 8px 28px -10px rgb(0 0 0 / 0.35);",
 };
 
 /** About this many points per line. More only makes a long line look jagged. */

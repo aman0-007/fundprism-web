@@ -17,7 +17,7 @@ export function FundSelect({ funds, value, onChange, label = "Fund" }: Props) {
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 block min-h-11 w-full rounded-card border border-[#c8d0de] bg-paper px-3 text-base font-normal text-ink"
+        className="mt-1 block min-h-11 w-full rounded-card border border-field bg-paper px-3 text-base font-normal text-ink"
       >
         {CATEGORIES.map((c) => (
           <optgroup key={c.id} label={c.name}>

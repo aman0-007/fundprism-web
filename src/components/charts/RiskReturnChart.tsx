@@ -56,6 +56,7 @@ export function RiskReturnChart({ points, highlightId, height = 380, labelAll = 
       series: [
         {
           type: "scatter",
+          emphasis: { disabled: true },
           data: ordered.map((p) => ({
             id: p.id,
             point: p,
@@ -64,7 +65,8 @@ export function RiskReturnChart({ points, highlightId, height = 380, labelAll = 
             itemStyle: {
               opacity: 1,
               color: QUARTILE[p.quartile].fill,
-              borderColor: p.id === highlightId ? COLORS.ink : COLORS.surface,
+              // The outline keeps the two paler quarters visible on both backgrounds.
+              borderColor: p.id === highlightId ? COLORS.ink : p.quartile <= 2 ? COLORS.fund : COLORS.below,
               borderWidth: p.id === highlightId ? 2.5 : 1.5,
             },
             label: {

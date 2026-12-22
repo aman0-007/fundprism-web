@@ -45,7 +45,7 @@ export function ChartCard({ title, reading, controls, legend, table, note, metho
           ))}
         </ul>
       )}
-      <div className="mt-4 flex flex-1 flex-col justify-center">
+      <div className="mt-4 flex flex-1 flex-col justify-center has-[>ol:only-child]:justify-start has-[>ul:only-child]:justify-start">
         {showTable && table ? <DataTable table={table} title={title} /> : children}
       </div>
       <div className="mt-4 flex items-center justify-between gap-4 border-t border-line pt-3 text-sm text-muted">

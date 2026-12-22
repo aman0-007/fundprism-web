@@ -1,25 +1,106 @@
 @import "tailwindcss";
 @import "@fontsource-variable/figtree/wght.css";
 
+/* Dark styles apply when <html data-theme="dark">, which layout.tsx sets before the first paint. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 @theme {
   --font-sans: "Figtree Variable", system-ui, sans-serif;
-
-  --color-ink: #1c2538;
-  --color-muted: #5b667a;
-  --color-line: #e4e8f0;
-  --color-canvas: #f5f7fb;
-  --color-mist: #eef2f8;
-  --color-deep: #151d31;
-  --color-haze: #b8c3d9;
-  --color-brand-bright: #4a73e0;
-  --color-paper: #ffffff;
-  --color-brand: #3b63d0;
-  --color-brand-dark: #2c4fae;
-  --color-amber: #c97a1c;
-  --color-green: #2a9d7f;
-  --color-violet: #8f6bd6;
-
   --radius-card: 8px;
+}
+
+/* Tailwind classes such as bg-paper read the colours below, so both themes share one set of names. */
+@theme inline {
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-field: var(--field);
+  --color-canvas: var(--canvas);
+  --color-mist: var(--mist);
+  --color-paper: var(--paper);
+  --color-band: var(--band);
+  --color-brand: var(--brand);
+  --color-brand-dark: var(--brand-dark);
+  --color-action: var(--action);
+  --color-action-dark: var(--action-dark);
+  --color-amber: var(--c-median);
+}
+
+:root {
+  color-scheme: light;
+  --ink: #1c2538;
+  --muted: #5b667a;
+  --line: #e4e8f0;
+  --field: #c8d0de;
+  --canvas: #f5f7fb;
+  --mist: #eef2f8;
+  --paper: #ffffff;
+  --band: #e9effc;
+  /* Text and links. */
+  --brand: #3b63d0;
+  --brand-dark: #2c4fae;
+  /* Filled buttons, always with white text. */
+  --action: #3b63d0;
+  --action-dark: #2c4fae;
+  --shadow: 0 1px 2px rgb(28 37 56 / 0.04), 0 6px 20px -12px rgb(28 37 56 / 0.12);
+
+  /* Charts. config/theme.ts hands these names to the charts. */
+  --c-grid: #e6eaf2;
+  --c-axis: #cbd3e1;
+  --c-guide: #aab5c8;
+  --c-quiet: #c3cddd;
+  --c-hover: rgb(59 106 208 / 0.06);
+  --c-label: rgb(255 255 255 / 0.88);
+  --c-fund: #3b6ad0;
+  --c-benchmark: #8290a8;
+  --c-median: #e0a04a;
+  --c-green: #2a9d7f;
+  --c-violet: #8f6bd6;
+  --c-below: #c74b47;
+  --q1: #3b6ad0;
+  --q2: #cddcf8;
+  --q3: #f9d9d2;
+  --q4: #c74b47;
+  --heat-zero: #f4f6fa;
+  --step-2: #86a8ea;
+  --step-2-text: #1c2538;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #e9eef8;
+  --muted: #a3afc5;
+  --line: #2b3548;
+  --field: #45526b;
+  --canvas: #111825;
+  --mist: #253046;
+  --paper: #1a2233;
+  --band: #1d2a48;
+  --brand: #93b3fb;
+  --brand-dark: #b6ccfd;
+  --action: #426bd6;
+  --action-dark: #5580ea;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+
+  --c-grid: #2a3549;
+  --c-axis: #3d4a62;
+  --c-guide: #5d6b85;
+  --c-quiet: #46536c;
+  --c-hover: rgb(147 179 251 / 0.08);
+  --c-label: rgb(26 34 51 / 0.88);
+  --c-fund: #5e8bea;
+  --c-benchmark: #8e9bb4;
+  --c-median: #ca8b34;
+  --c-green: #35ab8a;
+  --c-violet: #a07fe6;
+  --c-below: #dc6660;
+  --q1: #426fd6;
+  --q2: #2b3e68;
+  --q3: #523138;
+  --q4: #c24f4b;
+  --heat-zero: #242e42;
+  --step-2: #35538f;
+  --step-2-text: #e9eef8;
 }
 
 @layer base {
@@ -27,8 +108,8 @@
   /* On phones the fund tabs sit under the header, so jumps must stop lower. */
   @media (width < 64rem) { html:has([data-fund-tabs]) { scroll-padding-top: 8.5rem; } }
   body {
-    background: var(--color-canvas);
-    color: var(--color-ink);
+    background: var(--canvas);
+    color: var(--ink);
     font-family: var(--font-sans);
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
@@ -38,12 +119,12 @@
   body { line-height: 1.55; }
   p { text-wrap: pretty; }
   button, select, summary { cursor: pointer; }
-  :focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; border-radius: 3px; }
+  :focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; border-radius: 3px; }
 }
 
-/* White surface on the soft page background. Every chart and table sits on one. */
+/* Raised surface on the soft page background. Every chart and table sits on one. */
 @layer components {
-  .card { background: var(--color-paper); border: 1px solid var(--color-line); border-radius: 14px; box-shadow: 0 1px 2px rgb(28 37 56 / 0.04), 0 6px 20px -12px rgb(28 37 56 / 0.12); }
+  .card { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -61,10 +142,10 @@
   margin: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: var(--color-paper);
-  color: var(--color-ink);
+  background: var(--paper);
+  color: var(--ink);
 }
-.evidence-panel::backdrop { background: rgb(21 29 49 / 0.4); }
+.evidence-panel::backdrop { background: rgb(10 15 26 / 0.5); }
 .evidence-panel[open] { animation: panel-in 0.22s ease-out; }
 @keyframes panel-in { from { transform: translateX(2.5rem); opacity: 0; } }
 @media (width < 40rem) {
@@ -74,5 +155,5 @@
 html:has(.evidence-panel[open]) { overflow: hidden; }
 
 /* A dotted line marks a figure that can be opened. */
-.evidence-value { text-decoration: underline dotted; text-decoration-thickness: 1.5px; text-decoration-color: #9aa8c4; text-underline-offset: 0.22em; text-align: inherit; }
-.evidence-value:hover { text-decoration-style: solid; color: var(--color-brand); }
+.evidence-value { text-decoration: underline dotted; text-decoration-thickness: 1.5px; text-decoration-color: var(--c-guide); text-underline-offset: 0.22em; text-align: inherit; }
+.evidence-value:hover { text-decoration-style: solid; color: var(--brand); }

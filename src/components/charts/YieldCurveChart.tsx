@@ -32,6 +32,7 @@ export function YieldCurveChart({ points, curve }: { points: DebtView["curve"]; 
         { type: "line", data: curve, showSymbol: false, smooth: true, silent: true, color: COLORS.benchmark, lineStyle: { width: 2, type: [6, 4] } },
         {
           type: "scatter",
+          emphasis: { disabled: true },
           data: points.map((p) => ({
             point: p,
             value: [p.duration, p.yield],

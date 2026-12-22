@@ -89,7 +89,7 @@ function WeightList({ rows }: { rows: HoldingRow[] }) {
         <li key={r.name} className="grid grid-cols-[minmax(0,10.5rem)_1fr_3rem] items-center gap-3">
           <span className="leading-tight"><span className="block font-medium">{r.name}</span><span className="text-xs text-muted">{r.sector}</span></span>
           <span aria-hidden="true" className="relative h-4 rounded-[4px] bg-mist">
-            <span className="block h-full rounded-[4px] bg-brand" style={{ width: `${(r.weight / top) * 100}%` }} />
+            <span className="block h-full rounded-[4px] bg-[var(--c-fund)]" style={{ width: `${(r.weight / top) * 100}%` }} />
             {r.benchmark > 0 && <span className="absolute -inset-y-1 border-l-2 border-dashed border-ink" style={{ left: `min(${(r.benchmark / top) * 100}%, calc(100% - 2px))` }} />}
           </span>
           <span className="text-right font-semibold">{pct(r.weight)}</span>
