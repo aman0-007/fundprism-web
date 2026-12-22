@@ -7,6 +7,7 @@ import { COLORS } from "@/config/theme";
 import { addMonths, daysBetween, indexOnOrBefore } from "@/lib/calculations/dates";
 import { alpha, beta, histogram, horizonReturns, tailLoss, trackingError, worstFalls } from "@/lib/calculations/market-risk";
 import { median } from "@/lib/calculations/peers";
+import { monthEndIndexes } from "@/lib/calculations/dates";
 import { sip } from "@/lib/calculations/performance";
 import { growthOf, monthlyReturns, rollingReturns } from "@/lib/calculations/returns";
 import { MIN_CAPTURE_MONTHS, capture, drawdown, ratios } from "@/lib/calculations/risk";
@@ -78,7 +79,8 @@ function LumpSum({ data, inputs }: Props) {
 }
 
 function Sip({ data, inputs }: Props) {
-  const months = useMemo(() => monthlyReturns(data.fund).values.length, [data]);
+  // Every month-end before the last day gets a payment, also when the last month is not over yet.
+  const months = useMemo(() => monthEndIndexes(data.fund.dates).length - 1, [data]);
   const step = inputs.stepUp / 100;
   const r = useMemo(() => (months < 2 ? null : { a: sip(data.fund, months, inputs.monthly, step)!, b: sip(data.other, months, inputs.monthly, step)! }), [data, months, inputs.monthly, step]);
   const lines = useMemo(

@@ -174,7 +174,7 @@ function CostChart({ meta, ter, now, middle, className }: CostProps & { now: num
         head: ["Month", "Fund", "Category median"],
         rows: ter.dates.map((d, i) => [monthYear(d), cost(ter.fund[i]), given(ter.median[i], cost, "")]).reverse(),
       }}
-      note="Direct plan."
+      note="Direct plan. SEBI changed what this figure includes from April 2026, so later months are not directly comparable with earlier ones."
     >
       <LineChart lines={lines} format={cost} step height={280} label={`Expense ratio of ${meta.name} and its category median by month`} />
     </ChartCard>

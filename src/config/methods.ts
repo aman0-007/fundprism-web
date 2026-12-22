@@ -96,7 +96,7 @@ export const METHOD_GROUPS: MethodGroup[] = [
     methods: [
       { id: "flows", name: "Net flow and market movement", plain: "Separates growth caused by investors from growth caused by prices.", formula: "Net flow = average assets this quarter − average assets last quarter × (1 + return between them). Market movement = the rest of the change", care: "An estimate from quarterly averages, not a reported figure. Assets can rise while investors are leaving.", where: FLOWS },
       { id: "share", name: "Market share", plain: "A fund house’s part of all assets, and how it changed.", formula: "Its assets ÷ assets of all fund houses. 100 basis points (bps) = 1 percentage point", care: "Share can fall while assets grow, if others grow faster.", where: INDUSTRY },
-      { id: "cost", name: "Expense ratio", plain: "The yearly charge, taken a little each day from the NAV.", formula: "Total expense ratio of the direct plan, as published by AMFI", care: "Every fund return on this site is already after this cost. Daily figures start in December 2023.", where: FLOWS },
+      { id: "cost", name: "Expense ratio", plain: "The yearly charge, taken a little each day from the NAV.", formula: "Total expense ratio of the direct plan, as published by AMFI", care: "Every fund return on this site is already after this cost. Daily figures start in December 2023. From April 2026 it is the base fee plus brokerage, trading costs and taxes such as GST, under new SEBI rules, so a jump that month can come from the rules and not from the fund.", where: FLOWS },
     ],
   },
 ];
