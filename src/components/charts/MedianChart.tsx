@@ -63,7 +63,9 @@ export function MedianChart({ name, series: all, median, format, axisFormat, lab
           type: "line",
           data: series.dates.map((d, i) => [Date.parse(d), series.values[i]]),
           showSymbol: false,
-          symbolSize: 8,
+          symbol: "circle",
+          itemStyle: { borderColor: COLORS.surface, borderWidth: 2 },
+          symbolSize: 11,
           color: COLORS.ink,
           lineStyle: { width: 0 },
           markLine: {

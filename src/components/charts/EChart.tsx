@@ -24,6 +24,16 @@ interface Props {
   pick?: "x" | "y";
 }
 
+/**
+ * Keeps every shape's own colour while the pointer is over it. ECharts would
+ * brighten it, but our colours are CSS variables, which it cannot read, so the
+ * shape would disappear.
+ */
+function steady(series: { color?: unknown }) {
+  const same = { color: series.color };
+  return { emphasis: { lineStyle: same, areaStyle: same, itemStyle: same }, ...series };
+}
+
 /** The only place that talks to ECharts. Every chart on the site goes through it. */
 export function EChart({ option, label, height = 340, onSelect, pick }: Props) {
   const box = useRef<HTMLDivElement>(null);
@@ -60,7 +70,7 @@ export function EChart({ option, label, height = 340, onSelect, pick }: Props) {
 
   useEffect(() => {
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    chart.current!.setOption({ animation: !still, animationDuration: 550, animationEasing: "cubicOut", ...option }, { notMerge: true });
+    chart.current!.setOption({ animation: !still, animationDuration: 550, animationEasing: "cubicOut", ...option, series: [option.series ?? []].flat().map((x) => steady(x as { color?: unknown })) as never }, { notMerge: true });
   }, [option]);
 
   return <div ref={box} role="img" aria-label={label} style={{ height }} className="w-full" />;
