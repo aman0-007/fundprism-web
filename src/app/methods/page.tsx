@@ -25,7 +25,7 @@ export default function MethodsPage() {
     ["Indexes", `We do not have the official total return files, so each index is measured with an index fund that tracks it. That includes the index fund’s small cost, so the real index did slightly better. Most of these funds began in 2019 or later; charts say so when a comparison starts late. Multi cap funds are compared with the Nifty 500, because the index made for them only has prices from August 2024.`],
     ["Assets and flows", `Average assets of each quarter, published by AMFI, up to ${quarter(getIndustry().quarters.at(-1)!)}. Money coming in and going out is an estimate made from them.`],
     ["Costs", "Total expense ratios published by AMFI, month by month since December 2023."],
-    ["Holdings", `The latest monthly list${holdingsDate ? `, ${day(holdingsDate)}` : ""}, for ${portfolios.length} of the funds. Earlier months are not kept yet, so changes in a portfolio cannot be shown.`],
+    ["Holdings", `The latest monthly list${holdingsDate ? `, ${day(holdingsDate)}` : ""}, for ${portfolios.length} of the funds. Earlier months are not kept yet, so changes in a portfolio cannot be shown. A list that does not add up to between 95% and 105% is left out.`],
     ["Not available yet", "Fund managers, exit charges, smallest SIP, official riskometer levels, company sectors and valuations. The pages leave these out instead of guessing."],
     ["Updates", "The site is rebuilt every day. Figures can still contain errors made at the source, so check anything important with the fund house."],
   ];

@@ -80,7 +80,10 @@ export interface FundData {
   quarters: Quarter[];
   /** Expense ratio at each month-end, with the median of the category. */
   ter: { dates: string[]; fund: number[]; median: (number | null)[] };
+  /** null when there is no list of holdings, or it is too incomplete to show. */
   portfolio: Portfolio | null;
+  /** What an incomplete list adds up to, as a fraction. */
+  incomplete: number | null;
   factors: FactorExposure | null;
 }
 

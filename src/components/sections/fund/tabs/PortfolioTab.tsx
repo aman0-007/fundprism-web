@@ -24,7 +24,7 @@ export function PortfolioTab({ data }: TabProps<PortfolioData>) {
     return (
       <TabGrid>
         <ChartCard className={wide} title="What the fund holds" method="weights" reading="Largest holdings, company sizes and the difference from the index.">
-          <NotShown>Not shown: this fund’s monthly list of holdings is not in our data yet.</NotShown>
+          <NotShown>{data.incomplete === null ? "Not shown: this fund’s monthly list of holdings is not in our data yet." : `Not shown: the list of holdings we have for this fund adds up to ${pct(data.incomplete, 0)} instead of 100%, so charts made from it would be wrong.`}</NotShown>
         </ChartCard>
       </TabGrid>
     );

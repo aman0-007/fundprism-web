@@ -18,6 +18,8 @@ export interface HoldingRow {
 export interface PortfolioData {
   meta: FundMeta;
   benchmarkName: string;
+  /** What the list adds up to when it is too incomplete to show. */
+  incomplete: number | null;
   /** null when the fund's holdings are not in the data. */
   detail: null | {
     asOf: string;
@@ -41,9 +43,9 @@ const SECTOR_COVERAGE = 0.8;
 const sum = (h: Holding[]) => h.reduce((t, [, w]) => t + w, 0);
 
 export function portfolioData(id: string): PortfolioData {
-  const { meta, portfolio } = getFund(id);
+  const { meta, portfolio, incomplete } = getFund(id);
   const category = categoryById(meta.category);
-  const base = { meta, benchmarkName: category.benchmarkName };
+  const base = { meta, incomplete, benchmarkName: category.benchmarkName };
   if (!portfolio) return { ...base, detail: null };
 
   const { securities, constituents } = getMarket();

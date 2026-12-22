@@ -105,8 +105,13 @@ function securityNumber(h: Pick<HoldingItem, "isin" | "security_name" | "sector"
 
 const byWeight = (weights: Map<number, number>): Holding[] => [...weights].map(([i, w]): Holding => [i, round(w, 6)]).sort((a, b) => b[1] - a[1]);
 
-function portfolioOf(items: HoldingItem[] | null): Portfolio | null {
-  if (!items?.length) return null;
+/** A list outside this range misses holdings or has wrong weights. The backend uses the same rule. */
+const COMPLETE = [0.95, 1.05];
+
+function portfolioOf(items: HoldingItem[] | null): Pick<FundData, "portfolio" | "incomplete"> {
+  if (!items?.length) return { portfolio: null, incomplete: null };
+  const total = items.reduce((t, h) => t + h.weight_pct, 0) / 100;
+  if (total < COMPLETE[0] || total > COMPLETE[1]) return { portfolio: null, incomplete: round(total, 4) };
   const weights = new Map<number, number>();
   let debt = 0;
   let cash = 0;
@@ -118,7 +123,7 @@ function portfolioOf(items: HoldingItem[] | null): Portfolio | null {
       weights.set(n, (weights.get(n) ?? 0) + h.weight_pct / 100);
     }
   }
-  return weights.size ? { asOf: items[0].as_of_date, holdings: byWeight(weights), debt: fraction(debt), cash: fraction(cash) } : null;
+  return { portfolio: weights.size ? { asOf: items[0].as_of_date, holdings: byWeight(weights), debt: fraction(debt), cash: fraction(cash) } : null, incomplete: null };
 }
 
 function factorsOf(a: FactorAnswer | null): FactorExposure | null {
@@ -255,7 +260,7 @@ async function main() {
     return {
       meta, startIndex, nav: values, quarters,
       ter: { dates: costs.map((p) => p.as_of_date), fund: costs.map((p) => p.ter_pct!), median: costs.map((p) => p.category_median_ter_pct) },
-      portfolio: portfolioOf(holdings), factors: factorsOf(factors),
+      ...portfolioOf(holdings), factors: factorsOf(factors),
     };
   });
   funds.sort((a, b) => a.meta.name.localeCompare(b.meta.name));
@@ -318,13 +323,16 @@ function report(funds: FundData[], market: Market, listed: Listed[]) {
     }).sort((a, b) => b.gap - a.gap);
     if (gaps.length) console.log(`  ${label} against the API: ${gaps.length} funds, middle gap ${gaps[gaps.length >> 1].gap.toFixed(3)} points, ${gaps.filter((g) => g.gap > 0.5).length} over 0.5, widest ${gaps.slice(0, 3).map((g) => `${g.gap.toFixed(2)} (${g.name})`).join(", ")}`);
   }
-  const sums = funds.flatMap((f) => (f.portfolio ? [{ name: f.meta.name, sum: f.portfolio.holdings.reduce((t, [, w]) => t + w, 0) + f.portfolio.debt + f.portfolio.cash }] : []));
-  const off = sums.filter((s) => Math.abs(s.sum - 1) > 0.02);
-  console.log(`  Holdings add up to 98 to 102% in ${sums.length - off.length} of ${sums.length} funds${off.length ? `; not in ${off.map((s) => `${s.name} (${(s.sum * 100).toFixed(1)}%)`).join(", ")}` : ""}`);
-  const latest = funds.flatMap((f) => f.portfolio?.asOf ?? []).sort().at(-1);
-  const list = (what: string, pick: (f: FundData) => boolean) => console.log(`  ${what}: ${funds.filter(pick).map((f) => f.meta.name).join(", ") || "none"}`);
-  list("No holdings", (f) => !f.portfolio);
-  list("Holdings older than the rest", (f) => !!f.portfolio && f.portfolio.asOf !== latest);
+  const dated = funds.flatMap((f) => f.portfolio?.asOf ?? []);
+  const usual = [...new Set(dated)].sort((a, b) => dated.filter((d) => d === b).length - dated.filter((d) => d === a).length)[0];
+  const names = (own: FundData[]) => own.map((f) => f.meta.name).join(", ") || "none";
+  const list = (what: string, pick: (f: FundData) => boolean) => console.log(`  ${what}: ${names(funds.filter(pick))}`);
+  const partial = funds.filter((f) => f.incomplete !== null);
+  console.log(`  Holdings shown for ${dated.length} funds, mostly from ${usual}`);
+  console.log(`  Holdings hidden for ${partial.length} funds, as they do not add up to 95 to 105%: ${partial.map((f) => `${f.meta.name} ${(f.incomplete! * 100).toFixed(0)}%`).join(", ") || "none"}`);
+  list("No holdings at all", (f) => !f.portfolio && f.incomplete === null);
+  list("Holdings from another month", (f) => !!f.portfolio && f.portfolio.asOf !== usual);
+  console.log(`  Index weights: ${INDEXES.map((x) => `${x.name} ${market.constituents[x.code] ? `${(market.constituents[x.code].reduce((t, [, w]) => t + w, 0) * 100).toFixed(1)}%` : "none"}`).join(", ")}`);
   list("Assets older than the latest quarter", (f) => f.quarters.at(-1)?.end !== funds.map((x) => x.quarters.at(-1)?.end ?? "").sort().at(-1));
   if (notes.length) console.log(`\nNotes\n  ${notes.join("\n  ")}`);
 }

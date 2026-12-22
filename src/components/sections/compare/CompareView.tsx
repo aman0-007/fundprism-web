@@ -299,7 +299,7 @@ function Overlap({ picked }: { picked: Picked[] }) {
   if (funds.length < 2) {
     return (
       <ChartCard title="Do they own the same things?" method="overlap" reading="The share of the portfolio two funds have in common.">
-        <p className="border-y border-line py-8">Not shown: this needs the holdings of at least two of these funds, and they are not in our data yet.</p>
+        <p className="border-y border-line py-8">Not shown: this needs the holdings of at least two of these funds, and we do not have complete lists for them yet.</p>
       </ChartCard>
     );
   }
@@ -312,7 +312,7 @@ function Overlap({ picked }: { picked: Picked[] }) {
       title="Do they own the same things?" method="overlap"
       reading={top.value > 0.005 ? `Share of the portfolio two funds have in common. ${top.a} and ${top.b} overlap most, at ${pct(top.value, 0)}.` : "None of these funds hold anything in common."}
       table={pairTable(list, "Shared holdings", (v) => pct(v))}
-      note={`Select a cell to see what is shared. Holdings on ${day(funds[0].portfolio!.asOf)}. Adds up the smaller weight of every shared holding.${without.length ? ` Not included, as their holdings are not in our data: ${without.join(", ")}.` : ""}`}
+      note={`Select a cell to see what is shared. Holdings on ${day(funds[0].portfolio!.asOf)}. Adds up the smaller weight of every shared holding.${without.length ? ` Not included, as we have no complete list of their holdings: ${without.join(", ")}.` : ""}`}
     >
       <MatrixHeatmap names={funds.map(short)} values={values} format={(v) => pct(v, 0)} max={0.8} label="Overlap table" onSelect={(r, c) => show(overlapEvidence(funds[r], funds[c], values[r][c]))} />
       {shared.length > 0 && (

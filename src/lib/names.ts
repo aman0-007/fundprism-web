@@ -28,6 +28,7 @@ export function fundName(scheme: string): string {
       .replace(/[\s\-–.]+$/, "")
       .replace(/\b(fund|saver)\b/gi, (w) => w[0].toUpperCase() + w.slice(1).toLowerCase())
       .replace(/\bFund Fund$/, "Fund")
+      .replace(/\b(LARGE|MID|SMALL|MULTI|FLEXI|CAP)\b/g, (w) => w[0] + w.slice(1).toLowerCase())
       .replace(/^(bandhan|quant)\b/i, (w) => w[0].toUpperCase() + w.slice(1).toLowerCase())
       .trim(),
   ).replace(/^trustmf\b/i, "TrustMF");

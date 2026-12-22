@@ -14,6 +14,7 @@ describe("names", () => {
     expect(fundName("Axis ELSS- Tax Saver Fund - Direct Plan - Growth Option")).toBe("Axis ELSS Tax Saver Fund");
     expect(fundName("Union ELSS Tax Saver Fund Fund - Direct Plan - Growth Option")).toBe("Union ELSS Tax Saver Fund");
     expect(fundName("Aditya Birla Sun Life Multi-Cap Fund-Direct Growth")).toBe("Aditya Birla Sun Life Multi-Cap Fund");
+    expect(fundName("BANDHAN LARGE CAP Fund - Direct Plan - Growth")).toBe("Bandhan Large Cap Fund");
     expect(fundName("TRUSTMF FLEXI CAP FUND - Direct Plan - Growth")).toBe("TrustMF Flexi Cap Fund");
     expect(fundName("JM Value Fund (Direct) - Growth Option")).toBe("JM Value Fund");
     expect(fundName("360 ONE FOCUSED FUND - DIRECT PLAN - GROWTH")).toBe("360 ONE Focused Fund");
