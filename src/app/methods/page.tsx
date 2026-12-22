@@ -25,16 +25,16 @@ export default function MethodsPage() {
   ];
   return (
     <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-6">
-      <h1 className="text-4xl sm:text-5xl">How every number is worked out</h1>
-      <p className="mt-4 max-w-prose text-lg text-muted">{METHOD_COUNT} measures, each with a plain explanation, its formula and what to watch out for.</p>
-      <dl className="mt-8 grid gap-x-10 gap-y-5 border-y border-line py-6 md:grid-cols-3">
+      <h1 className="text-3xl sm:text-[2.625rem]">How every number is worked out</h1>
+      <p className="mt-3 max-w-prose text-lg text-muted">{METHOD_COUNT} measures, each with a plain explanation, its formula and what to watch out for.</p>
+      <dl className="card mt-8 grid gap-x-10 gap-y-5 p-6 md:grid-cols-3">
         {rules.map(([k, v]) => <div key={k}><dt className="font-semibold">{k}</dt><dd className="mt-1 text-muted">{v}</dd></div>)}
       </dl>
       <MethodList />
       <section id="data" className="mt-16">
-        <h2 className="text-3xl">Where the data comes from</h2>
-        <dl className="mt-4 border-t border-line">
-          {data.map(([k, v]) => <div key={k} className="grid gap-1 border-b border-line py-4 md:grid-cols-[14rem_1fr]"><dt className="font-semibold">{k}</dt><dd className="max-w-prose">{v}</dd></div>)}
+        <h2 className="text-2xl">Where the data comes from</h2>
+        <dl className="card mt-4 px-6">
+          {data.map(([k, v]) => <div key={k} className="grid gap-1 border-b border-line py-4 last:border-0 md:grid-cols-[14rem_1fr]"><dt className="font-semibold">{k}</dt><dd className="max-w-prose">{v}</dd></div>)}
         </dl>
       </section>
     </div>

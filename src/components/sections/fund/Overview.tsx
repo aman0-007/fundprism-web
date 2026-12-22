@@ -69,12 +69,12 @@ function Summary({ data }: { data: OverviewData }) {
     { label: "Yearly cost", value: `${num(meta.ter)}%`, note: `Category median ${num(data.terMedian.values.at(-1)!)}%`, evidence: cost },
   ];
   return (
-    <dl className="grid grid-cols-2 gap-x-6 gap-y-5 xl:col-span-2 xl:grid-cols-4">
+    <dl className="grid grid-cols-2 gap-3 sm:gap-5 xl:col-span-2 xl:grid-cols-4">
       {stats.map((s) => (
-        <div key={s.label}>
+        <div key={s.label} className="card px-4 py-4 sm:px-5">
           <dt className="text-sm text-muted">{s.label}</dt>
-          <dd className="wide text-3xl font-semibold">{s.evidence ? <EvidenceButton evidence={s.evidence}>{s.value}</EvidenceButton> : s.value}</dd>
-          <dd className="text-sm text-muted">{s.note}</dd>
+          <dd className="display mt-1 text-[1.75rem] leading-tight font-semibold">{s.evidence ? <EvidenceButton evidence={s.evidence}>{s.value}</EvidenceButton> : s.value}</dd>
+          <dd className="mt-1 text-sm text-muted">{s.note}</dd>
         </div>
       ))}
     </dl>
@@ -133,7 +133,7 @@ function RiskReturn({ data }: { data: OverviewData }) {
         head: ["Fund", "3Y return a year", "Volatility", "Sharpe ratio", "Assets"],
         rows: [...data.risk].sort((a, b) => b.ret - a.ret).map((p) => [p.name, pct(p.ret), pct(p.vol), num(p.sharpe), crore(p.aum)]),
       }}
-      note="Blue is a higher return quartile, orange a lower one."
+      note="Blue is a higher return quartile, red a lower one."
     >
       <RiskReturnChart points={data.risk} highlightId={data.meta.id} />
     </ChartCard>
@@ -167,8 +167,8 @@ function Manager({ data }: { data: OverviewData }) {
               <span className="font-semibold">{r.name}</span>
               <span className="text-lg leading-none font-semibold">{pct(r.value, 2)}</span>
             </p>
-            <div className="mt-2 h-6 bg-mist">
-              <div className="h-full rounded-r-[4px]" style={{ width: `${(Math.abs(r.value) / top) * 100}%`, background: r.color }} />
+            <div className="mt-2 h-6 rounded-[4px] bg-mist">
+              <div className="h-full rounded-[4px]" style={{ width: `${(Math.abs(r.value) / top) * 100}%`, background: r.color }} />
             </div>
           </div>
         ))}

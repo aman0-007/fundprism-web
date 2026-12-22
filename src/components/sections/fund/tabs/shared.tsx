@@ -15,12 +15,12 @@ export const two = (v: number) => pct(v, 2);
 
 export function Facts({ items }: { items: { label: string; value: string; note?: string; evidence?: () => Evidence | null }[] }) {
   return (
-    <dl className={`grid grid-cols-2 gap-x-6 gap-y-4 xl:col-span-2 ${items.length === 5 ? "sm:grid-cols-3 xl:grid-cols-5" : "xl:grid-cols-4"}`}>
+    <dl className={`grid grid-cols-2 gap-3 xl:col-span-2 ${items.length === 5 ? "sm:grid-cols-3 xl:grid-cols-5" : "xl:grid-cols-4"}`}>
       {items.map((s) => (
-        <div key={s.label}>
+        <div key={s.label} className="card px-4 py-3.5">
           <dt className="text-sm text-muted">{s.label}</dt>
-          <dd className="wide text-2xl font-semibold">{s.evidence ? <EvidenceButton evidence={s.evidence}>{s.value}</EvidenceButton> : s.value}</dd>
-          {s.note && <dd className="text-sm text-muted">{s.note}</dd>}
+          <dd className="display mt-0.5 text-2xl leading-tight font-semibold">{s.evidence ? <EvidenceButton evidence={s.evidence}>{s.value}</EvidenceButton> : s.value}</dd>
+          {s.note && <dd className="mt-1 text-sm text-muted">{s.note}</dd>}
         </div>
       ))}
     </dl>

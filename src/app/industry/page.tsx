@@ -18,8 +18,8 @@ export default function IndustryPage() {
   });
   return (
     <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-6">
-      <h1 className="text-4xl sm:text-5xl">The industry around each fund</h1>
-      <p className="mt-4 max-w-prose text-lg text-muted">Which fund houses are gaining ground, which categories are growing, and whether that comes from investors or from the market. Figures to {day(asOf)}.</p>
+      <h1 className="text-3xl sm:text-[2.625rem]">The industry around each fund</h1>
+      <p className="mt-3 max-w-prose text-lg text-muted">Which fund houses are gaining ground, which categories are growing, and whether that comes from investors or from the market. Figures to {day(asOf)}.</p>
       <IndustryView funds={funds} dates={monthEnds} />
     </div>
   );

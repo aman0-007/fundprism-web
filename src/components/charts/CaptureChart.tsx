@@ -48,7 +48,7 @@ export function CaptureChart({ points }: { points: CapturePoint[] }) {
             point: p,
             value: [p.down, p.up],
             symbolSize: p.color ? 18 : 11,
-            itemStyle: { opacity: 1, color: p.color ?? "#a9b5c6", borderColor: COLORS.surface, borderWidth: 2 },
+            itemStyle: { opacity: 1, color: p.color ?? "#c3cddd", borderColor: COLORS.surface, borderWidth: 2 },
             label: { show: !!p.color, position: "right", formatter: p.name.split(" ")[0], ...textStyle, color: COLORS.ink, fontWeight: 600 },
           })),
         },

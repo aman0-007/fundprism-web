@@ -4,7 +4,7 @@ import { COLORS } from "@/config/theme";
 const CX = 160;
 const CY = 150;
 const OUTER = 140;
-const INNER = 88;
+const INNER = 102;
 const STEP = 180 / RISK_LEVELS.length;
 
 /** A point on the dial. 0 degrees is far left, 180 is far right. */
@@ -23,26 +23,25 @@ export function Riskometer({ level }: { level: RiskLevel }) {
         {RISK_LEVELS.map((l, i) => {
           const from = i * STEP + 0.7;
           const to = (i + 1) * STEP - 0.7;
-          // The active step reaches further out, so it stands out without colour.
-          const outer = i === index ? OUTER + 9 : OUTER;
+          // The active step is solid and reaches further out, so it stands out without colour.
+          const outer = i === index ? OUTER + 6 : OUTER;
           return (
             <path
               key={l.name}
               d={`M${at(from, INNER)} L${at(from, outer)} A${outer} ${outer} 0 0 1 ${at(to, outer)} L${at(to, INNER)} A${INNER} ${INNER} 0 0 0 ${at(from, INNER)} Z`}
               fill={l.color}
-              stroke={i === index ? COLORS.ink : "none"}
-              strokeWidth="2"
+              opacity={i === index ? 1 : 0.45}
             />
           );
         })}
-        <path d={`M${at(angle - 90, 7)} L${at(angle, INNER + 22)} L${at(angle + 90, 7)} Z`} fill={COLORS.ink} />
-        <circle cx={CX} cy={CY} r="11" fill={COLORS.ink} />
+        <path d={`M${at(angle - 90, 5)} L${at(angle, INNER - 6)} L${at(angle + 90, 5)} Z`} fill={COLORS.ink} />
+        <circle cx={CX} cy={CY} r="9" fill={COLORS.ink} />
       </svg>
-      <p className="wide text-2xl font-semibold">{level}</p>
+      <p className="display text-2xl font-semibold">{level}</p>
       <ol className="grid w-full max-w-md grid-cols-2 gap-x-6 gap-y-1.5 text-sm sm:grid-cols-3">
         {RISK_LEVELS.map((l, i) => (
           <li key={l.name} aria-current={i === index ? "true" : undefined} className={`flex items-center gap-2 ${i === index ? "font-bold" : ""}`}>
-            <span aria-hidden="true" className="size-3 shrink-0 rounded-[2px] border border-ink/40" style={{ background: l.color }} />
+            <span aria-hidden="true" className="size-3 shrink-0 rounded-[2px] border border-ink/20" style={{ background: l.color }} />
             {l.name}
           </li>
         ))}

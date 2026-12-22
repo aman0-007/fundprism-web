@@ -81,7 +81,7 @@ function YearTable({ data }: { data: PeersData }) {
       note="Select a year to see where it came from. Blank years are before the fund’s first full year."
     >
       <div className="relative overflow-x-auto" tabIndex={0} role="region" aria-label="Quartile by year, scrolls sideways">
-        <table className="w-full min-w-[44rem] table-fixed border-separate border-spacing-0.5 text-sm">
+        <table className="w-full min-w-[44rem] table-fixed border-separate border-spacing-[3px] text-sm">
           <thead>
             <tr>
               <th scope="col" className="sticky left-0 z-10 w-28 bg-paper text-left font-semibold sm:w-52">Fund</th>
@@ -126,7 +126,7 @@ function GapToMedian({ data }: { data: PeersData }) {
     >
       <BarChart
         categories={data.periods.map((p) => p.id)}
-        series={[{ name: "Fund minus median", color: COLORS.fund, negativeColor: COLORS.median, values: data.periods.map((p) => p.now?.gapToMedian ?? null) }]}
+        series={[{ name: "Fund minus median", color: COLORS.fund, negativeColor: COLORS.below, values: data.periods.map((p) => p.now?.gapToMedian ?? null) }]}
         format={format}
         showValues={false}
         onSelect={(i) => show(returnEvidence(data.peers, data.meta.id, data.periods[i].id))}

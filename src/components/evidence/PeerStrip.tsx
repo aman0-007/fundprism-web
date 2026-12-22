@@ -19,11 +19,11 @@ export function PeerStrip({ strip }: { strip: NonNullable<Evidence["strip"]> }) 
       <div className="relative h-5 text-xs text-muted">
         {index && <span className="absolute bottom-0 -translate-x-1/2 whitespace-nowrap" style={{ left: `${Math.min(92, Math.max(8, at(index.value)))}%` }}>Index</span>}
       </div>
-      <div className="relative mt-3 h-9 bg-mist" role="img" aria-label={`${own ? `This figure is ${format(own.value)}. ` : ""}Lowest ${format(low)}, highest ${format(high)}${index ? `, index ${format(index.value)}` : ""}.`}>
+      <div className="relative mt-3 h-9 rounded-[6px] bg-mist" role="img" aria-label={`${own ? `This figure is ${format(own.value)}. ` : ""}Lowest ${format(low)}, highest ${format(high)}${index ? `, index ${format(index.value)}` : ""}.`}>
         {bands.map((b, i) => (
           <span
             key={b.quartile}
-            className="absolute inset-y-0 flex items-end justify-center overflow-hidden text-[0.65rem] leading-none font-bold"
+            className="absolute inset-y-0 flex items-end justify-center overflow-hidden first:rounded-l-[6px] text-[0.65rem] leading-none font-bold"
             style={{ left: `${i === 0 ? 0 : at(b.from)}%`, right: `${i === bands.length - 1 ? 0 : 100 - at(b.to)}%`, background: QUARTILE[b.quartile].fill, color: QUARTILE[b.quartile].text }}
           />
         ))}

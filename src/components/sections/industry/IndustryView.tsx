@@ -86,7 +86,7 @@ function Shares({ houses, funds, dates, scope }: { houses: HouseShare[]; funds: 
               >
                 <span className="text-muted">{i + 1}</span>
                 <span className="truncate underline underline-offset-4">{h.name.replace(" Mutual Fund", "")}</span>
-                <span aria-hidden="true" className="h-3.5"><span className="block h-full rounded-r-[3px]" style={{ width: `${(h.share / max) * 100}%`, background: h.amcId === chosen ? COLORS.fund : "#a9b5c6" }} /></span>
+                <span aria-hidden="true" className="h-3.5"><span className="block h-full rounded-[4px]" style={{ width: `${(h.share / max) * 100}%`, background: h.amcId === chosen ? COLORS.fund : "#c3cddd" }} /></span>
               </button>
               <EvidenceButton className="min-h-11" label={`${h.name}, share ${pct(h.share)}`} evidence={() => shareEvidence(houses, funds, h.amcId, scope)}>{pct(h.share)}</EvidenceButton>
               <EvidenceButton className="min-h-11 text-xs" label={`${h.name}, 12-month change ${bps(h.change)}`} evidence={() => shareChangeEvidence(houses, h.amcId, scope, dates)}>{bps(h.change)}</EvidenceButton>
@@ -123,7 +123,7 @@ function HouseFlows({ houses, funds, dates }: { houses: HouseShare[]; funds: Fun
         horizontal
         showValues
         categories={rows.map((r) => r.name.replace(" Mutual Fund", ""))}
-        series={[{ name: "Net flow", color: COLORS.fund, negativeColor: COLORS.median, values: rows.map((r) => r.flow) }]}
+        series={[{ name: "Net flow", color: COLORS.fund, negativeColor: COLORS.below, values: rows.map((r) => r.flow) }]}
         format={compactCrore}
         height={440}
         onSelect={(i) => show(flowEvidence({ title: rows[i].name, measure: "Net flow, 12 months", funds: funds.filter((f) => f.amcId === rows[i].amcId), dates, back: 12, show: "flow" }))}

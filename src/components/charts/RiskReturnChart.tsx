@@ -25,7 +25,7 @@ export function RiskReturnChart({ points, highlightId, height = 380, labelAll = 
   const roomy = useRoomy();
   const option = useMemo<EChartsOption>(() => {
     const largest = Math.max(...points.map((p) => p.aum));
-    const mark = { type: [6, 4], color: COLORS.muted, width: 1.5 };
+    const mark = { type: [6, 4], color: COLORS.muted, width: 1 };
     const pad = (x: number[]) => {
       const lo = Math.min(...x);
       const hi = Math.max(...x);
@@ -65,7 +65,7 @@ export function RiskReturnChart({ points, highlightId, height = 380, labelAll = 
               opacity: 1,
               color: QUARTILE[p.quartile].fill,
               borderColor: p.id === highlightId ? COLORS.ink : COLORS.surface,
-              borderWidth: p.id === highlightId ? 3 : 2,
+              borderWidth: p.id === highlightId ? 2.5 : 1.5,
             },
             label: {
               show: (labelAll && roomy) || p.id === highlightId,

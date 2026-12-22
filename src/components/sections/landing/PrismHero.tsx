@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useState } from "react";
 import { FundSelect } from "@/components/ui/FundSelect";
-import { COLORS } from "@/config/theme";
 import { pct, points } from "@/lib/format";
 import type { FundMeta } from "@/types";
 
@@ -15,7 +14,10 @@ export interface PrismFund extends Pick<FundMeta, "id" | "name" | "category" | "
   costs: number;
 }
 
-const H = 360;
+/** Lighter versions of the chart colours, for the dark background. */
+const RAYS = { market: "#7fa4f8", groups: "#4fcfae", picks: "#f3b65c", costs: "#b9a0f5" };
+
+const H = 340;
 const ROW = H / 4;
 
 interface Part {
@@ -28,11 +30,11 @@ interface Part {
 
 /** Prism drawing for each screen size: apex, base corners and the incoming line. */
 const WIDE = { width: 480, apex: [202, 62], left: 94, right: 310, base: 278, lineIn: "M0 214 L170 180" };
-const NARROW = { width: 190, apex: [58, 104], left: 8, right: 108, base: 256, lineIn: "M0 196 L40 186" };
+const NARROW = { width: 140, apex: [46, 104], left: 8, right: 84, base: 236, lineIn: "M2 188 L26 182" };
 
 function Beams({ parts, label, shape, className }: { parts: Part[]; label: string; shape: typeof WIDE; className: string }) {
   // Beam width is to scale: one percentage point is equally thick in every beam.
-  const scale = 30 / Math.max(...parts.map((p) => Math.abs(p.value)), 0.01);
+  const scale = 26 / Math.max(...parts.map((p) => Math.abs(p.value)), 0.01);
   const [ax, ay] = shape.apex;
   return (
     <svg viewBox={`0 0 ${shape.width} ${H}`} preserveAspectRatio="xMaxYMid slice" className={`h-full min-w-0 flex-1 ${className}`} role="img" aria-label={label}>
@@ -50,13 +52,14 @@ function Beams({ parts, label, shape, className }: { parts: Part[]; label: strin
             fill="none"
             stroke={p.color}
             strokeWidth={Math.max(2, Math.abs(p.value) * scale)}
+            strokeLinecap="butt"
             strokeDasharray={p.value < 0 ? "7 5" : undefined}
             className="transition-[stroke-width] duration-500"
           />
         );
       })}
-      <path d={shape.lineIn} stroke={COLORS.ink} strokeWidth="5" />
-      <path d={`M${ax} ${ay} L${shape.right} ${shape.base} H${shape.left} Z`} fill={COLORS.ink} />
+      <path d={shape.lineIn} stroke="#ffffff" strokeWidth="3.5" strokeLinecap="round" />
+      <path d={`M${ax} ${ay} L${shape.right} ${shape.base} H${shape.left} Z`} fill="#232d47" stroke="#ffffff" strokeWidth="3.5" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -66,58 +69,51 @@ export function PrismHero({ funds, initialId, period }: { funds: PrismFund[]; in
   const fund = funds.find((f) => f.id === id)!;
   const debt = fund.assetClass === "debt";
   const parts: Part[] = [
-    { name: "The market", detail: "What the category index returned", value: fund.market, color: COLORS.fund, text: pct(fund.market) },
-    { name: debt ? "Issuer types" : "Sector choices", detail: `Holding more or less of some ${debt ? "issuer types" : "sectors"}`, value: fund.sectors, color: COLORS.green, text: points(fund.sectors) },
-    { name: debt ? "Bond choices" : "Stock choices", detail: `Which ${debt ? "bonds" : "companies"} it held inside each one`, value: fund.picks, color: COLORS.median, text: points(fund.picks) },
-    { name: "Costs and cash", detail: "Fees, and money not invested", value: fund.costs, color: COLORS.violet, text: points(fund.costs) },
+    { name: "The market", detail: "What the category index returned", value: fund.market, color: RAYS.market, text: pct(fund.market) },
+    { name: debt ? "Issuer types" : "Sector choices", detail: `Holding more or less of some ${debt ? "issuer types" : "sectors"}`, value: fund.sectors, color: RAYS.groups, text: points(fund.sectors) },
+    { name: debt ? "Bond choices" : "Stock choices", detail: `Which ${debt ? "bonds" : "companies"} it held inside each one`, value: fund.picks, color: RAYS.picks, text: points(fund.picks) },
+    { name: "Costs and cash", detail: "Fees, and money not invested", value: fund.costs, color: RAYS.costs, text: points(fund.costs) },
   ];
   const summary = `${fund.name} returned ${pct(fund.total)}: ${parts.map((p) => `${p.name} ${p.text}`).join(", ")}.`;
 
   return (
-    <div className="bg-mist">
-      <div className="mx-auto grid max-w-7xl gap-x-12 gap-y-10 px-4 py-12 sm:px-6 lg:grid-cols-[5fr_7fr] lg:items-center lg:py-16">
+    <div className="bg-deep text-white">
+      <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-12 px-4 pt-14 pb-12 sm:px-6 lg:grid-cols-[5fr_6fr] lg:items-center lg:pt-20">
         <div>
-          <h1 className="text-4xl leading-[1.08] sm:text-5xl xl:text-6xl">See what a fund’s return is made of</h1>
-          <p className="mt-5 max-w-[46ch] text-lg text-muted">
-            One return figure hides several stories. FundPrism separates them, ranks each fund against its own category
-            and shows the working. It is free, with no login.
+          <h1 className="text-[2.5rem] leading-[1.08] sm:text-5xl xl:text-[3.5rem]">See what a fund’s return is made of</h1>
+          <p className="mt-6 max-w-[44ch] text-lg text-haze">
+            FundPrism turns mutual fund numbers into charts you can read. See where a fund ranks, how badly it has
+            fallen and why it beat or missed its index.
           </p>
-          <div className="mt-7 max-w-sm">
-            <FundSelect funds={funds} value={id} onChange={setId} label="Choose a fund to split" />
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link href="/explore/" className="rounded-card bg-brand-bright px-5 py-3 font-semibold hover:bg-brand">Explore the funds</Link>
+            <Link href={`/funds/${id}/`} className="rounded-card border border-white/25 px-5 py-3 font-semibold hover:bg-white/10">See one fund in depth</Link>
           </div>
-          <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
-            <Link href={`/funds/${id}/`} className="rounded-card bg-brand px-5 py-3 font-semibold text-white hover:bg-brand-dark">
-              Open this fund
-            </Link>
-            <Link href="/explore/" className="font-semibold underline underline-offset-4 hover:text-brand">
-              Rank all 48 funds
-            </Link>
-          </div>
+          <p className="mt-5 text-sm text-haze">Free, with no login. All funds and figures are sample data.</p>
         </div>
 
-        <figure className="min-w-0">
-          <div className="flex items-end gap-3">
-            <p className="wide text-5xl font-bold" aria-live="polite">{pct(fund.total)}</p>
-            <p className="pb-1 text-sm text-muted">{fund.name}<br />{period}</p>
+        <figure className="min-w-0 rounded-[18px] border border-white/10 bg-white/[0.045] p-5 sm:p-7">
+          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+            <div>
+              <p className="text-sm text-haze">{period}</p>
+              <p className="display text-5xl font-semibold" aria-live="polite">{pct(fund.total)}</p>
+            </div>
+            <div className="w-full sm:w-60"><FundSelect funds={funds} value={id} onChange={setId} label="Choose a fund to split" /></div>
           </div>
-          <div className="mt-2 flex" style={{ height: H }}>
+          <div className="mt-4 flex" style={{ height: H }}>
             <Beams parts={parts} label={summary} shape={WIDE} className="hidden sm:block" />
             <Beams parts={parts} label={summary} shape={NARROW} className="sm:hidden" />
-            <ul className="w-[10.5rem] shrink-0 pl-3 sm:w-60 sm:pl-4">
+            <ul className="w-[9.5rem] shrink-0 pl-3 sm:w-48 sm:pl-4">
               {parts.map((p) => (
                 <li key={p.name} className="flex flex-col justify-center" style={{ height: ROW }}>
-                  <span className="flex flex-wrap items-baseline justify-between gap-x-2">
-                    <span className="font-semibold">{p.name}</span>
-                    <span className="font-semibold">{p.text}</span>
-                  </span>
-                  <span className="text-xs leading-snug text-muted sm:text-sm">{p.detail}</span>
+                  <span className="text-sm text-haze">{p.name}</span>
+                  <span className="text-lg leading-tight font-semibold">{p.text}</span>
+                  <span className="mt-0.5 text-xs leading-snug text-haze">{p.detail}</span>
                 </li>
               ))}
             </ul>
           </div>
-          <figcaption className="mt-3 text-sm text-muted">
-            Beam thickness is to scale. A dashed beam took away from the return. Sample data.
-          </figcaption>
+          <figcaption className="mt-3 text-sm text-haze">Thicker beams are bigger. A dashed beam took away from the return.</figcaption>
         </figure>
       </div>
     </div>

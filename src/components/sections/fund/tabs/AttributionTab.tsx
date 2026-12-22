@@ -133,7 +133,7 @@ function Contributors({ title, rows, data, p }: Props & { title: string; rows: C
         {rows.map((r) => (
           <li key={r.name}>
             <p className="flex justify-between gap-3"><span className="font-semibold">{r.name}</span><span className="font-semibold"><EvidenceButton label={`${r.name}: ${points2(r.value)}`} evidence={() => contributionEvidence(data, p, r)}>{points2(r.value)}</EvidenceButton></span></p>
-            <div className="mt-1 h-3 bg-mist"><div className="h-full rounded-r-[3px]" style={{ width: `${(Math.abs(r.value) / top) * 100}%`, background: r.value < 0 ? COLORS.median : COLORS.fund }} /></div>
+            <div className="mt-1 h-3 rounded-[4px] bg-mist"><div className="h-full rounded-[4px]" style={{ width: `${(Math.abs(r.value) / top) * 100}%`, background: r.value < 0 ? COLORS.below : COLORS.fund }} /></div>
             <p className="mt-1 text-xs text-muted">{r.sector}. Average weight {pct(r.averageWeight)}. Itself returned {pct(r.ownReturn)}.</p>
           </li>
         ))}

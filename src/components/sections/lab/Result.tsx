@@ -28,7 +28,7 @@ export function Result({ title, reading, facts, working, legend, table, note, ch
     <div className="space-y-6">
       <Facts items={facts} />
       <ChartCard title={title} reading={reading} legend={legend} table={table} note={note}>{children}</ChartCard>
-      <section className="rounded-card bg-mist p-4 sm:p-5">
+      <section className="card p-5">
         <h3 className="text-lg">How it was worked out</h3>
         <dl className="mt-3 space-y-4">
           {working.map((w) => (
@@ -44,5 +44,5 @@ export function Result({ title, reading, facts, working, legend, table, note, ch
 }
 
 export function Unavailable({ children }: { children: ReactNode }) {
-  return <p className="rounded-card border border-line p-6">{children}</p>;
+  return <p className="card p-6">{children}</p>;
 }

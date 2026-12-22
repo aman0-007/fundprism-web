@@ -12,9 +12,9 @@ export function ShareBars({ rows }: { rows: ShareRow[] }) {
       {rows.map((r) => (
         <div key={r.name}>
           <p className="text-sm font-semibold">{r.name}</p>
-          <div className="mt-2 flex h-9 gap-0.5" role="img" aria-label={`${r.name}: ${r.parts.map((p) => `${p.name} ${pct(p.value)}`).join(", ")}`}>
+          <div className="mt-2 flex h-8 gap-0.5 overflow-hidden rounded-[6px]" role="img" aria-label={`${r.name}: ${r.parts.map((p) => `${p.name} ${pct(p.value)}`).join(", ")}`}>
             {r.parts.filter((p) => p.value > 0.0005).map((p) => (
-              <div key={p.name} title={`${p.name}: ${pct(p.value)}`} className="flex items-center justify-center rounded-[2px] text-sm font-semibold" style={{ width: `${p.value * 100}%`, background: p.color, color: p.text }}>
+              <div key={p.name} title={`${p.name}: ${pct(p.value)}`} className="flex items-center justify-center text-sm font-semibold" style={{ width: `${p.value * 100}%`, background: p.color, color: p.text }}>
                 {p.value >= 0.1 && pct(p.value, 0)}
               </div>
             ))}

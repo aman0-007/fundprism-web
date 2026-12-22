@@ -16,7 +16,7 @@ export function CopyLink() {
   }
   return (
     <div>
-      <button type="button" onClick={copy} className="min-h-11 rounded-card border border-ink px-4 font-semibold hover:bg-mist">
+      <button type="button" onClick={copy} className="min-h-11 rounded-card border border-line bg-paper px-4 font-semibold hover:bg-mist">
         {state === "copied" ? "Link copied" : "Copy link"}
       </button>
       <p className="mt-1 text-sm text-muted" aria-live="polite">

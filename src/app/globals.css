@@ -1,21 +1,25 @@
 @import "tailwindcss";
-@import "@fontsource-variable/archivo/wdth.css";
+@import "@fontsource-variable/figtree/wght.css";
 
 @theme {
-  --font-sans: "Archivo Variable", system-ui, sans-serif;
+  --font-sans: "Figtree Variable", system-ui, sans-serif;
 
-  --color-ink: #14213d;
-  --color-muted: #55627a;
-  --color-line: #dce2ea;
-  --color-mist: #f1f5f9;
+  --color-ink: #1c2538;
+  --color-muted: #5b667a;
+  --color-line: #e4e8f0;
+  --color-canvas: #f5f7fb;
+  --color-mist: #eef2f8;
+  --color-deep: #151d31;
+  --color-haze: #b8c3d9;
+  --color-brand-bright: #4a73e0;
   --color-paper: #ffffff;
-  --color-brand: #1f57c3;
-  --color-brand-dark: #17439a;
-  --color-amber: #c9650a;
-  --color-green: #0f8a6d;
-  --color-violet: #8a4fc0;
+  --color-brand: #3b63d0;
+  --color-brand-dark: #2c4fae;
+  --color-amber: #c97a1c;
+  --color-green: #2a9d7f;
+  --color-violet: #8f6bd6;
 
-  --radius-card: 6px;
+  --radius-card: 8px;
 }
 
 @layer base {
@@ -23,18 +27,23 @@
   /* On phones the fund tabs sit under the header, so jumps must stop lower. */
   @media (width < 64rem) { html:has([data-fund-tabs]) { scroll-padding-top: 8.5rem; } }
   body {
-    background: var(--color-paper);
+    background: var(--color-canvas);
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
   }
-  /* Archivo has a width axis: headings run a little wide, body stays normal. */
-  h1, h2, .wide { font-stretch: 112%; letter-spacing: -0.018em; text-wrap: balance; }
-  h1, h2, h3 { font-weight: 640; }
+  h1, h2, .display { letter-spacing: -0.022em; text-wrap: balance; }
+  h1, h2, h3 { font-weight: 620; }
+  body { line-height: 1.55; }
   p { text-wrap: pretty; }
   button, select, summary { cursor: pointer; }
   :focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; border-radius: 3px; }
+}
+
+/* White surface on the soft page background. Every chart and table sits on one. */
+@layer components {
+  .card { background: var(--color-paper); border: 1px solid var(--color-line); border-radius: 14px; box-shadow: 0 1px 2px rgb(28 37 56 / 0.04), 0 6px 20px -12px rgb(28 37 56 / 0.12); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -55,15 +64,15 @@
   background: var(--color-paper);
   color: var(--color-ink);
 }
-.evidence-panel::backdrop { background: rgb(20 33 61 / 0.45); }
+.evidence-panel::backdrop { background: rgb(21 29 49 / 0.4); }
 .evidence-panel[open] { animation: panel-in 0.22s ease-out; }
 @keyframes panel-in { from { transform: translateX(2.5rem); opacity: 0; } }
 @media (width < 40rem) {
-  .evidence-panel { inset: auto 0 0 0; width: 100vw; height: 86dvh; border-radius: 12px 12px 0 0; }
+  .evidence-panel { inset: auto 0 0 0; width: 100vw; height: 86dvh; border-radius: 18px 18px 0 0; }
   @keyframes panel-in { from { transform: translateY(2.5rem); opacity: 0; } }
 }
 html:has(.evidence-panel[open]) { overflow: hidden; }
 
 /* A dotted line marks a figure that can be opened. */
-.evidence-value { text-decoration: underline dotted; text-decoration-thickness: 1.5px; text-underline-offset: 0.22em; text-align: inherit; }
-.evidence-value:hover { text-decoration-style: solid; }
+.evidence-value { text-decoration: underline dotted; text-decoration-thickness: 1.5px; text-decoration-color: #9aa8c4; text-underline-offset: 0.22em; text-align: inherit; }
+.evidence-value:hover { text-decoration-style: solid; color: var(--color-brand); }

@@ -238,7 +238,7 @@ function Beta({ data, inputs }: Props) {
         horizontal
         showValues
         categories={["Risk-free rate", "From market exposure", "Alpha", "Fund return"]}
-        series={[{ name: "A year", color: COLORS.fund, negativeColor: COLORS.median, values: [rf, expected - rf, al, ra] }]}
+        series={[{ name: "A year", color: COLORS.fund, negativeColor: COLORS.below, values: [rf, expected - rf, al, ra] }]}
         format={two}
         axisFormat={pct}
         height={250}
@@ -342,7 +342,7 @@ function AtRisk({ data, inputs }: Props) {
         { label: `Worst ${span}`, value: two(Math.min(...r.returns)) },
         { label: `VaR of ${data.otherName}`, value: money(r.other.var), note: two(r.other.var) },
       ]}
-      legend={[{ name: "At or beyond the VaR line", color: COLORS.median }, { name: "Everything else", color: COLORS.fund }]}
+      legend={[{ name: "At or beyond the VaR line", color: COLORS.below }, { name: "Everything else", color: COLORS.fund }]}
       table={{ head: ["Return", "Times"], rows: r.bins.map((b) => [`${pct(b.from, 2)} to ${pct(b.to, 2)}`, b.count]) }}
       working={[
         { formula: "VaR = the loss at the chosen point when all past returns are sorted", filled: `${r.returns.length.toLocaleString("en-IN")} returns sorted worst first. The one at position ${Math.max(1, Math.round((1 - level) * r.returns.length))} is ${two(cut)}.` },
@@ -355,7 +355,7 @@ function AtRisk({ data, inputs }: Props) {
         categories={r.bins.map((b) => pct(b.from, dp))}
         heading={(i) => `${pct(r.bins[i].from, 2)} to ${pct(r.bins[i].to, 2)}`}
         series={[
-          { name: "Beyond VaR", color: COLORS.median, values: r.bins.map((b) => r.returns.filter((x) => x >= b.from - 1e-12 && x < b.to - 1e-12 && x <= cut).length) },
+          { name: "Beyond VaR", color: COLORS.below, values: r.bins.map((b) => r.returns.filter((x) => x >= b.from - 1e-12 && x < b.to - 1e-12 && x <= cut).length) },
           { name: "Everything else", color: COLORS.fund, values: r.bins.map((b) => r.returns.filter((x) => x >= b.from - 1e-12 && x < b.to - 1e-12 && x > cut).length) },
         ]}
         format={count}
@@ -402,7 +402,7 @@ function Stress({ data, inputs }: Props) {
     >
       <BarChart
         categories={all.map(name)}
-        series={[{ name: "Fund estimate", color: COLORS.fund, negativeColor: COLORS.median, values: all.map(loss) }]}
+        series={[{ name: "Fund estimate", color: COLORS.fund, negativeColor: COLORS.below, values: all.map(loss) }]}
         format={pct}
         axisFormat={data.debt ? pct : whole}
         showValues

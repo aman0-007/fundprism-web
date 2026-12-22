@@ -67,7 +67,7 @@ function Falls({ data }: { data: RiskData }) {
     <ChartCard
       title="How long the five worst falls lasted" method="drawdown"
       reading={`Days going down, then days getting back to the old high. The slowest recovery took ${duration(slowest)}.`}
-      legend={[{ name: "Falling", color: COLORS.median }, { name: "Recovering", color: COLORS.fund }]}
+      legend={[{ name: "Falling", color: COLORS.below }, { name: "Recovering", color: COLORS.fund }]}
       table={{
         head: ["From", "Lowest on", "Depth", "Days down", "Recovered on", "Days to recover"],
         rows: falls.map((f) => [day(f.peak), day(f.trough), pct(f.depth), f.daysDown, f.recovered ? day(f.recovered) : "Not yet", f.daysUp ?? "Not yet"]),
@@ -79,7 +79,7 @@ function Falls({ data }: { data: RiskData }) {
         stacked
         categories={names}
         series={[
-          { name: "Falling", values: falls.map((f) => f.daysDown), color: COLORS.median },
+          { name: "Falling", values: falls.map((f) => f.daysDown), color: COLORS.below },
           { name: "Recovering", values: falls.map((f) => f.daysUp), color: COLORS.fund },
         ]}
         format={(v) => `${v} days`}
@@ -255,8 +255,8 @@ function TailLosses({ data }: { data: RiskData }) {
               <span><span className="font-semibold">{r.name}</span> <span className="text-muted">{r.note}</span></span>
               <span className="text-base leading-none font-semibold"><EvidenceButton evidence={() => tailEvidence(data, horizon, r.level, r.kind)}>{r.value >= 0 ? two(r.value) : `${two(-r.value)} gain`}</EvidenceButton></span>
             </p>
-            <div className="mt-2 h-4 bg-mist">
-              <div className="h-full rounded-r-[3px]" style={{ width: `${(Math.abs(r.value) / top) * 100}%`, background: r.value >= 0 ? COLORS.median : COLORS.fund }} />
+            <div className="mt-2 h-4 rounded-[4px] bg-mist">
+              <div className="h-full rounded-[4px]" style={{ width: `${(Math.abs(r.value) / top) * 100}%`, background: r.value >= 0 ? COLORS.below : COLORS.fund }} />
             </div>
           </li>
         ))}

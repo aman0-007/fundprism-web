@@ -24,7 +24,7 @@ export function FundList({ funds }: { funds: FundMeta[] }) {
 
   return (
     <section className="pt-16">
-      <h2 className="text-3xl">Find a fund</h2>
+      <h2 className="text-2xl">Find a fund</h2>
       <div className="mt-5 flex flex-wrap items-end gap-4">
         <label className="min-w-0 flex-1 basis-64 text-sm font-medium sm:max-w-md">
           Fund, category or manager
@@ -32,7 +32,7 @@ export function FundList({ funds }: { funds: FundMeta[] }) {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="mt-1 block min-h-11 w-full rounded-card border border-muted/50 px-3 text-base font-normal"
+            className="mt-1 block min-h-11 w-full rounded-card border border-[#c8d0de] bg-paper px-3 text-base font-normal"
           />
         </label>
         <label className="text-sm font-medium">
@@ -40,7 +40,7 @@ export function FundList({ funds }: { funds: FundMeta[] }) {
           <select
             value={sort}
             onChange={(e) => setSort(e.target.value as SortKey)}
-            className="mt-1 block min-h-11 rounded-card border border-muted/50 bg-paper px-3 text-base font-normal"
+            className="mt-1 block min-h-11 rounded-card border border-[#c8d0de] bg-paper px-3 text-base font-normal"
           >
             <option value="name">Name</option>
             <option value="aum">Largest first</option>
@@ -56,10 +56,10 @@ export function FundList({ funds }: { funds: FundMeta[] }) {
           <button type="button" onClick={() => setQuery("")} className="font-medium text-brand underline underline-offset-4">Clear the search</button>
         </p>
       ) : (
-        <ul className="mt-6 border-t border-line">
+        <ul className="card mt-6 px-5">
           {shown.map((f) => (
-            <li key={f.id} className="grid grid-cols-2 gap-x-4 gap-y-1 border-b border-line py-3 text-sm md:grid-cols-[1.7fr_1fr_1fr_0.8fr_1.6fr] md:items-baseline">
-              <Link href={`/funds/${f.id}/`} className="col-span-2 text-base font-semibold underline underline-offset-4 hover:text-brand md:col-span-1">{f.name}</Link>
+            <li key={f.id} className="grid grid-cols-2 gap-x-4 gap-y-1 border-b border-line py-3.5 text-sm last:border-0 md:grid-cols-[1.7fr_1fr_1fr_0.8fr_1.6fr] md:items-baseline">
+              <Link href={`/funds/${f.id}/`} className="col-span-2 text-base font-semibold hover:text-brand hover:underline hover:underline-offset-4 md:col-span-1">{f.name}</Link>
               <span>{categoryById(f.category).name}</span>
               <span className="text-right">{crore(f.aum)}</span>
               <span className="md:text-right">{num(f.ter)}% a year</span>

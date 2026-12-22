@@ -34,7 +34,7 @@ export function WaterfallChart({ steps, format, stepFormat, axisFormat, label, h
       level = s.total ? s.value : level + s.value;
       return { from, to: level };
     });
-    const colorOf = (s: Step) => (s.total ? COLORS.ink : s.value < 0 ? COLORS.median : COLORS.fund);
+    const colorOf = (s: Step) => (s.total ? COLORS.ink : s.value < 0 ? COLORS.below : COLORS.fund);
     return {
       grid: { ...grid, top: 28 },
       tooltip: {
@@ -52,20 +52,20 @@ export function WaterfallChart({ steps, format, stepFormat, axisFormat, label, h
           type: "custom",
           encode: { x: 0, y: [1, 2] },
           data: bars.map((b, i) => [i, b.from, b.to]),
-          markLine: { silent: true, symbol: "none", label: { show: false }, lineStyle: { color: COLORS.ink, type: "solid", width: 1 }, data: [{ yAxis: 0 }] },
+          markLine: { silent: true, symbol: "none", label: { show: false }, lineStyle: { color: "#aab5c8", type: "solid", width: 1 }, data: [{ yAxis: 0 }] },
           renderItem: (params: CustomSeriesRenderItemParams, api: CustomSeriesRenderItemAPI) => {
             const i = params.dataIndex;
             const step = steps[i];
             const [x, y0] = api.coord([i, bars[i].from]);
             const [, y1] = api.coord([i, bars[i].to]);
             const slot = (api.size!([1, 0]) as number[])[0];
-            const w = Math.min(64, slot * 0.6);
+            const w = Math.min(60, slot * 0.52);
             const top = Math.min(y0, y1);
             const h = Math.max(2, Math.abs(y1 - y0));
             return {
               type: "group",
               children: [
-                { type: "rect", shape: { x: x - w / 2, y: top, width: w, height: h, r: 2 }, style: { fill: colorOf(step) } },
+                { type: "rect", shape: { x: x - w / 2, y: top, width: w, height: h, r: 4 }, style: { fill: colorOf(step) } },
                 {
                   type: "text",
                   style: {
@@ -75,7 +75,7 @@ export function WaterfallChart({ steps, format, stepFormat, axisFormat, label, h
                   },
                 },
                 ...(i < bars.length - 1
-                  ? [{ type: "line" as const, shape: { x1: x + w / 2, y1, x2: x + slot - w / 2, y2: y1 }, style: { stroke: COLORS.muted, lineWidth: 1 } }]
+                  ? [{ type: "line" as const, shape: { x1: x + w / 2, y1, x2: x + slot - w / 2, y2: y1 }, style: { stroke: COLORS.muted, lineWidth: 1, lineDash: [3, 3] } }]
                   : []),
               ],
             };

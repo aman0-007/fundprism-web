@@ -60,7 +60,7 @@ export function EChart({ option, label, height = 340, onSelect, pick }: Props) {
 
   useEffect(() => {
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    chart.current!.setOption({ animation: !still, animationDuration: 350, ...option }, { notMerge: true });
+    chart.current!.setOption({ animation: !still, animationDuration: 550, animationEasing: "cubicOut", ...option }, { notMerge: true });
   }, [option]);
 
   return <div ref={box} role="img" aria-label={label} style={{ height }} className="w-full" />;

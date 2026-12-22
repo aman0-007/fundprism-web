@@ -36,7 +36,7 @@ export function QuartileBoard({ view }: { view: CategoryView }) {
   );
 
   return (
-    <section className="mt-6 rounded-card border border-line p-4 sm:p-5">
+    <section className="mt-6 card p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1 basis-64">
           <h2 className="text-xl">Quartile board</h2>
@@ -57,7 +57,7 @@ export function QuartileBoard({ view }: { view: CategoryView }) {
       </ul>
 
       <div className="relative mt-4 overflow-x-auto" tabIndex={0} role="region" aria-label="Quartile board, scrolls sideways">
-        <table className="w-full min-w-[44rem] table-fixed border-separate border-spacing-0.5 text-sm">
+        <table className="w-full min-w-[44rem] table-fixed border-separate border-spacing-[3px] text-sm">
           <thead>
             <tr>
               <th scope="col" className="sticky left-0 z-10 w-28 bg-paper pr-3 text-left font-semibold sm:w-56">Fund</th>
@@ -66,7 +66,7 @@ export function QuartileBoard({ view }: { view: CategoryView }) {
                   <button
                     type="button"
                     onClick={() => setSort(p.id)}
-                    className={`min-h-9 w-full rounded-[3px] font-semibold ${sort === p.id ? "bg-ink text-white" : "hover:bg-mist"}`}
+                    className={`min-h-9 w-full rounded-[3px] font-semibold ${sort === p.id ? "bg-mist text-brand" : "text-muted hover:bg-mist hover:text-ink"}`}
                   >
                     {p.id}{sort === p.id && <span aria-hidden="true"> ↓</span>}
                   </button>
@@ -78,7 +78,7 @@ export function QuartileBoard({ view }: { view: CategoryView }) {
             {rows.map(({ fund, cells }) => (
               <tr key={fund.id}>
                 <th scope="row" className="sticky left-0 z-10 bg-paper pr-3 text-left font-medium">
-                  <Link href={`/funds/${fund.id}/`} className="block underline underline-offset-4 hover:text-brand sm:whitespace-nowrap">
+                  <Link href={`/funds/${fund.id}/`} className="block hover:text-brand hover:underline hover:underline-offset-4 sm:whitespace-nowrap">
                     {fund.name}
                   </Link>
                 </th>
@@ -99,7 +99,7 @@ export function QuartileBoard({ view }: { view: CategoryView }) {
                         aria-label={`${fund.name}, ${p.id}: ${text(c, mode)}, ${q.name.toLowerCase()}`}
                         onClick={() => show(returnEvidence(source, fund.id, p.id))}
                         style={{ background: q.fill, color: q.text }}
-                        className={`flex min-h-11 w-full flex-col items-center justify-center rounded-[3px] leading-tight whitespace-nowrap hover:outline-2 hover:outline-ink`}
+                        className={`flex min-h-11 w-full flex-col items-center justify-center rounded-[5px] leading-tight whitespace-nowrap hover:outline-2 hover:outline-ink`}
                       >
                         <span className="font-semibold">{text(c, mode)}</span>
                         <span className="text-xs">{q.label}</span>

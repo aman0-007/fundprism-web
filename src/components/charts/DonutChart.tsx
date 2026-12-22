@@ -28,9 +28,9 @@ export function DonutChart({ slices, label }: { slices: Slice[]; label: string }
       series: [
         {
           type: "pie",
-          radius: ["58%", "92%"],
+          radius: ["66%", "92%"],
           label: { show: false },
-          data: slices.map((s) => ({ name: s.name, value: s.value, itemStyle: { color: s.color, borderColor: COLORS.surface, borderWidth: 2 } })),
+          data: slices.map((s) => ({ name: s.name, value: s.value, itemStyle: { color: s.color, borderColor: COLORS.surface, borderWidth: 3, borderRadius: 4 } })),
         },
       ],
     }),

@@ -19,7 +19,7 @@ export function Header() {
         href={p.href}
         onClick={() => setOpen(false)}
         aria-current={current ? "page" : undefined}
-        className={`block py-3 font-medium lg:px-3 lg:py-2 ${current ? "text-brand underline decoration-2 underline-offset-8" : "hover:text-brand"}`}
+        className={`block py-3 font-medium lg:rounded-card lg:px-3 lg:py-2 lg:text-[0.9375rem] ${current ? "text-brand lg:bg-mist" : "text-muted hover:text-ink"}`}
       >
         {p.name}
       </Link>
@@ -27,7 +27,7 @@ export function Header() {
   });
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-paper">
+    <header className="sticky top-0 z-30 border-b border-line bg-paper/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
         <Link href="/" aria-label="FundPrism home">
           <Logo />

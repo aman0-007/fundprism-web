@@ -16,7 +16,7 @@ export function MonthHeatmap({ rows, limit, totalName, dp = 1, onSelect }: { row
     const c = heatColor(v / max);
     return (
       <td key={key} title={`${name}: ${num(v * 100, 2)}%`} className="p-0">
-        <button type="button" aria-haspopup="dialog" aria-label={`${name}: ${num(v * 100, 2)}%`} onClick={() => onSelect(year, key)} className="h-9 w-full rounded-[3px] text-center hover:outline-2 hover:outline-ink" style={{ background: c.fill, color: c.text }}>
+        <button type="button" aria-haspopup="dialog" aria-label={`${name}: ${num(v * 100, 2)}%`} onClick={() => onSelect(year, key)} className="h-9 w-full rounded-[5px] text-center hover:outline-2 hover:outline-ink" style={{ background: c.fill, color: c.text }}>
           {num(v * 100, dp)}
         </button>
       </td>
@@ -24,7 +24,7 @@ export function MonthHeatmap({ rows, limit, totalName, dp = 1, onSelect }: { row
   };
   return (
     <div className="relative overflow-x-auto" tabIndex={0} role="region" aria-label="Monthly table, scrolls sideways">
-      <table className="w-full min-w-[44rem] table-fixed border-separate border-spacing-0.5 text-sm">
+      <table className="w-full min-w-[44rem] table-fixed border-separate border-spacing-[3px] text-sm">
         <thead>
           <tr>
             <th scope="col" className="sticky left-0 z-10 w-14 bg-paper text-left font-semibold">Year</th>

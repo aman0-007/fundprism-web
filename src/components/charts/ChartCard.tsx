@@ -27,16 +27,16 @@ interface Props {
 export function ChartCard({ title, reading, controls, legend, table, note, method, className = "", children }: Props) {
   const [showTable, setShowTable] = useState(false);
   return (
-    <section className={`flex min-w-0 flex-col rounded-card border border-line bg-paper p-4 sm:p-5 ${className}`}>
+    <section className={`flex min-w-0 flex-col card p-5 sm:p-6 ${className}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1 basis-64">
-          <h3 className="text-lg leading-snug">{title}</h3>
+          <h3 className="text-[1.1875rem] leading-snug">{title}</h3>
           <p className="mt-1 max-w-prose text-sm text-muted">{reading}</p>
         </div>
         {controls}
       </div>
       {legend && (
-        <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+        <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
           {legend.map((l) => (
             <li key={l.name} className="flex items-center gap-2">
               <span aria-hidden="true" className="w-5" style={{ borderTop: `3px ${l.dashed ? "dashed" : "solid"} ${l.color}` }} />
@@ -45,13 +45,13 @@ export function ChartCard({ title, reading, controls, legend, table, note, metho
           ))}
         </ul>
       )}
-      <div className="mt-3 flex-1">
+      <div className="mt-4 flex flex-1 flex-col justify-center">
         {showTable && table ? <DataTable table={table} title={title} /> : children}
       </div>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm text-muted">
-        <p>Sample data. {note} {method && <Link href={`/methods/#${method}`} className="whitespace-nowrap underline underline-offset-4 hover:text-ink">How this is calculated</Link>}</p>
+      <div className="mt-4 flex items-center justify-between gap-4 border-t border-line pt-3 text-sm text-muted">
+        <p className="min-w-0">Sample data. {note} {method && <Link href={`/methods/#${method}`} className="whitespace-nowrap underline underline-offset-4 hover:text-ink">How this is calculated</Link>}</p>
         {table && (
-          <button type="button" onClick={() => setShowTable(!showTable)} className="min-h-9 font-medium text-brand underline underline-offset-4 hover:text-brand-dark">
+          <button type="button" onClick={() => setShowTable(!showTable)} className="min-h-9 shrink-0 rounded-card border border-line px-3 font-medium text-ink hover:border-brand hover:text-brand">
             {showTable ? "View chart" : "View data"}
           </button>
         )}

@@ -59,11 +59,11 @@ function NetFlow({ data }: { data: FlowsData }) {
       title="Money coming in and going out" method="flows"
       reading={`Investors ${total >= 0 ? "added" : "took out"} ${crore(Math.abs(total))} over ${n} months, with more leaving than arriving in ${out} of them.`}
       controls={<Segmented label="Period" options={SPANS} value={span} onChange={setSpan} />}
-      legend={[{ name: "More came in", color: COLORS.fund }, { name: "More went out", color: COLORS.median }]}
+      legend={[{ name: "More came in", color: COLORS.fund }, { name: "More went out", color: COLORS.below }]}
       table={{ head: ["Month", "Net flow"], rows: dates.map((d, i) => [monthYear(d), signedCrore(flows[i])]).reverse() }}
       note="₹ crore. Purchases minus withdrawals."
     >
-      <BarChart categories={dates.map(monthYear)} series={[{ name: "Net flow", values: flows, color: COLORS.fund, negativeColor: COLORS.median }]} format={signedCrore} axisFormat={compactCrore} height={300} label="Net flow of money into the fund by month" />
+      <BarChart categories={dates.map(monthYear)} series={[{ name: "Net flow", values: flows, color: COLORS.fund, negativeColor: COLORS.below }]} format={signedCrore} axisFormat={compactCrore} height={300} label="Net flow of money into the fund by month" />
     </ChartCard>
   );
 }
@@ -114,7 +114,7 @@ function CostRank({ data }: { data: FlowsData }) {
           return (
             <li key={c.id} className="grid grid-cols-[minmax(0,12rem)_1fr_3rem] items-center gap-3">
               {me ? <span className="truncate font-bold">{c.name}</span> : <Link href={fundHref(c.id, "flows")} className="truncate underline underline-offset-4 hover:text-brand">{c.name}</Link>}
-              <span aria-hidden="true" className="h-3.5"><span className="block h-full rounded-r-[3px]" style={{ width: `${(c.ter / top) * 100}%`, background: me ? COLORS.fund : "#c3cddb" }} /></span>
+              <span aria-hidden="true" className="h-3.5"><span className="block h-full rounded-[4px]" style={{ width: `${(c.ter / top) * 100}%`, background: me ? COLORS.fund : "#c3cddb" }} /></span>
               <span className={`text-right ${me ? "font-bold" : ""}`}>{num(c.ter)}%</span>
             </li>
           );

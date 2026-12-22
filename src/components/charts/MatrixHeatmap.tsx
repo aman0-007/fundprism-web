@@ -17,7 +17,7 @@ interface Props {
 export function MatrixHeatmap({ names, values, format, max, label, onSelect }: Props) {
   return (
     <div className="relative overflow-x-auto" tabIndex={0} role="region" aria-label={`${label}, scrolls sideways`}>
-      <table className="w-full table-fixed border-separate border-spacing-0.5 text-sm" style={{ minWidth: `${7 + names.length * 4.6}rem` }}>
+      <table className="w-full table-fixed border-separate border-spacing-[3px] text-sm" style={{ minWidth: `${7 + names.length * 4.6}rem` }}>
         <thead>
           <tr>
             <td className="sticky left-0 z-10 w-28 bg-paper" />
@@ -33,7 +33,7 @@ export function MatrixHeatmap({ names, values, format, max, label, onSelect }: P
                 const color = sequentialColor(values[r][c] / max);
                 return (
                   <td key={column} title={`${row} and ${column}: ${format(values[r][c])}`} className="p-0">
-                    <button type="button" aria-haspopup="dialog" aria-label={`${row} and ${column}: ${format(values[r][c])}`} onClick={() => onSelect(r, c)} className="h-12 w-full rounded-[3px] text-center font-semibold hover:outline-2 hover:outline-ink" style={{ background: color.fill, color: color.text }}>
+                    <button type="button" aria-haspopup="dialog" aria-label={`${row} and ${column}: ${format(values[r][c])}`} onClick={() => onSelect(r, c)} className="h-12 w-full rounded-[5px] text-center font-semibold hover:outline-2 hover:outline-ink" style={{ background: color.fill, color: color.text }}>
                       {format(values[r][c])}
                     </button>
                   </td>

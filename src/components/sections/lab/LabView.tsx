@@ -32,7 +32,7 @@ interface Choice {
   inputs: Inputs;
 }
 
-const field = "mt-1 block min-h-11 w-full rounded-card border border-muted/50 bg-paper px-3 text-base font-normal";
+const field = "mt-1 block min-h-11 w-full rounded-card border border-[#c8d0de] bg-paper px-3 text-base font-normal";
 const isDate = (s: string | null): s is string => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
 
 /** Reads a shared link. Anything missing or wrong falls back to the starting choice. */
@@ -149,7 +149,7 @@ export function LabView({ funds, firstDate, asOf }: Props) {
 
   return (
     <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[19rem_minmax(0,1fr)]">
-      <form className="space-y-5 self-start rounded-card bg-mist p-4 sm:p-5 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto" onSubmit={(e) => e.preventDefault()} aria-label="Choices">
+      <form className="space-y-5 self-start card p-5 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto" onSubmit={(e) => e.preventDefault()} aria-label="Choices">
         <FundSelect
           funds={funds}
           value={choice.fund}
@@ -195,7 +195,7 @@ export function LabView({ funds, firstDate, asOf }: Props) {
 
       <div className="min-w-0" aria-live="polite" aria-busy={files.status === "loading"}>
         <div className="mb-6">
-          <h2 className="text-2xl sm:text-3xl">{calc.question}</h2>
+          <h2 className="text-2xl">{calc.question}</h2>
           <p className="mt-2 text-muted">
             <Link href={fundHref(choice.fund, "overview")} className="font-medium text-ink underline underline-offset-4 hover:text-brand">{fund.name}</Link>
             {data && ` against ${data.otherName}, ${day(data.fund.dates[0])} to ${day(data.fund.dates.at(-1)!)}.`}

@@ -55,7 +55,7 @@ function Panel({ e, close }: { e: Evidence; close: () => void }) {
       </header>
       <div className="space-y-7 px-5 py-5">
         <div>
-          <p className="wide text-5xl font-bold">{e.value}</p>
+          <p className="display text-[2.75rem] leading-tight font-semibold">{e.value}</p>
           {e.place && (
             <p className="mt-2 flex items-center gap-2">
               <span className="rounded-[3px] px-2 py-0.5 text-sm font-bold" style={{ background: QUARTILE[e.place.quartile].fill, color: QUARTILE[e.place.quartile].text }}>Q{e.place.quartile}</span>
@@ -72,7 +72,7 @@ function Panel({ e, close }: { e: Evidence; close: () => void }) {
         )}
         <section>
           <h3 className="font-semibold">How it was worked out</h3>
-          <dl className="mt-2 space-y-3 border-l-4 border-ink pl-4">
+          <dl className="mt-2 space-y-3 rounded-[10px] bg-canvas p-4">
             {e.working.map((w) => <div key={w.formula}><dt className="text-sm text-muted">{w.formula}</dt><dd className="font-medium break-words">{w.filled}</dd></div>)}
           </dl>
         </section>

@@ -88,8 +88,8 @@ function WeightList({ rows }: { rows: HoldingRow[] }) {
       {rows.map((r) => (
         <li key={r.name} className="grid grid-cols-[minmax(0,10.5rem)_1fr_3rem] items-center gap-3">
           <span className="leading-tight"><span className="block font-medium">{r.name}</span><span className="text-xs text-muted">{r.sector}</span></span>
-          <span aria-hidden="true" className="relative h-4 bg-mist">
-            <span className="block h-full rounded-r-[3px] bg-brand" style={{ width: `${(r.weight / top) * 100}%` }} />
+          <span aria-hidden="true" className="relative h-4 rounded-[4px] bg-mist">
+            <span className="block h-full rounded-[4px] bg-brand" style={{ width: `${(r.weight / top) * 100}%` }} />
             {r.benchmark > 0 && <span className="absolute -inset-y-1 border-l-2 border-dashed border-ink" style={{ left: `min(${(r.benchmark / top) * 100}%, calc(100% - 2px))` }} />}
           </span>
           <span className="text-right font-semibold">{pct(r.weight)}</span>
@@ -237,7 +237,7 @@ function Factors({ data, equity }: { data: PortfolioData; equity: EquityView }) 
         showValues
         categories={rows.map((r) => r.name.split(" (")[0])}
         heading={(i) => rows[i].name}
-        series={[{ name: `Lean against ${data.benchmarkName}`, color: COLORS.fund, negativeColor: COLORS.median, values: rows.map((r) => r.tilt) }]}
+        series={[{ name: `Lean against ${data.benchmarkName}`, color: COLORS.fund, negativeColor: COLORS.below, values: rows.map((r) => r.tilt) }]}
         format={format}
         height={270}
         label="Factor exposure of the fund compared with its index"
@@ -271,7 +271,7 @@ function Valuation({ data, equity }: { data: PortfolioData; equity: EquityView }
               {items.map((i) => (
                 <div key={i.name} className="mt-1.5 grid grid-cols-[9rem_1fr_2.5rem] items-center gap-3 text-sm">
                   <span>{i.name}</span>
-                  <span className="h-3.5"><span className="block h-full rounded-r-[3px]" style={{ width: `${(i.value / top) * 100}%`, background: i.color }} /></span>
+                  <span className="h-3.5"><span className="block h-full rounded-[4px]" style={{ width: `${(i.value / top) * 100}%`, background: i.color }} /></span>
                   <span className="text-right font-semibold">{num(i.value, 1)}</span>
                 </div>
               ))}

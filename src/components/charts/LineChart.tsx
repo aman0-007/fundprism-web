@@ -6,7 +6,7 @@ import { COLORS } from "@/config/theme";
 import { day } from "@/lib/format";
 import type { Series } from "@/types";
 import { EChart } from "./EChart";
-import { grid, lineAxis, textStyle, tipRow, tooltip, valueAxis } from "./base";
+import { drawnDates, grid, lineAxis, textStyle, tipRow, tooltip, valueAxis } from "./base";
 
 export interface Line {
   name: string;
@@ -42,12 +42,17 @@ interface Props {
 
 export function LineChart({ lines, format, axisFormat = format, label, height, zeroLine, highlight, max, min, inverse, bands, reference, step }: Props) {
   const option = useMemo<EChartsOption>(
-    () => ({
-      grid,
+    () => {
+      const keep = step ? null : drawnDates(lines.map((l) => l.series));
+      // The latest value is written at the end of each line, so nobody has to trace it back to the axis.
+      const ends = !bands && lines.every((l) => !l.stack) && lines.length <= 4;
+      const longest = Math.max(...lines.map((l) => format(l.series.values.at(-1) ?? 0).length));
+      return {
+      grid: { ...grid, right: bands ? 100 : ends ? 14 + longest * 7 : 16 },
       tooltip: {
         ...tooltip,
         trigger: "axis",
-        axisPointer: { type: "line", lineStyle: { color: COLORS.muted, type: "solid" } },
+        axisPointer: { type: "line", lineStyle: { color: "#aab5c8", type: [3, 3] } },
         formatter: (raw: unknown) => {
           const rows = raw as { seriesName: string; color: string; value: [string, number] }[];
           return `<b>${day(rows[0].value[0])}</b>` + rows.map((r) => tipRow(r.color, r.seriesName, format(r.value[1]))).join("");
@@ -58,15 +63,19 @@ export function LineChart({ lines, format, axisFormat = format, label, height, z
       series: lines.map((l, i) => ({
         type: "line",
         name: l.name,
-        data: l.series.dates.map((d, k) => [d, l.series.values[k]]),
+        data: l.series.dates.flatMap((d, k) => (!keep || keep.has(d) ? [[d, l.series.values[k]]] : [])),
+        // Ranks jump from place to place, so their line is never curved.
+        smooth: step || bands ? false : 0.3,
+        smoothMonotone: "x",
+        endLabel: ends ? { show: true, ...textStyle, color: COLORS.ink, fontWeight: i === 0 ? 700 : 500, distance: 6, padding: [2, 0], formatter: () => format(l.series.values.at(-1)!) } : undefined,
+        labelLayout: ends ? { moveOverlap: "shiftY" } : undefined,
         showSymbol: false,
-        symbolSize: 9,
-        sampling: "lttb",
+        symbolSize: 8,
         step: step ? ("end" as const) : false,
         color: l.color,
-        lineStyle: { width: l.width ?? 2, type: l.dashed ? [6, 4] : "solid", join: "round" },
+        lineStyle: { width: l.width ?? 2, type: l.dashed ? [5, 4] : "solid", join: "round", cap: "round" },
         stack: l.stack,
-        areaStyle: l.stack ? { opacity: 0.85 } : l.area ? { opacity: 0.12 } : undefined,
+        areaStyle: l.stack ? { opacity: 0.7 } : l.area ? { opacity: 0.1 } : undefined,
         z: 10 - i,
         markLine:
           i === 0 && (zeroLine || reference)
@@ -74,7 +83,7 @@ export function LineChart({ lines, format, axisFormat = format, label, height, z
                 silent: true,
                 symbol: "none",
                 data: [
-                  ...(zeroLine ? [{ yAxis: 0, label: { show: false }, lineStyle: { color: COLORS.ink, type: "solid" as const, width: 1 } }] : []),
+                  ...(zeroLine ? [{ yAxis: 0, label: { show: false }, lineStyle: { color: "#aab5c8", type: "solid" as const, width: 1 } }] : []),
                   ...(reference
                     ? [{ yAxis: reference.value, label: { ...textStyle, position: "insideStartTop" as const, formatter: reference.name }, lineStyle: { color: COLORS.muted, type: "dashed" as const, width: 1.5 } }]
                     : []),
@@ -86,16 +95,17 @@ export function LineChart({ lines, format, axisFormat = format, label, height, z
             ? {
                 silent: true,
                 data: [
-                  ...(highlight ? [[{ xAxis: highlight.from, itemStyle: { color: COLORS.median, opacity: 0.1 } }, { xAxis: highlight.to }]] : []),
+                  ...(highlight ? [[{ xAxis: highlight.from, itemStyle: { color: COLORS.below, opacity: 0.07 } }, { xAxis: highlight.to }]] : []),
                   ...(bands ?? []).map((b) => [
-                    { yAxis: b.from, name: b.name, itemStyle: { color: b.color, opacity: 0.22 }, label: { ...textStyle, color: COLORS.ink, position: "insideLeft" as const } },
+                    { yAxis: b.from, name: b.name, itemStyle: { color: b.color, opacity: 0.16 }, label: { ...textStyle, color: COLORS.ink, position: "right" as const, distance: 8 } },
                     { yAxis: b.to },
                   ]),
                 ] as never,
               }
             : undefined,
       })),
-    }),
+      };
+    },
     [lines, format, axisFormat, zeroLine, highlight, max, min, inverse, bands, reference, step],
   );
   return <EChart option={option} label={label} height={height} />;

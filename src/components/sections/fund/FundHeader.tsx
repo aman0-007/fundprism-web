@@ -32,16 +32,16 @@ export function FundHeader({ meta, funds, asOf }: Props) {
     <header>
       <div className="grid gap-5 md:grid-cols-[1fr_20rem] md:items-end">
         <div>
-          <h1 className="text-4xl sm:text-5xl">{meta.name}</h1>
+          <h1 className="text-3xl sm:text-[2.625rem]">{meta.name}</h1>
           <p className="mt-2 text-muted">{meta.amcName}. Direct plan, growth option. Figures to {day(asOf)}.</p>
-          <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
-            <Link href={`/lab/?fund=${meta.id}`} className="font-medium text-brand underline underline-offset-4 hover:text-brand-dark">Calculate with this fund</Link>
-            <Link href={`/compare/?f=${meta.id},${rival}`} className="font-medium text-brand underline underline-offset-4 hover:text-brand-dark">Compare it</Link>
+          <p className="mt-4 flex flex-wrap gap-3 text-[0.9375rem]">
+            <Link href={`/lab/?fund=${meta.id}`} className="rounded-card bg-brand px-4 py-2 font-semibold text-white hover:bg-brand-dark">Calculate with this fund</Link>
+            <Link href={`/compare/?f=${meta.id},${rival}`} className="rounded-card border border-line bg-paper px-4 py-2 font-semibold hover:border-brand hover:text-brand">Compare it</Link>
           </p>
         </div>
         <FundSelect funds={funds} value={meta.id} onChange={(id) => router.push(fundHref(id, tab), { scroll: false })} label="Switch fund" />
       </div>
-      <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-line py-4 sm:grid-cols-3 xl:grid-cols-6">
+      <dl className="card mt-6 grid grid-cols-2 gap-x-6 gap-y-4 px-5 py-4 sm:grid-cols-3 xl:grid-cols-6">
         {facts.map(([k, v]) => (
           <div key={k}>
             <dt className="text-sm text-muted">{k}</dt>

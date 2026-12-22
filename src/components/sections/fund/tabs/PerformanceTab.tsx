@@ -212,7 +212,7 @@ function MonthTable({ data }: { data: PerformanceData }) {
     <ChartCard
       className={wide}
       title="Return in every month, %" method="return"
-      reading={`${pct(data.losing, 0)} of months ended lower than they began. Blue months rose, orange months fell, and stronger colour means a bigger move. Select a month to see where it came from.`}
+      reading={`${pct(data.losing, 0)} of months ended lower than they began. Blue months rose, red months fell, and stronger colour means a bigger move. Select a month to see where it came from.`}
       table={heatTable(data.monthly, "Year total")}
       note="Year totals compound the months shown."
     >

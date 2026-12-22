@@ -4,14 +4,14 @@ import { Logo } from "./Logo";
 
 export function Footer() {
   return (
-    <footer className="mt-20 border-t border-line bg-mist">
+    <footer className="mt-20 border-t border-line bg-paper">
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1fr_2fr]">
         <div>
           <Logo />
           <ul className="mt-5 grid grid-cols-2 gap-2">
             {PAGES.map((p) => (
               <li key={p.href}>
-                <Link href={p.href} className="underline underline-offset-4 hover:text-brand">{p.name}</Link>
+                <Link href={p.href} className="text-muted hover:text-brand hover:underline hover:underline-offset-4">{p.name}</Link>
               </li>
             ))}
           </ul>

@@ -13,8 +13,8 @@ export const metadata: Metadata = {
 export default function ExplorePage() {
   return (
     <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-6">
-      <h1 className="text-4xl sm:text-5xl">Rank funds against their peers</h1>
-      <p className="mt-4 max-w-prose text-lg text-muted">
+      <h1 className="text-3xl sm:text-[2.625rem]">Rank funds against their peers</h1>
+      <p className="mt-3 max-w-prose text-lg text-muted">
         Each fund is compared only with others in its category, over the same dates. Figures are to {day(getMarket().asOf)}.
       </p>
       <ExploreView views={CATEGORIES.map((c) => categoryView(c.id))} />

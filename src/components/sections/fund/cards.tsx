@@ -95,7 +95,7 @@ export function CaptureCard({ name, capture: c, tooNew, months = 36, controls, c
   }
   const bars = [
     { name: "When the index rose", side: "up" as const, value: c.up, color: COLORS.fund, months: c.upMonths, good: "Higher is better" },
-    { name: "When the index fell", side: "down" as const, value: c.down, color: COLORS.median, months: c.downMonths, good: "Lower is better" },
+    { name: "When the index fell", side: "down" as const, value: c.down, color: COLORS.below, months: c.downMonths, good: "Lower is better" },
   ];
   const top = Math.max(1.25, c.up, c.down);
   return (
@@ -118,8 +118,8 @@ export function CaptureCard({ name, capture: c, tooNew, months = 36, controls, c
               <span><span className="font-semibold">{b.name}</span> <span className="text-muted">({b.months} months). {b.good}.</span></span>
               <span className="text-lg leading-none font-semibold"><EvidenceButton evidence={() => captureEvidence(name, c, b.side, months)}>{pct(b.value, 0)}</EvidenceButton></span>
             </p>
-            <div className="relative mt-2 h-6 bg-mist">
-              <div className="h-full rounded-r-[4px]" style={{ width: `${(b.value / top) * 100}%`, background: b.color }} />
+            <div className="relative mt-2 h-6 rounded-[4px] bg-mist">
+              <div className="h-full rounded-[4px]" style={{ width: `${(b.value / top) * 100}%`, background: b.color }} />
               <div className="absolute -inset-y-1.5 border-l-2 border-dashed border-ink" style={{ left: `${100 / top}%` }} />
             </div>
           </div>

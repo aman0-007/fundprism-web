@@ -56,7 +56,7 @@ export function CompareView({ data }: { data: CompareData }) {
           <div key={slot} className="border-t-4 pt-3" style={{ borderColor: id ? SLOTS[slot] : "var(--color-line)" }}>
             <label className="block text-sm font-medium">
               Fund {slot + 1}
-              <select value={id ?? ""} onChange={(e) => put(slot, e.target.value || null)} className="mt-1 block min-h-11 w-full rounded-card border border-muted/50 bg-paper px-3 text-base font-normal">
+              <select value={id ?? ""} onChange={(e) => put(slot, e.target.value || null)} className="mt-1 block min-h-11 w-full rounded-card border border-[#c8d0de] bg-paper px-3 text-base font-normal">
                 <option value="">None</option>
                 {CATEGORIES.map((c) => (
                   <optgroup key={c.id} label={c.name}>
@@ -71,7 +71,7 @@ export function CompareView({ data }: { data: CompareData }) {
       <div className="mt-4"><CopyLink /></div>
 
       {picked.length < 2 ? (
-        <p className="mt-8 rounded-card border border-line p-8 text-lg">Choose at least two funds above to compare them.</p>
+        <p className="mt-8 card p-8 text-lg">Choose at least two funds above to compare them.</p>
       ) : (
         <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-5">
           <Growth picked={picked} />
@@ -138,7 +138,7 @@ function Summary({ picked, data }: { picked: Picked[]; data: CompareData }) {
     ["Manager", (f) => `${f.meta.manager}, since ${f.meta.managerSince.slice(0, 4)}`],
   ];
   return (
-    <section className="rounded-card border border-line p-4 sm:p-5">
+    <section className="card p-5 sm:p-6">
       <h3 className="text-lg">Side by side</h3>
       <p className="mt-1 max-w-prose text-sm text-muted">
         Returns over one year are yearly averages. {mixed ? "These funds are in different categories, so compare the quartiles, not only the returns: each is ranked in its own category." : "Each quartile is the fund’s place in the category."} Select a return to see where it came from.
