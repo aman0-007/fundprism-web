@@ -1,0 +1,40 @@
+@import "tailwindcss";
+@import "@fontsource-variable/archivo/wdth.css";
+
+@theme {
+  --font-sans: "Archivo Variable", system-ui, sans-serif;
+
+  --color-ink: #14213d;
+  --color-muted: #55627a;
+  --color-line: #dce2ea;
+  --color-mist: #f1f5f9;
+  --color-paper: #ffffff;
+  --color-brand: #1f57c3;
+  --color-brand-dark: #17439a;
+  --color-amber: #c9650a;
+  --color-green: #0f8a6d;
+  --color-violet: #8a4fc0;
+
+  --radius-card: 6px;
+}
+
+@layer base {
+  html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+  /* Archivo has a width axis: headings run a little wide, body stays normal. */
+  h1, h2, .wide { font-stretch: 112%; letter-spacing: -0.018em; text-wrap: balance; }
+  h1, h2, h3 { font-weight: 640; }
+  p { text-wrap: pretty; }
+  button, select, summary { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; border-radius: 3px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}

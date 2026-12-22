@@ -1,0 +1,73 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { categoryById } from "@/config/universe";
+import { crore, day, num } from "@/lib/format";
+import type { FundMeta } from "@/types";
+
+type SortKey = "name" | "aum" | "ter";
+
+export function FundList({ funds }: { funds: FundMeta[] }) {
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<SortKey>("name");
+
+  const shown = useMemo(() => {
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    return funds
+      .filter((f) => {
+        const text = `${f.name} ${f.manager} ${categoryById(f.category).name}`.toLowerCase();
+        return words.every((w) => text.includes(w));
+      })
+      .sort((a, b) => (sort === "name" ? a.name.localeCompare(b.name) : sort === "aum" ? b.aum - a.aum : a.ter - b.ter));
+  }, [funds, query, sort]);
+
+  return (
+    <section className="pt-16">
+      <h2 className="text-3xl">Find a fund</h2>
+      <div className="mt-5 flex flex-wrap items-end gap-4">
+        <label className="min-w-0 flex-1 basis-64 text-sm font-medium sm:max-w-md">
+          Fund, category or manager
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className="mt-1 block min-h-11 w-full rounded-card border border-muted/50 px-3 text-base font-normal"
+          />
+        </label>
+        <label className="text-sm font-medium">
+          Sort by
+          <select
+            value={sort}
+            onChange={(e) => setSort(e.target.value as SortKey)}
+            className="mt-1 block min-h-11 rounded-card border border-muted/50 bg-paper px-3 text-base font-normal"
+          >
+            <option value="name">Name</option>
+            <option value="aum">Largest first</option>
+            <option value="ter">Lowest cost first</option>
+          </select>
+        </label>
+        <p className="pb-3 text-sm text-muted" aria-live="polite">{shown.length} of {funds.length} funds</p>
+      </div>
+
+      {shown.length === 0 ? (
+        <p className="mt-6 border-y border-line py-8">
+          No fund matches “{query}”.{" "}
+          <button type="button" onClick={() => setQuery("")} className="font-medium text-brand underline underline-offset-4">Clear the search</button>
+        </p>
+      ) : (
+        <ul className="mt-6 border-t border-line">
+          {shown.map((f) => (
+            <li key={f.id} className="grid grid-cols-2 gap-x-4 gap-y-1 border-b border-line py-3 text-sm md:grid-cols-[1.7fr_1fr_1fr_0.8fr_1.6fr] md:items-baseline">
+              <Link href={`/funds/${f.id}/`} className="col-span-2 text-base font-semibold underline underline-offset-4 hover:text-brand md:col-span-1">{f.name}</Link>
+              <span>{categoryById(f.category).name}</span>
+              <span className="text-right">{crore(f.aum)}</span>
+              <span className="md:text-right">{num(f.ter)}% a year</span>
+              <span className="text-right text-muted md:pl-6 md:text-left">{f.manager}, since {day(f.managerSince).split(" ")[2]}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

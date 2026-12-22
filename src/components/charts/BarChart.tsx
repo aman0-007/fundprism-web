@@ -1,0 +1,85 @@
+"use client";
+
+import type { EChartsOption } from "echarts";
+import { useMemo } from "react";
+import { COLORS } from "@/config/theme";
+import { EChart } from "./EChart";
+import { grid, lineAxis, textStyle, tipRow, tooltip, valueAxis } from "./base";
+
+export interface Bars {
+  name: string;
+  values: (number | null)[];
+  color: string;
+  /** Used instead of `color` for values below zero. */
+  negativeColor?: string;
+}
+
+interface Props {
+  categories: string[];
+  series: Bars[];
+  format: (v: number) => string;
+  axisFormat?: (v: number) => string;
+  label: string;
+  height?: number;
+  /** Bars run left to right; use for long names. */
+  horizontal?: boolean;
+  stacked?: boolean;
+  /** Writes the value at the end of every bar. */
+  showValues?: boolean;
+  /** Tooltip heading, when it should say more than the axis label. */
+  heading?: (index: number) => string;
+}
+
+export function BarChart({ categories, series, format, axisFormat = format, label, height = 320, horizontal, stacked, showValues, heading }: Props) {
+  const option = useMemo<EChartsOption>(() => {
+    const names = { type: "category" as const, data: categories, ...lineAxis, inverse: horizontal, axisLabel: { ...lineAxis.axisLabel, color: COLORS.ink, interval: horizontal ? 0 : ("auto" as const) }, axisLine: { ...lineAxis.axisLine, onZero: false, show: !horizontal } };
+    // Leaves room for value labels at both ends when bars run both ways.
+    const bothWays = horizontal && showValues && series.some((s) => s.values.some((v) => v !== null && v < 0));
+    const values = { ...valueAxis, splitNumber: horizontal ? 4 : 5, boundaryGap: bothWays ? (["18%", "18%"] as [string, string]) : undefined, axisLabel: { ...valueAxis.axisLabel, hideOverlap: true, formatter: (v: number) => axisFormat(v) } };
+    return {
+      grid: { ...grid, right: horizontal && showValues ? 52 : 16, left: horizontal && showValues ? 12 : 8, top: 20 },
+      tooltip: {
+        ...tooltip,
+        trigger: "axis",
+        axisPointer: { type: "shadow" },
+        formatter: (raw: unknown) => {
+          const rows = raw as { dataIndex: number; name: string; seriesIndex: number; value: number | null }[];
+          const at = rows[0].dataIndex;
+          return `<b>${heading ? heading(at) : rows[0].name}</b>` + rows.map((r) => {
+            const s = series[r.seriesIndex];
+            const v = s.values[at];
+            return v === null ? "" : tipRow(v < 0 ? (s.negativeColor ?? s.color) : s.color, s.name, format(v));
+          }).join("");
+        },
+      },
+      xAxis: horizontal ? values : names,
+      yAxis: horizontal ? names : values,
+      series: series.map((s, k) => ({
+        type: "bar",
+        name: s.name,
+        stack: stacked ? "all" : undefined,
+        barMaxWidth: horizontal ? 16 : 24,
+        barGap: "12%",
+        barCategoryGap: "28%",
+        color: s.color,
+        markLine: k === 0 ? { silent: true, symbol: "none", label: { show: false }, lineStyle: { color: COLORS.ink, type: "solid" as const, width: 1 }, data: [horizontal ? { xAxis: 0 } : { yAxis: 0 }] } : undefined,
+        data: s.values.map((v) => {
+          const down = v !== null && v < 0;
+          const round = stacked ? 0 : 3;
+          return {
+            value: v,
+            itemStyle: {
+              color: down ? (s.negativeColor ?? s.color) : s.color,
+              borderRadius: horizontal ? (down ? [round, 0, 0, round] : [0, round, round, 0]) : down ? [0, 0, round, round] : [round, round, 0, 0],
+              ...(stacked ? { borderColor: COLORS.surface, borderWidth: 1 } : {}),
+            },
+            label: showValues && v !== null
+              ? { show: true, ...textStyle, color: COLORS.ink, position: horizontal ? (down ? "left" as const : "right" as const) : (down ? "bottom" as const : "top" as const), formatter: () => format(v) }
+              : undefined,
+          };
+        }),
+      })),
+    };
+  }, [categories, series, format, axisFormat, horizontal, stacked, showValues, heading]);
+  return <EChart option={option} label={label} height={height} />;
+}

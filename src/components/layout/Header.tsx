@@ -1,0 +1,53 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
+import { PAGES } from "@/config/navigation";
+import { Logo } from "./Logo";
+
+const section = (path: string) => path.split("/")[1];
+
+export function Header() {
+  const path = usePathname();
+  const [open, setOpen] = useState(false);
+  const links = PAGES.map((p) => {
+    const current = section(path) === section(p.href);
+    return (
+      <Link
+        key={p.href}
+        href={p.href}
+        onClick={() => setOpen(false)}
+        aria-current={current ? "page" : undefined}
+        className={`block py-3 font-medium lg:px-3 lg:py-2 ${current ? "text-brand underline decoration-2 underline-offset-8" : "hover:text-brand"}`}
+      >
+        {p.name}
+      </Link>
+    );
+  });
+
+  return (
+    <header className="sticky top-0 z-30 border-b border-line bg-paper">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
+        <Link href="/" aria-label="FundPrism home">
+          <Logo />
+        </Link>
+        <nav aria-label="Main" className="hidden gap-1 lg:flex">{links}</nav>
+        <button
+          type="button"
+          className="rounded-card border border-line px-3 py-2 font-medium lg:hidden"
+          aria-expanded={open}
+          aria-controls="mobile-menu"
+          onClick={() => setOpen(!open)}
+        >
+          {open ? "Close" : "Menu"}
+        </button>
+      </div>
+      {open && (
+        <nav id="mobile-menu" aria-label="Main" className="border-t border-line px-4 py-2 sm:px-6 lg:hidden">
+          {links}
+        </nav>
+      )}
+    </header>
+  );
+}

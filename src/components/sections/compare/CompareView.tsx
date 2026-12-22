@@ -1,0 +1,300 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import { BarChart } from "@/components/charts/BarChart";
+import { CaptureChart, type CapturePoint } from "@/components/charts/CaptureChart";
+import { ChartCard } from "@/components/charts/ChartCard";
+import { LineChart } from "@/components/charts/LineChart";
+import { MatrixHeatmap } from "@/components/charts/MatrixHeatmap";
+import { CopyLink } from "@/components/ui/CopyLink";
+import { Segmented } from "@/components/ui/Segmented";
+import { fundHref } from "@/config/navigation";
+import { QUARTILE, SLOTS } from "@/config/theme";
+import { CATEGORIES, categoryById } from "@/config/universe";
+import { correlation, overlap } from "@/lib/calculations/compare";
+import { PERIODS, growthOf, lastMonths } from "@/lib/calculations/returns";
+import { useFiles, type LabFund, type LabMarket } from "@/lib/data/client";
+import type { CompareData, CompareFund } from "@/lib/data/compare";
+import { crore, day, num, pct, rupees } from "@/lib/format";
+
+/** A chosen fund and the colour slot it keeps for as long as it is on the page. */
+export interface Picked {
+  fund: CompareFund;
+  slot: number;
+}
+
+const START = ["satpura-flexi-cap", "deccan-flexi-cap", "konkan-small-cap", "nilgiri-corporate-bond"];
+const short = (f: CompareFund) => f.meta.name.replace(/ Fund$/, "");
+
+export function CompareView({ data }: { data: CompareData }) {
+  const [ids, setIds] = useState<(string | null)[]>(START);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    const asked = new URLSearchParams(window.location.search).get("f")?.split(",").slice(0, 4) ?? [];
+    const known = asked.map((id) => (data.funds.some((f) => f.meta.id === id) ? id : null)).map((id, i, all) => (all.indexOf(id) === i ? id : null));
+    if (known.some(Boolean)) setIds([0, 1, 2, 3].map((i) => known[i] ?? null));
+    setReady(true);
+  }, [data]);
+  useEffect(() => {
+    if (ready) window.history.replaceState(null, "", `?f=${ids.map((i) => i ?? "").join(",")}`);
+  }, [ids, ready]);
+
+  const picked = useMemo(
+    () => ids.flatMap((id, slot): Picked[] => (id ? [{ fund: data.funds.find((f) => f.meta.id === id)!, slot }] : [])),
+    [ids, data],
+  );
+  const put = (slot: number, id: string | null) => setIds((x) => x.map((v, i) => (i === slot ? id : v)));
+
+  return (
+    <>
+      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {ids.map((id, slot) => (
+          <div key={slot} className="border-t-4 pt-3" style={{ borderColor: id ? SLOTS[slot] : "var(--color-line)" }}>
+            <label className="block text-sm font-medium">
+              Fund {slot + 1}
+              <select value={id ?? ""} onChange={(e) => put(slot, e.target.value || null)} className="mt-1 block min-h-11 w-full rounded-card border border-muted/50 bg-paper px-3 text-base font-normal">
+                <option value="">None</option>
+                {CATEGORIES.map((c) => (
+                  <optgroup key={c.id} label={c.name}>
+                    {data.funds.filter((f) => f.meta.category === c.id).map((f) => <option key={f.meta.id} value={f.meta.id} disabled={f.meta.id !== id && ids.includes(f.meta.id)}>{f.meta.name}</option>)}
+                  </optgroup>
+                ))}
+              </select>
+            </label>
+          </div>
+        ))}
+      </div>
+      <div className="mt-4"><CopyLink /></div>
+
+      {picked.length < 2 ? (
+        <p className="mt-8 rounded-card border border-line p-8 text-lg">Choose at least two funds above to compare them.</p>
+      ) : (
+        <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-5">
+          <Growth picked={picked} />
+          <Summary picked={picked} />
+          <Years picked={picked} />
+          <Correlation picked={picked} data={data} />
+          <Overlap picked={picked} data={data} />
+          <Captures picked={picked} data={data} />
+        </div>
+      )}
+    </>
+  );
+}
+
+const legendOf = (picked: Picked[]) => picked.map((p) => ({ name: p.fund.meta.name, color: SLOTS[p.slot] }));
+
+function Growth({ picked }: { picked: Picked[] }) {
+  const [span, setSpan] = useState("60");
+  const [attempt, setAttempt] = useState(0);
+  const files = useFiles<LabMarket | LabFund>(["/data/lab/market.json", ...picked.map((p) => `/data/lab/${p.fund.meta.id}.json`)], attempt);
+  const view = useMemo(() => {
+    if (files.status !== "ready") return null;
+    const [market, ...navs] = files.data as [LabMarket, ...LabFund[]];
+    const start = Math.max(...navs.map((n) => n.startIndex));
+    const dates = market.dates.slice(start);
+    return {
+      since: dates[0],
+      late: start > 0,
+      months: Math.floor(dates.length / 21),
+      lines: navs.map((n, i) => ({ name: picked[i].fund.meta.name, color: SLOTS[picked[i].slot], series: growthOf(lastMonths({ dates, values: n.nav.slice(start - n.startIndex) }, Number(span))) })),
+    };
+  }, [files, picked, span]);
+  const order = view && [...view.lines].sort((a, b) => b.series.values.at(-1)! - a.series.values.at(-1)!);
+  const from = view?.lines[0].series.dates[0];
+  return (
+    <ChartCard
+      title="Growth of ₹10,000 from the same day" method="return"
+      reading={order ? `Since ${day(from!)}, ${order[0].name} grew most, to ${rupees(order[0].series.values.at(-1)!)}. ${order.at(-1)!.name} reached ${rupees(order.at(-1)!.series.values.at(-1)!)}.` : "All funds start together, so the lines can be compared fairly."}
+      controls={<Segmented label="Period" options={[{ id: "12", name: "1Y" }, { id: "36", name: "3Y" }, { id: "60", name: "5Y" }, { id: "120", name: "10Y" }]} value={span} onChange={setSpan} />}
+      legend={legendOf(picked)}
+      table={view ? { head: ["Date", ...view.lines.map((l) => l.name)], rows: view.lines[0].series.dates.map((d, i) => [day(d), ...view.lines.map((l) => rupees(l.series.values[i]))]).filter((_, i, all) => (all.length - 1 - i) % 21 === 0).reverse() } : undefined}
+      note={view?.late && view.months < Number(span) ? `Starts on ${day(view.since)}, when the newest of these funds launched.` : "After costs, before tax."}
+    >
+      {view ? (
+        <LineChart lines={view.lines} format={rupees} height={400} label="Growth of ₹10,000 for the chosen funds" />
+      ) : files.status === "failed" ? (
+        <p className="py-10">The fund prices did not load. <button type="button" onClick={() => setAttempt(attempt + 1)} className="font-semibold text-brand underline underline-offset-4">Try again</button></p>
+      ) : (
+        <p className="py-40 text-center text-muted">Loading fund prices</p>
+      )}
+    </ChartCard>
+  );
+}
+
+function Summary({ picked }: { picked: Picked[] }) {
+  const mixed = new Set(picked.map((p) => p.fund.meta.category)).size > 1;
+  const facts: [string, (f: CompareFund) => string][] = [
+    ["Category", (f) => categoryById(f.meta.category).name],
+    ["Volatility, 3Y", (f) => (f.volatility === null ? "Too new" : pct(f.volatility))],
+    ["Sharpe ratio, 3Y", (f) => (f.sharpe === null ? "Too new" : num(f.sharpe))],
+    ["Yearly cost", (f) => `${num(f.meta.ter)}%`],
+    ["Assets", (f) => crore(f.meta.aum)],
+    ["Manager", (f) => `${f.meta.manager}, since ${f.meta.managerSince.slice(0, 4)}`],
+  ];
+  return (
+    <section className="rounded-card border border-line p-4 sm:p-5">
+      <h3 className="text-lg">Side by side</h3>
+      <p className="mt-1 max-w-prose text-sm text-muted">
+        Returns over one year are yearly averages. {mixed ? "These funds are in different categories, so compare the quartiles, not only the returns: each is ranked in its own category." : "Each quartile is the fund’s place in the category."}
+      </p>
+      <div className="relative mt-4 overflow-x-auto" tabIndex={0} role="region" aria-label="Side by side table, scrolls sideways">
+        <table className="w-full min-w-[42rem] text-sm">
+          <thead>
+            <tr>
+              <td className="sticky left-0 z-10 w-28 bg-paper" />
+              {picked.map((p) => (
+                <th key={p.fund.meta.id} scope="col" className="px-3 pb-3 text-left align-bottom">
+                  <span aria-hidden="true" className="mb-2 block h-1 w-10" style={{ background: SLOTS[p.slot] }} />
+                  <Link href={fundHref(p.fund.meta.id, "overview")} className="underline underline-offset-4 hover:text-brand">{p.fund.meta.name}</Link>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {PERIODS.map((period) => (
+              <tr key={period.id} className="border-t border-line">
+                <th scope="row" className="sticky left-0 z-10 bg-paper py-2 text-left font-semibold">{period.id} return</th>
+                {picked.map(({ fund }) => {
+                  const c = fund.cells[period.id];
+                  return (
+                    <td key={fund.meta.id} className="px-3 py-2">
+                      {c ? <><span className="inline-block w-14 font-semibold">{pct(c.value)}</span><span className="rounded-[3px] px-1.5 py-0.5 text-xs font-bold" style={{ background: QUARTILE[c.quartile].fill, color: QUARTILE[c.quartile].text }}>Q{c.quartile}</span></> : <span className="text-muted">Too new</span>}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+            {facts.map(([name, value]) => (
+              <tr key={name} className="border-t border-line">
+                <th scope="row" className="sticky left-0 z-10 bg-paper py-2 pr-2 text-left font-semibold">{name}</th>
+                {picked.map(({ fund }) => <td key={fund.meta.id} className="px-3 py-2">{value(fund)}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-3 text-sm text-muted">Sample data.</p>
+    </section>
+  );
+}
+
+function Years({ picked }: { picked: Picked[] }) {
+  const years = [...new Set(picked.flatMap((p) => p.fund.years.map((y) => y.year)))].sort();
+  const partial = picked[0].fund.years.at(-1)!;
+  const value = (f: CompareFund, y: number) => f.years.find((x) => x.year === y)?.value ?? null;
+  const name = (y: number) => (y === partial.year && partial.partial ? `${y} so far` : String(y));
+  const worst = picked.map((p) => ({ name: p.fund.meta.name, low: Math.min(...p.fund.years.map((y) => y.value)) })).sort((a, b) => b.low - a.low)[0];
+  return (
+    <ChartCard
+      title="Return in each calendar year"
+      reading={`${worst.name} had the mildest worst year, at ${pct(worst.low)}.`}
+      legend={legendOf(picked)}
+      table={{ head: ["Year", ...picked.map((p) => p.fund.meta.name)], rows: years.map((y) => [name(y), ...picked.map((p) => { const v = value(p.fund, y); return v === null ? "Not running" : pct(v); })]).reverse() }}
+      note="A missing bar means the fund had not launched before that year began."
+    >
+      <BarChart
+        categories={years.map(String)}
+        heading={(i) => name(years[i])}
+        series={picked.map((p) => ({ name: short(p.fund), color: SLOTS[p.slot], values: years.map((y) => value(p.fund, y)) }))}
+        format={pct}
+        axisFormat={(v) => pct(v, 0)}
+        height={340}
+        label="Calendar-year returns of the chosen funds"
+      />
+    </ChartCard>
+  );
+}
+
+type Scope = "chosen" | "category";
+/** The chosen funds, or every fund in the first one's category. */
+function useScope(picked: Picked[], data: CompareData) {
+  const [scope, setScope] = useState<Scope>("chosen");
+  const category = categoryById(picked[0].fund.meta.category);
+  const funds = scope === "chosen" ? picked.map((p) => p.fund) : data.funds.filter((f) => f.meta.category === category.id);
+  const names = scope === "chosen" ? funds.map(short) : funds.map((f) => f.meta.name.split(" ")[0]);
+  const control = <Segmented label="Funds" options={[{ id: "chosen", name: "These funds" }, { id: "category", name: `All ${category.name}` }]} value={scope} onChange={setScope} />;
+  return { funds, names, control };
+}
+
+/** Every pair once, as { a, b, value }, highest first. */
+function pairs(funds: CompareFund[], values: number[][]) {
+  return funds.flatMap((a, i) => funds.slice(i + 1).map((b, k) => ({ a: short(a), b: short(b), value: values[i][i + 1 + k] }))).sort((x, y) => y.value - x.value);
+}
+const pairTable = (list: ReturnType<typeof pairs>, name: string, format: (v: number) => string) => ({ head: ["Pair", name], rows: list.map((p) => [`${p.a} and ${p.b}`, format(p.value)]) });
+
+function Correlation({ picked, data }: { picked: Picked[]; data: CompareData }) {
+  const { funds, names, control } = useScope(picked, data);
+  const { values, months } = useMemo(() => {
+    const months = Math.min(36, ...funds.map((f) => f.monthly.length));
+    return { months, values: funds.map((a) => funds.map((b) => correlation(a.monthly.slice(-months), b.monthly.slice(-months)))) };
+  }, [funds]);
+  const list = pairs(funds, values);
+  const [top, low] = [list[0], list[list.length - 1]];
+  return (
+    <ChartCard
+      title="Do they move together?" method="correlation"
+      reading={`Correlation of monthly returns. 1 means they always move together; near 0 means no link. ${low.value < 0.5 ? `${low.a} and ${low.b} spread risk best, at ${num(low.value)}.` : `Every pair is at least ${num(low.value)}, so holding all of them spreads little risk.`}`}
+      controls={control}
+      table={pairTable(list, "Correlation", (v) => num(v))}
+      note={`Last ${months} months. Closest pair: ${top.a} and ${top.b}, ${num(top.value)}.`}
+    >
+      <MatrixHeatmap names={names} values={values} format={(v) => num(v)} max={1} label="Correlation table" />
+    </ChartCard>
+  );
+}
+
+function Overlap({ picked, data }: { picked: Picked[]; data: CompareData }) {
+  const { funds, names, control } = useScope(picked, data);
+  const values = useMemo(() => funds.map((a) => funds.map((b) => overlap(a.holdings, b.holdings))), [funds]);
+  const list = pairs(funds, values);
+  const top = list[0];
+  const [a, b] = [funds.find((f) => short(f) === top.a)!, funds.find((f) => short(f) === top.b)!];
+  const other = new Map(b.holdings);
+  const shared = a.holdings.flatMap(([i, w]) => (other.has(i) ? [{ name: data.securities[i], a: w, b: other.get(i)! }] : [])).sort((x, y) => Math.min(y.a, y.b) - Math.min(x.a, x.b)).slice(0, 5);
+  return (
+    <ChartCard
+      title="Do they own the same things?" method="overlap"
+      reading={top.value > 0.005 ? `Share of the portfolio two funds have in common. ${top.a} and ${top.b} overlap most, at ${pct(top.value, 0)}.` : "None of these funds hold anything in common."}
+      controls={control}
+      table={pairTable(list, "Shared holdings", (v) => pct(v))}
+      note={`Holdings on ${day(data.asOf)}. Adds up the smaller weight of every shared holding.`}
+    >
+      <MatrixHeatmap names={names} values={values} format={(v) => pct(v, 0)} max={0.8} label="Overlap table" />
+      {shared.length > 0 && (
+        <div className="mt-5 max-w-2xl">
+          <h4 className="text-sm font-semibold">Largest shared holdings of the closest pair</h4>
+          <table className="mt-2 w-full text-sm">
+            <thead><tr className="text-left text-muted"><th scope="col" className="py-1 font-normal">Holding</th><th scope="col" className="py-1 text-right font-normal">{top.a}</th><th scope="col" className="py-1 text-right font-normal">{top.b}</th></tr></thead>
+            <tbody>{shared.map((s) => <tr key={s.name} className="border-t border-line"><th scope="row" className="py-1.5 text-left font-medium">{s.name}</th><td className="py-1.5 text-right">{pct(s.a)}</td><td className="py-1.5 text-right">{pct(s.b)}</td></tr>)}</tbody>
+          </table>
+        </div>
+      )}
+    </ChartCard>
+  );
+}
+
+function Captures({ picked, data }: { picked: Picked[]; data: CompareData }) {
+  const usable = picked.filter((p) => p.fund.capture);
+  const points = useMemo((): CapturePoint[] => {
+    const categories = new Set(usable.map((p) => p.fund.meta.category));
+    return data.funds
+      .filter((f) => f.capture && categories.has(f.meta.category))
+      .map((f) => ({ id: f.meta.id, name: f.meta.name, up: f.capture!.up, down: f.capture!.down, color: picked.some((p) => p.fund === f) ? SLOTS[picked.find((p) => p.fund === f)!.slot] : undefined }));
+  }, [data, picked, usable.length]);
+  const left = picked.filter((p) => !p.fund.capture).map((p) => p.fund.meta.name);
+  const best = [...usable].sort((a, b) => b.fund.capture!.up / b.fund.capture!.down - a.fund.capture!.up / a.fund.capture!.down)[0];
+  return (
+    <ChartCard
+      title="Who joined the rises and dodged the falls?" method="capture"
+      reading={best ? `Top left is best. ${best.fund.meta.name} has the best balance here: ${pct(best.fund.capture!.up, 0)} of the rises and ${pct(best.fund.capture!.down, 0)} of the falls.` : "Share of the index’s rising and falling months each fund took part in."}
+      legend={best ? legendOf(usable) : undefined}
+      table={points.length ? { head: ["Fund", "Share of rises", "Share of falls"], rows: [...points].sort((a, b) => b.up / b.down - a.up / a.down).map((p) => [p.name, pct(p.up), pct(p.down)]) } : undefined}
+      note={`Last 36 months, each fund against its own index. Grey dots are category peers.${left.length ? ` Not shown: ${left.join(", ")}, because of a short history or an index that rarely fell.` : ""}`}
+    >
+      {points.length ? <CaptureChart points={points} /> : <p className="border-y border-line py-8">Not shown: these funds are too new, or their index had fewer than six falling months in three years.</p>}
+    </ChartCard>
+  );
+}

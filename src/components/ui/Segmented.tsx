@@ -1,0 +1,30 @@
+"use client";
+
+interface Props<T extends string> {
+  label: string;
+  options: readonly { id: T; name: string; disabled?: boolean }[];
+  value: T;
+  onChange: (id: T) => void;
+}
+
+/** A row of choices where exactly one is on. */
+export function Segmented<T extends string>({ label, options, value, onChange }: Props<T>) {
+  return (
+    <div role="group" aria-label={label} className="inline-flex max-w-full overflow-x-auto rounded-card border border-line bg-paper p-0.5">
+      {options.map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          disabled={o.disabled}
+          aria-pressed={o.id === value}
+          onClick={() => onChange(o.id)}
+          className={`min-h-9 rounded-[4px] px-3 text-sm font-medium whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-40 ${
+            o.id === value ? "bg-ink text-white" : "hover:bg-mist"
+          }`}
+        >
+          {o.name}
+        </button>
+      ))}
+    </div>
+  );
+}

@@ -1,0 +1,247 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { BarChart } from "@/components/charts/BarChart";
+import { ChartCard } from "@/components/charts/ChartCard";
+import { LineChart } from "@/components/charts/LineChart";
+import { MonthHeatmap } from "@/components/charts/MonthHeatmap";
+import { Segmented } from "@/components/ui/Segmented";
+import { COLORS } from "@/config/theme";
+import { movingAverage, sip } from "@/lib/calculations/performance";
+import { growthOf, lastMonths } from "@/lib/calculations/returns";
+import type { PerformanceData } from "@/lib/data/tabs/performance";
+import { MONTHS, day, monthYear, num, pct, points, rupees } from "@/lib/format";
+import { TabGrid, whole, wide } from "./shared";
+
+const RANGES = [
+  { id: "12", name: "1Y", months: 12 },
+  { id: "36", name: "3Y", months: 36 },
+  { id: "60", name: "5Y", months: 60 },
+  { id: "120", name: "10Y", months: 120 },
+] as const;
+type Range = (typeof RANGES)[number]["id"];
+
+/** Period choices, with the ones longer than the fund's life switched off. */
+function useRange(data: PerformanceData, preferred: Range) {
+  const age = data.nav.dates.length / 21;
+  const options = RANGES.map((r) => ({ ...r, disabled: r.months > age + 3 }));
+  const longest = [...options].reverse().find((o) => !o.disabled)!.id;
+  const [range, setRange] = useState<Range>(options.find((o) => o.id === preferred)!.disabled ? longest : preferred);
+  return { range, months: Number(range), control: <Segmented label="Period" options={options} value={range} onChange={setRange} /> };
+}
+
+export function PerformanceTab({ data }: { data: PerformanceData }) {
+  return (
+    <TabGrid>
+      <Growth data={data} />
+      <Trailing data={data} />
+      <Years data={data} />
+      <Sip data={data} />
+      <MonthTable data={data} />
+      <ExcessTable data={data} />
+      <MovingAverages data={data} />
+    </TabGrid>
+  );
+}
+
+function Growth({ data }: { data: PerformanceData }) {
+  const { months, control } = useRange(data, "60");
+  const lines = useMemo(() => {
+    const benchmark = { dates: data.nav.dates, values: data.benchmark };
+    return [
+      { name: data.meta.name, series: growthOf(lastMonths(data.nav, months)), color: COLORS.fund, width: 2.5 },
+      { name: data.benchmarkName, series: growthOf(lastMonths(benchmark, months)), color: COLORS.benchmark, dashed: true },
+    ];
+  }, [data, months]);
+  const [f, b] = lines.map((l) => l.series.values.at(-1)!);
+  const last = lines[0].series.dates.length - 1;
+  return (
+    <ChartCard
+      className={wide}
+      title="Growth of ₹10,000 against the index" method="return"
+      reading={`₹10,000 became ${rupees(f)} in the fund and ${rupees(b)} in its index, a gap of ${rupees(Math.abs(f - b))}.`}
+      controls={control}
+      legend={lines}
+      table={{
+        head: ["Date", "Fund", "Index"],
+        rows: lines[0].series.dates.map((d, i) => [day(d), rupees(lines[0].series.values[i]), rupees(lines[1].series.values[i])]).filter((_, i) => (last - i) % 21 === 0).reverse(),
+      }}
+      note="After the fund’s costs, before tax. An index has no costs."
+    >
+      <LineChart lines={lines} format={rupees} height={360} label={`Growth of ₹10,000 in ${data.meta.name} and its index`} />
+    </ChartCard>
+  );
+}
+
+function Trailing({ data }: { data: PerformanceData }) {
+  const rows = data.trailing;
+  const counted = rows.filter((r) => r.fund !== null);
+  const ahead = counted.filter((r) => r.fund! > r.median).length;
+  return (
+    <ChartCard
+      className={wide}
+      title="Returns up to today" method="return"
+      reading={`Ahead of the category median in ${ahead} of ${counted.length} periods. Periods over one year are yearly averages.`}
+      legend={[{ name: data.meta.name, color: COLORS.fund }, { name: "Category median", color: COLORS.median }, { name: data.benchmarkName, color: COLORS.benchmark }]}
+      table={{
+        head: ["Period", "Fund", "Category median", "Index", "Fund minus median"],
+        rows: rows.map((r) => [r.period, r.fund === null ? "Too new" : pct(r.fund, 2), pct(r.median, 2), pct(r.benchmark, 2), r.fund === null ? "Too new" : points(r.fund - r.median, 2)]),
+      }}
+      note={counted.length < rows.length ? "Periods without a blue bar are longer than the fund’s life." : undefined}
+    >
+      <BarChart
+        categories={rows.map((r) => r.period)}
+        series={[
+          { name: "Fund", values: rows.map((r) => r.fund), color: COLORS.fund },
+          { name: "Category median", values: rows.map((r) => r.median), color: COLORS.median },
+          { name: "Index", values: rows.map((r) => r.benchmark), color: COLORS.benchmark },
+        ]}
+        format={pct}
+        axisFormat={whole}
+        label="Returns to date over nine periods for the fund, category median and index"
+      />
+    </ChartCard>
+  );
+}
+
+function Years({ data }: { data: PerformanceData }) {
+  const { years } = data;
+  const beat = years.filter((y) => y.fund > y.benchmark).length;
+  const name = (y: PerformanceData["years"][number]) => (y.partial ? `${y.year} so far` : String(y.year));
+  return (
+    <ChartCard
+      className={wide}
+      title="Return in each calendar year" method="calendar"
+      reading={`Beat its index in ${beat} of ${years.length} years. Averages hide this: check whether the good result came from one year.`}
+      legend={[{ name: data.meta.name, color: COLORS.fund }, { name: "Category median", color: COLORS.median }, { name: data.benchmarkName, color: COLORS.benchmark }]}
+      table={{ head: ["Year", "Fund", "Category median", "Index"], rows: years.map((y) => [name(y), pct(y.fund), pct(y.median), pct(y.benchmark)]).reverse() }}
+      note="Only years the fund was running from the start."
+    >
+      <BarChart
+        categories={years.map((y) => String(y.year))}
+        heading={(i) => name(years[i])}
+        series={[
+          { name: "Fund", values: years.map((y) => y.fund), color: COLORS.fund },
+          { name: "Category median", values: years.map((y) => y.median), color: COLORS.median },
+          { name: "Index", values: years.map((y) => y.benchmark), color: COLORS.benchmark },
+        ]}
+        format={pct}
+        axisFormat={whole}
+        label="Calendar-year returns for the fund, category median and index"
+      />
+    </ChartCard>
+  );
+}
+
+const MONTHLY = 10_000;
+
+function Sip({ data }: { data: PerformanceData }) {
+  const { months, control } = useRange(data, "60");
+  const { own, index, lines } = useMemo(() => {
+    const own = sip(data.nav, months, MONTHLY)!;
+    const index = sip({ dates: data.nav.dates, values: data.benchmark }, months, MONTHLY)!;
+    return {
+      own,
+      index,
+      lines: [
+        { name: "Value of the SIP", series: { dates: own.path.dates, values: own.path.value }, color: COLORS.fund, width: 2.5 },
+        { name: "Same SIP in the index", series: { dates: index.path.dates, values: index.path.value }, color: COLORS.benchmark, dashed: true },
+        { name: "Money paid in", series: { dates: own.path.dates, values: own.path.invested }, color: COLORS.median },
+      ],
+    };
+  }, [data, months]);
+  return (
+    <ChartCard
+      className={wide}
+      title="A ₹10,000 monthly SIP" method="sip"
+      reading={`${rupees(own.invested)} paid in over ${months / 12} year${months === 12 ? "" : "s"} is now worth ${rupees(own.value)}. That is ${pct(own.xirr!)} a year (XIRR), against ${pct(index.xirr!)} in the index.`}
+      controls={control}
+      legend={lines}
+      table={{
+        head: ["Month", "Paid in", "Value", "Index value"],
+        rows: own.path.dates.map((d, i) => [monthYear(d), rupees(own.path.invested[i]), rupees(own.path.value[i]), rupees(index.path.value[i])]).reverse(),
+      }}
+      note="One payment at each month-end. Before tax."
+    >
+      <LineChart lines={lines} format={rupees} height={320} label="Value of a monthly SIP against the money paid in" />
+    </ChartCard>
+  );
+}
+
+const heatTable = (rows: PerformanceData["monthly"], total: string) => ({
+  head: ["Year", ...MONTHS, total],
+  rows: rows.map((r) => [String(r.year), ...r.months.map((m) => (m === null ? "" : num(m * 100, 2))), r.total === null ? "" : num(r.total * 100, 2)]),
+});
+
+function MonthTable({ data }: { data: PerformanceData }) {
+  const debt = data.meta.assetClass === "debt";
+  return (
+    <ChartCard
+      className={wide}
+      title="Return in every month, %" method="return"
+      reading={`${pct(data.losing, 0)} of months ended lower than they began. Blue months rose, orange months fell, and stronger colour means a bigger move.`}
+      table={heatTable(data.monthly, "Year total")}
+      note="Year totals compound the months shown."
+    >
+      <MonthHeatmap rows={data.monthly} limit={debt ? 0.015 : 0.1} dp={debt ? 2 : 1} totalName="Total" />
+    </ChartCard>
+  );
+}
+
+function ExcessTable({ data }: { data: PerformanceData }) {
+  const debt = data.meta.assetClass === "debt";
+  return (
+    <ChartCard
+      className={wide}
+      title="Months the manager added or lost value, %" method="excess"
+      reading={`Fund return minus index return. The fund trailed its index in ${pct(data.beaten, 0)} of months.`}
+      table={heatTable(data.excess, "Year gap")}
+      note="The year gap compares compounded returns, so it is not the sum of the months."
+    >
+      <MonthHeatmap rows={data.excess} limit={debt ? 0.003 : 0.025} dp={debt ? 2 : 1} totalName="Gap" />
+    </ChartCard>
+  );
+}
+
+const nav = (v: number) => `₹${num(v)}`;
+
+function MovingAverages({ data }: { data: PerformanceData }) {
+  const { months, control } = useRange(data, "36");
+  const { lines, middle } = useMemo(() => {
+    const own = lastMonths(data.nav, months);
+    const from = own.dates[0];
+    const clip = (n: number) => {
+      const s = movingAverage(data.nav, n);
+      const i = Math.max(0, s.dates.findIndex((d) => d >= from));
+      return { dates: s.dates.slice(i), values: s.values.slice(i) };
+    };
+    const sorted = [...own.values].sort((a, b) => a - b);
+    return {
+      middle: sorted[sorted.length >> 1],
+      lines: [
+        { name: "NAV", series: own, color: COLORS.fund },
+        { name: "50-day average", series: clip(50), color: COLORS.green },
+        { name: "200-day average", series: clip(200), color: COLORS.median },
+      ],
+    };
+  }, [data, months]);
+  const [now, short, long] = lines.map((l) => l.series.values.at(-1)!);
+  const reference = useMemo(() => ({ value: middle, name: "Median NAV" }), [middle]);
+  const side = (avg: number) => `${pct(Math.abs(now / avg - 1))} ${now >= avg ? "above" : "below"}`;
+  return (
+    <ChartCard
+      className={wide}
+      title="NAV against its own averages" method="average"
+      reading={`The NAV is ${side(short)} its 50-day average and ${side(long)} its 200-day average. This shows momentum, not whether the fund is good or cheap.`}
+      controls={control}
+      legend={[...lines, { name: "Median NAV of the period", color: COLORS.muted, dashed: true }]}
+      table={{
+        head: ["Measure", "Value"],
+        rows: [["NAV", nav(now)], ["50-day average", nav(short)], ["200-day average", nav(long)], ["Median NAV of the period", nav(middle)]],
+      }}
+    >
+      <LineChart lines={lines} format={nav} axisFormat={(v) => `₹${v}`} reference={reference} label="NAV with 50-day and 200-day moving averages" />
+    </ChartCard>
+  );
+}
+
