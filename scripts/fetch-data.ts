@@ -41,8 +41,14 @@ interface IndustryAnswer { groups: { name: string; points: { period_end: string;
 let requests = 0;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** "fetch failed" alone does not say why; the cause does. */
+const reason = (e: unknown) => {
+  const { message, cause } = e as Error & { cause?: { code?: string; message?: string } };
+  return cause ? `${message} (${cause.code ?? cause.message})` : message;
+};
+
 /** Fetches JSON, trying again when the server is busy. A missing page gives null. */
-async function get<T>(url: string): Promise<T | null> {
+async function get<T>(url: string, tries = 5): Promise<T | null> {
   for (let attempt = 1; ; attempt++) {
     try {
       requests++;
@@ -52,8 +58,9 @@ async function get<T>(url: string): Promise<T | null> {
       if (r.status < 500 && r.status !== 429) throw Object.assign(new Error(`${r.status} for ${url}`), { final: true });
       throw new Error(`${r.status} for ${url}`);
     } catch (e) {
-      if ((e as { final?: boolean }).final || attempt === 5) throw new Error(`${url} failed: ${(e as Error).message}`);
-      await wait(1000 * 2 ** attempt);
+      if ((e as { final?: boolean }).final || attempt === tries) throw new Error(`${url} failed: ${reason(e)}`);
+      if (attempt > 2) console.log(`${url}: ${reason(e)}, trying again`);
+      await wait(1000 * 2 ** Math.min(attempt, 5));
     }
   }
 }
@@ -181,8 +188,9 @@ const daysApart = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / 86
 
 async function main() {
   console.log(`Reading ${API}`);
-  const health = await need<{ status: string }>("/health");
-  console.log(`API status: ${health.status}`);
+  // More patient here, in case the server is restarting: about five minutes.
+  const health = await get<{ status: string }>("/health", 10);
+  console.log(`API status: ${health?.status ?? "unknown"}`);
 
   const listed = await listFunds();
   console.log(`${listed.length} funds listed`);
