@@ -1,8 +1,8 @@
 import "server-only";
 import { categoryById } from "@/config/universe";
 import { median, rankPeers, type Quartile } from "@/lib/calculations/peers";
-import { PERIODS, periodReturn, rollingReturns, type PeriodId } from "@/lib/calculations/returns";
-import { RISK_MONTHS, capture, sharpe, volatility } from "@/lib/calculations/risk";
+import { PERIODS, monthlyReturns, periodReturn, rollingReturns, type PeriodId } from "@/lib/calculations/returns";
+import { RISK_MONTHS, capture, ratios } from "@/lib/calculations/risk";
 import type { CategoryId, FundMeta, Series } from "@/types";
 import { benchmarkSeries, fundsIn, navSeries } from "./load";
 
@@ -27,7 +27,10 @@ export type PeriodInfo = Record<PeriodId, { from: string; to: string; benchmark:
 export interface RiskPoint {
   id: string;
   name: string;
+  /** Return a year up to today, as in the rankings. */
   ret: number;
+  /** Return a year over the 36 full months behind the volatility and the Sharpe ratio. */
+  cagr: number;
   vol: number;
   sharpe: number;
   aum: number | null;
@@ -67,12 +70,12 @@ export function categoryView(id: CategoryId): CategoryView {
   }
 
   const risk = funds.flatMap((f, i): RiskPoint[] => {
-    const vol = volatility(navs[i]);
+    const months = monthlyReturns(navs[i]).values.slice(-RISK_MONTHS);
     const ret = periodReturn(navs[i], RISK_MONTHS);
-    const ratio = sharpe(navs[i]);
     const cell = rows[i].cells["3Y"];
-    if (vol === null || !ret || ratio === null || !cell) return [];
-    return [{ id: f.id, name: f.name, ret: short(ret.value), vol: short(vol), sharpe: short(ratio), aum: f.aum, quartile: cell.quartile }];
+    if (months.length < RISK_MONTHS || !ret || !cell) return [];
+    const r = ratios(months);
+    return [{ id: f.id, name: f.name, ret: short(ret.value), cagr: short(r.cagr), vol: short(r.volatility), sharpe: short(r.sharpe), aum: f.aum, quartile: cell.quartile }];
   });
   const captures = funds.flatMap((f, i) => {
     const c = capture(navs[i], benchmark);

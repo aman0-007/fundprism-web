@@ -44,8 +44,8 @@ function Summary({ data, category }: Props) {
     point
       ? rankedEvidence({
           funds: category.risk.map((p) => ({ id: p.id, name: p.name, value: p.sharpe })), id: meta.id, measure: "Sharpe ratio, last three years", format: (v) => num(v),
-          working: [{ formula: "Sharpe = (return a year − risk-free rate) ÷ volatility", filled: `(${pct(point.ret, 2)} − ${pct(RISK_FREE_RATE, 2)}) ÷ ${pct(point.vol, 2)} = ${num(point.sharpe)}` }],
-          facts: [["Return a year", pct(point.ret, 2)], ["Volatility", pct(point.vol, 2)], ["Based on", "36 monthly returns"]], method: "sharpe",
+          working: [{ formula: "Sharpe = (return a year − risk-free rate) ÷ volatility", filled: `(${pct(point.cagr, 2)} − ${pct(RISK_FREE_RATE, 2)}) ÷ ${pct(point.vol, 2)} = ${num(point.sharpe)}` }],
+          facts: [["Return a year, full months", pct(point.cagr, 2)], ["Volatility", pct(point.vol, 2)], ["Based on", "36 monthly returns"]], method: "sharpe",
         })
       : null;
   const cost = () =>

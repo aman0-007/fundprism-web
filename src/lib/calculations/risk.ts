@@ -1,6 +1,6 @@
 import type { Series } from "@/types";
 import { daysBetween } from "./dates";
-import { monthlyReturns, periodReturn } from "./returns";
+import { monthlyReturns } from "./returns";
 
 export const RISK_FREE_RATE = 0.065;
 export const RISK_MONTHS = 36;
@@ -19,11 +19,12 @@ export function volatility(s: Series, months = RISK_MONTHS): number | null {
   return r.length < months ? null : stdev(r.slice(-months)) * Math.sqrt(12);
 }
 
-/** (CAGR − risk-free rate) ÷ annualised volatility. */
+/** (CAGR − risk-free rate) ÷ annualised volatility, both from the same full months. */
 export function sharpe(s: Series, months = RISK_MONTHS, rf = RISK_FREE_RATE): number | null {
-  const vol = volatility(s, months);
-  const ret = periodReturn(s, months);
-  return vol === null || ret === null || vol === 0 ? null : (ret.value - rf) / vol;
+  const r = monthlyReturns(s).values;
+  if (r.length < months) return null;
+  const value = ratios(r.slice(-months), rf).sharpe;
+  return Number.isFinite(value) ? value : null;
 }
 
 export interface RatioStats {

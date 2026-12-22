@@ -9,7 +9,8 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { CATEGORIES, EXAMPLE_FUND, INDEXES } from "@/config/universe";
 import { RISK_LEVELS, type RiskLevel } from "@/config/riskometer";
-import { periodReturn } from "@/lib/calculations/returns";
+import { lastMonths, periodReturn } from "@/lib/calculations/returns";
+import { drawdown, stdev } from "@/lib/calculations/risk";
 import { clean, onCalendar, tradingDays, type Price } from "@/lib/data/align";
 import { companyName, fundName, slug } from "@/lib/names";
 import type { AssetGroup, CapSize, Category, FactorExposure, FundData, FundMeta, Holding, Industry, Market, Portfolio, Security } from "@/types";
@@ -30,7 +31,7 @@ const QUARTERS = 56;
 
 /* Response shapes: only the fields used here. */
 type Maybe<T> = T | null;
-interface ScreenerItem { scheme_code: number; parent_fund_id: string; scheme_name: string; amc_name: string; ter_pct: Maybe<number>; ret_1y: Maybe<number>; ret_3y: Maybe<number>; ret_5y: Maybe<number>; is_passive: boolean }
+interface ScreenerItem { scheme_code: number; parent_fund_id: string; scheme_name: string; amc_name: string; ter_pct: Maybe<number>; ret_1y: Maybe<number>; ret_3y: Maybe<number>; ret_5y: Maybe<number>; std_dev_3y: Maybe<number>; max_drawdown: Maybe<number>; is_passive: boolean }
 interface Profile { riskometer: Maybe<string>; launch_date: Maybe<string>; investor_fit: { lock_in_years: Maybe<number>; min_sip_amount: Maybe<number> }; costs: { ter_pct: Maybe<number>; exit_load_text: Maybe<string> } }
 interface HoldingItem { as_of_date: string; isin: string; security_name: string; asset_class: string; sector: Maybe<string>; market_cap_class: Maybe<string>; weight_pct: number }
 interface AumPoint { period_end: string; aaum_cr: Maybe<number>; fund_aaum_cr: Maybe<number>; fund_net_flow_est_cr: Maybe<number> }
@@ -304,6 +305,27 @@ function report(funds: FundData[], market: Market, listed: Listed[]) {
     if (!gaps.length) continue;
     console.log(`  ${months}-month returns against the API: ${gaps.length} funds, middle gap ${gaps[gaps.length >> 1].gap.toFixed(3)} points, widest ${gaps[0].gap.toFixed(2)} (${gaps[0].name})`);
   }
+  // The API works volatility out from daily returns, so the same is done here to compare the prices behind it.
+  const daily = (f: FundData) => {
+    const { values } = lastMonths({ dates: market.dates.slice(f.startIndex), values: f.nav }, 36);
+    return stdev(values.slice(1).map((v, i) => v / values[i] - 1)) * Math.sqrt(252) * 100;
+  };
+  const fall = (f: FundData) => drawdown({ dates: market.dates.slice(f.startIndex), values: f.nav }).max * 100;
+  for (const [label, key, own] of [["Daily volatility over 3 years", "std_dev_3y", daily], ["Deepest fall", "max_drawdown", fall]] as const) {
+    const gaps = funds.flatMap((f) => {
+      const theirs = answers.get(f.meta.code)![key];
+      return theirs === null ? [] : [{ name: f.meta.name, gap: Math.abs(own(f) - theirs) }];
+    }).sort((a, b) => b.gap - a.gap);
+    if (gaps.length) console.log(`  ${label} against the API: ${gaps.length} funds, middle gap ${gaps[gaps.length >> 1].gap.toFixed(3)} points, ${gaps.filter((g) => g.gap > 0.5).length} over 0.5, widest ${gaps.slice(0, 3).map((g) => `${g.gap.toFixed(2)} (${g.name})`).join(", ")}`);
+  }
+  const sums = funds.flatMap((f) => (f.portfolio ? [{ name: f.meta.name, sum: f.portfolio.holdings.reduce((t, [, w]) => t + w, 0) + f.portfolio.debt + f.portfolio.cash }] : []));
+  const off = sums.filter((s) => Math.abs(s.sum - 1) > 0.02);
+  console.log(`  Holdings add up to 98 to 102% in ${sums.length - off.length} of ${sums.length} funds${off.length ? `; not in ${off.map((s) => `${s.name} (${(s.sum * 100).toFixed(1)}%)`).join(", ")}` : ""}`);
+  const latest = funds.flatMap((f) => f.portfolio?.asOf ?? []).sort().at(-1);
+  const list = (what: string, pick: (f: FundData) => boolean) => console.log(`  ${what}: ${funds.filter(pick).map((f) => f.meta.name).join(", ") || "none"}`);
+  list("No holdings", (f) => !f.portfolio);
+  list("Holdings older than the rest", (f) => !!f.portfolio && f.portfolio.asOf !== latest);
+  list("Assets older than the latest quarter", (f) => f.quarters.at(-1)?.end !== funds.map((x) => x.quarters.at(-1)?.end ?? "").sort().at(-1));
   if (notes.length) console.log(`\nNotes\n  ${notes.join("\n  ")}`);
 }
 
