@@ -22,10 +22,15 @@ export function fundName(scheme: string): string {
       .replace(/[\s\-–(]*\bdirect\b.*$/i, "")
       .replace(/\s*[-–]\s*growth\b.*$/i, "")
       .replace(/\b(fund|scheme|saver)\s+growth\b.*$/i, "$1")
+      // "UTI - Flexi Cap Fund." and "Axis ELSS- Tax Saver Fund" lose their stray marks.
+      .replace(/\s*-\s+|\s+-\s*/g, " ")
       .replace(/\s+/g, " ")
-      .replace(/[\s\-–]+$/, "")
+      .replace(/[\s\-–.]+$/, "")
+      .replace(/\b(fund|saver)\b/gi, (w) => w[0].toUpperCase() + w.slice(1).toLowerCase())
+      .replace(/\bFund Fund$/, "Fund")
+      .replace(/^(bandhan|quant)\b/i, (w) => w[0].toUpperCase() + w.slice(1).toLowerCase())
       .trim(),
-  );
+  ).replace(/^trustmf\b/i, "TrustMF");
 }
 
 /** "HDFC Bank Limited" becomes "HDFC Bank". */
