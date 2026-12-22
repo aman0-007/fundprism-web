@@ -66,11 +66,10 @@ export function BarChart({ categories, series, format, axisFormat = format, labe
         color: s.color,
         markLine: k === 0 ? { silent: true, symbol: "none", label: { show: false }, lineStyle: { color: COLORS.ink, type: "solid" as const, width: 1 }, data: [horizontal ? { xAxis: 0 } : { yAxis: 0 }] } : undefined,
         cursor: onSelect ? "pointer" : "default",
-        data: s.values.map((v, i) => {
+        data: s.values.map((v) => {
           const down = v !== null && v < 0;
           const round = stacked ? 0 : 3;
           return {
-            id: String(i),
             value: v,
             itemStyle: {
               color: down ? (s.negativeColor ?? s.color) : s.color,
@@ -85,5 +84,5 @@ export function BarChart({ categories, series, format, axisFormat = format, labe
       })),
     };
   }, [categories, series, format, axisFormat, horizontal, stacked, showValues, heading, !!onSelect]);
-  return <EChart option={option} label={label} height={height} onSelect={onSelect && ((id) => onSelect(Number(id)))} />;
+  return <EChart option={option} label={label} height={height} pick={horizontal ? "y" : "x"} onSelect={onSelect && ((id) => onSelect(Number(id)))} />;
 }

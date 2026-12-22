@@ -26,6 +26,24 @@ export interface SectorEffect {
   allocation: number;
   selection: number;
   interaction: number;
+  /** Average weight over the period. */
+  fundWeight: number;
+  benchmarkWeight: number;
+  /** The month with the largest combined effect, before linking. */
+  biggest: SectorMonth;
+}
+
+/** The figures behind one sector's effects in one month. */
+export interface SectorMonth {
+  /** Index of the month in securityReturns. */
+  month: number;
+  fundWeight: number;
+  benchmarkWeight: number;
+  fundReturn: number;
+  benchmarkReturn: number;
+  /** Return of the whole benchmark. */
+  market: number;
+  effect: number;
 }
 
 const CASH = "Cash";
@@ -64,7 +82,7 @@ export function attribution(
     let allocation = 0;
     let selection = 0;
     let interaction = 0;
-    const parts: SectorEffect[] = [];
+    const parts: (Pick<SectorEffect, "sector" | "allocation" | "selection" | "interaction"> & { inputs: SectorMonth })[] = [];
     for (const sector of new Set([...f.keys(), ...b.keys()])) {
       const F = f.get(sector) ?? { w: 0, r: 0 };
       const B = b.get(sector) ?? { w: 0, r: rb };
@@ -75,7 +93,8 @@ export function attribution(
         selection: B.w * (fr - B.r),
         interaction: (F.w - B.w) * (fr - B.r),
       };
-      parts.push(part);
+      const inputs = { month: m.month, fundWeight: F.w, benchmarkWeight: B.w, fundReturn: fr, benchmarkReturn: B.r, market: rb, effect: part.allocation + part.selection + part.interaction };
+      parts.push({ ...part, inputs });
       allocation += part.allocation;
       selection += part.selection;
       interaction += part.interaction;
@@ -97,10 +116,13 @@ export function attribution(
     total.interaction += m.interaction * k;
     total.residual += m.residual * k;
     for (const p of m.parts) {
-      const sum = sectors.get(p.sector) ?? { sector: p.sector, allocation: 0, selection: 0, interaction: 0 };
+      const sum = sectors.get(p.sector) ?? { sector: p.sector, allocation: 0, selection: 0, interaction: 0, fundWeight: 0, benchmarkWeight: 0, biggest: p.inputs };
       sum.allocation += p.allocation * k;
       sum.selection += p.selection * k;
       sum.interaction += p.interaction * k;
+      sum.fundWeight += p.inputs.fundWeight / monthly.length;
+      sum.benchmarkWeight += p.inputs.benchmarkWeight / monthly.length;
+      if (Math.abs(p.inputs.effect) > Math.abs(sum.biggest.effect)) sum.biggest = p.inputs;
       sectors.set(p.sector, sum);
     }
     benchBefore *= 1 + m.rb;
@@ -114,6 +136,9 @@ export interface Contribution {
   /** Part of the fund's return that came from this holding. */
   value: number;
   averageWeight: number;
+  monthsHeld: number;
+  /** The month that added or took away the most. `growth` is the fund's value at its start, from 1. */
+  biggest: { month: number; growth: number; weight: number; ownReturn: number; value: number };
 }
 
 /**
@@ -126,8 +151,12 @@ export function contributions(months: AttributionMonth[], returns: number[][]): 
   let value = 1;
   for (const m of months) {
     for (const [id, w] of m.fund) {
-      const c = out.get(id) ?? { id, value: 0, averageWeight: 0 };
-      c.value += value * w * returns[id][m.month];
+      const ownReturn = returns[id][m.month];
+      const now = { month: m.month, growth: value, weight: w, ownReturn, value: value * w * ownReturn };
+      const c = out.get(id) ?? { id, value: 0, averageWeight: 0, monthsHeld: 0, biggest: now };
+      c.value += now.value;
+      c.monthsHeld++;
+      if (Math.abs(now.value) > Math.abs(c.biggest.value)) c.biggest = now;
       c.averageWeight += w / months.length;
       out.set(id, c);
     }

@@ -21,10 +21,12 @@ interface Props {
   axisFormat: (v: number) => string;
   label: string;
   height?: number;
+  /** Called with the step index when a step is selected. */
+  onSelect?: (index: number) => void;
 }
 
 /** Walks from one total to another through the parts in between. */
-export function WaterfallChart({ steps, format, stepFormat, axisFormat, label, height = 360 }: Props) {
+export function WaterfallChart({ steps, format, stepFormat, axisFormat, label, height = 360, onSelect }: Props) {
   const option = useMemo<EChartsOption>(() => {
     let level = 0;
     const bars = steps.map((s) => {
@@ -85,7 +87,7 @@ export function WaterfallChart({ steps, format, stepFormat, axisFormat, label, h
   return (
     <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Chart, scrolls sideways on small screens">
       <div className="min-w-[38rem]">
-        <EChart option={option} label={label} height={height} />
+        <EChart option={option} label={label} height={height} pick="x" onSelect={onSelect && ((i) => onSelect(Number(i)))} />
       </div>
     </div>
   );

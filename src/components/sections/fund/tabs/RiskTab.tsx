@@ -4,17 +4,20 @@ import { useMemo, useState } from "react";
 import { BarChart } from "@/components/charts/BarChart";
 import { ChartCard } from "@/components/charts/ChartCard";
 import { LineChart, type Line } from "@/components/charts/LineChart";
+import { EvidenceButton, useEvidence } from "@/components/evidence/EvidenceProvider";
 import { Segmented } from "@/components/ui/Segmented";
 import { COLORS } from "@/config/theme";
 import type { RollingRisk } from "@/lib/calculations/market-risk";
 import type { RiskData } from "@/lib/data/tabs/risk";
+import { binEvidence, fallEvidence, measureEvidence, stressEvidence, tailEvidence } from "@/lib/evidence/risk";
 import { day, duration, monthYear, num, pct, points, rupees } from "@/lib/format";
 import { CaptureCard, DrawdownCard, RiskometerCard } from "../cards";
-import { NotShown, TabGrid, two, whole, wide } from "./shared";
+import { Facts, NotShown, TabGrid, two, whole, wide } from "./shared";
 
 export function RiskTab({ data }: { data: RiskData }) {
   return (
     <TabGrid>
+      <Now data={data} />
       <RiskometerCard meta={data.meta} />
       <DrawdownCard
         meta={data.meta}
@@ -32,7 +35,30 @@ export function RiskTab({ data }: { data: RiskData }) {
   );
 }
 
+function Now({ data }: { data: RiskData }) {
+  const { now, meta } = data;
+  if (!now) return null;
+  const own = now.funds.find((f) => f.id === meta.id)!;
+  const span = now.months === 36 ? "three years" : "year";
+  return (
+    <section className={wide}>
+      <h3 className="text-lg leading-snug">Risk in five numbers</h3>
+      <p className="mt-1 mb-4 text-sm text-muted">From the last {span} of monthly returns. Select a number to see where it came from.</p>
+      <Facts
+        items={[
+          { label: "Volatility", value: two(own.volatility), note: `Index ${two(now.benchmark.volatility)}`, evidence: () => measureEvidence(data, "volatility") },
+          { label: "Sharpe ratio", value: num(own.sharpe), note: `Index ${num(now.benchmark.sharpe)}`, evidence: () => measureEvidence(data, "sharpe") },
+          { label: "Alpha", value: points(own.alpha, 2), note: "A year", evidence: () => measureEvidence(data, "alpha") },
+          { label: "Beta", value: num(own.beta), note: "Index is 1", evidence: () => measureEvidence(data, "beta") },
+          { label: "Tracking error", value: two(own.trackingError), note: "Distance from the index", evidence: () => measureEvidence(data, "trackingError") },
+        ]}
+      />
+    </section>
+  );
+}
+
 function Falls({ data }: { data: RiskData }) {
+  const show = useEvidence();
   const { falls } = data;
   const recovered = falls.filter((f) => f.daysUp !== null);
   const slowest = recovered.length ? Math.max(...recovered.map((f) => f.daysUp!)) : 0;
@@ -46,7 +72,7 @@ function Falls({ data }: { data: RiskData }) {
         head: ["From", "Lowest on", "Depth", "Days down", "Recovered on", "Days to recover"],
         rows: falls.map((f) => [day(f.peak), day(f.trough), pct(f.depth), f.daysDown, f.recovered ? day(f.recovered) : "Not yet", f.daysUp ?? "Not yet"]),
       }}
-      note={falls.some((f) => f.daysUp === null) ? "A fall with no blue bar has not recovered yet." : "Calendar days."}
+      note={falls.some((f) => f.daysUp === null) ? "A fall with no blue bar has not recovered yet. Select a fall for the detail." : "Calendar days. Select a fall for the detail."}
     >
       <BarChart
         horizontal
@@ -59,6 +85,7 @@ function Falls({ data }: { data: RiskData }) {
         format={(v) => `${v} days`}
         axisFormat={String}
         height={270}
+        onSelect={(i) => show(fallEvidence(data, i))}
         label="Length of the five deepest falls and their recoveries, in days"
       />
     </ChartCard>
@@ -66,6 +93,7 @@ function Falls({ data }: { data: RiskData }) {
 }
 
 function Stress({ data }: { data: RiskData }) {
+  const show = useEvidence();
   const rows = data.stress;
   const dates = (r: RiskData["stress"][number]) => (r.detail ? r.detail.split("|").map(day).join(" to ") : "Estimate");
   return (
@@ -77,7 +105,7 @@ function Stress({ data }: { data: RiskData }) {
         head: ["Event", "Dates", "Fund", "Index", "Category median"],
         rows: rows.map((r) => [r.name, dates(r), r.fund === null ? "Too new" : two(r.fund), two(r.benchmark), r.median === null ? "" : two(r.median)]),
       }}
-      note="Events are part of the invented market."
+      note="Events are part of the invented market. Select one to see where it came from."
     >
       <BarChart
         horizontal
@@ -90,6 +118,7 @@ function Stress({ data }: { data: RiskData }) {
         format={pct}
         axisFormat={whole}
         height={300}
+        onSelect={(i) => show(stressEvidence(data, i))}
         label="Fund and index returns in past market falls and one modelled shock"
       />
     </ChartCard>
@@ -166,6 +195,7 @@ function describe(r: RollingRisk, measure: Measure, data: RiskData) {
 }
 
 function Histogram({ data }: { data: RiskData }) {
+  const show = useEvidence();
   const h = data.histogram;
   const debt = data.meta.assetClass === "debt";
   const dp = debt ? 2 : 0;
@@ -176,7 +206,7 @@ function Histogram({ data }: { data: RiskData }) {
       title="Spread of monthly returns" method="histogram"
       reading={`Best month ${pct(h.best)}, worst ${pct(h.worst)}. ${shape}`}
       table={{ head: ["Monthly return", "Months"], rows: h.bins.map((b) => [`${pct(b.from, dp)} to ${pct(b.to, dp)}`, b.count]) }}
-      note={`${h.months} months. Skew ${num(h.skew)}.`}
+      note={`${h.months} months. Skew ${num(h.skew)}. Select a bar to see its months.`}
     >
       <BarChart
         categories={h.bins.map((b) => pct(b.from, dp))}
@@ -185,6 +215,7 @@ function Histogram({ data }: { data: RiskData }) {
         format={count}
         axisFormat={String}
         height={280}
+        onSelect={(i) => show(binEvidence(data, i))}
         label="Number of months in each band of monthly return"
       />
       <p className="text-center text-sm text-muted">Monthly return, from the lower edge of each bar</p>
@@ -198,11 +229,11 @@ function TailLosses({ data }: { data: RiskData }) {
   const [horizon, setHorizon] = useState<"day" | "month">("month");
   const t = data.tail[horizon];
   const rows = [
-    { name: "VaR 95%", value: t.p95.var, note: "Exceeded 1 time in 20" },
-    { name: "CVaR 95%", value: t.p95.cvar, note: "Average of that worst 5%" },
-    { name: "VaR 99%", value: t.p99.var, note: "Exceeded 1 time in 100" },
-    { name: "CVaR 99%", value: t.p99.cvar, note: "Average of that worst 1%" },
-  ];
+    { level: "p95", kind: "var", name: "VaR 95%", value: t.p95.var, note: "Exceeded 1 time in 20" },
+    { level: "p95", kind: "cvar", name: "CVaR 95%", value: t.p95.cvar, note: "Average of that worst 5%" },
+    { level: "p99", kind: "var", name: "VaR 99%", value: t.p99.var, note: "Exceeded 1 time in 100" },
+    { level: "p99", kind: "cvar", name: "CVaR 99%", value: t.p99.cvar, note: "Average of that worst 1%" },
+  ] as const;
   // Bond funds can be up even in a fairly bad month, so a "loss" may be negative.
   const top = Math.max(...rows.map((r) => Math.abs(r.value)));
   return (
@@ -215,14 +246,14 @@ function TailLosses({ data }: { data: RiskData }) {
       }
       controls={<Segmented label="Horizon" options={[{ id: "day", name: "One day" }, { id: "month", name: "One month" }]} value={horizon} onChange={setHorizon} />}
       table={{ head: ["Measure", "Loss", "On ₹1,00,000"], rows: rows.map((r) => [r.name, two(r.value), rupees(r.value * STAKE)]) }}
-      note={`From ${t.count.toLocaleString("en-IN")} past ${horizon === "day" ? "days" : "overlapping 21-day stretches"}. Future losses can be larger.`}
+      note={`From ${t.count.toLocaleString("en-IN")} past ${horizon === "day" ? "days" : "overlapping 21-day stretches"}. Future losses can be larger. Select a figure to see where it came from.`}
     >
       <ul className="space-y-5 py-4">
         {rows.map((r) => (
           <li key={r.name}>
             <p className="flex justify-between gap-4 text-sm">
               <span><span className="font-semibold">{r.name}</span> <span className="text-muted">{r.note}</span></span>
-              <span className="text-base leading-none font-semibold">{r.value >= 0 ? two(r.value) : `${two(-r.value)} gain`}</span>
+              <span className="text-base leading-none font-semibold"><EvidenceButton evidence={() => tailEvidence(data, horizon, r.level, r.kind)}>{r.value >= 0 ? two(r.value) : `${two(-r.value)} gain`}</EvidenceButton></span>
             </p>
             <div className="mt-2 h-4 bg-mist">
               <div className="h-full rounded-r-[3px]" style={{ width: `${(Math.abs(r.value) / top) * 100}%`, background: r.value >= 0 ? COLORS.median : COLORS.fund }} />
@@ -238,6 +269,7 @@ function Capture({ data }: { data: RiskData }) {
   const [span, setSpan] = useState<"36" | "all">("36");
   return (
     <CaptureCard
+      name={data.meta.name}
       className={wide}
       capture={data.capture[span]}
       tooNew={!data.capture.all && data.histogram.months < 36}

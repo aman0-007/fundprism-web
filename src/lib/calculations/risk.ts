@@ -97,6 +97,8 @@ export interface Capture {
   down: number;
   upMonths: number;
   downMonths: number;
+  /** Yearly pace of the fund and the benchmark in those months. */
+  pace: { up: [fund: number, benchmark: number]; down: [fund: number, benchmark: number] };
 }
 
 /** With fewer rising or falling months than this, the ratio is mostly chance. */
@@ -118,9 +120,11 @@ export function capture(fund: Series, benchmark: Series, months = RISK_MONTHS): 
   const up = pairs.filter((p) => p[1] > 0);
   const down = pairs.filter((p) => p[1] < 0);
   if (up.length < MIN_CAPTURE_MONTHS || down.length < MIN_CAPTURE_MONTHS) return null;
-  const ratio = (set: (readonly [number, number])[]) => {
+  const pace = (set: (readonly [number, number])[]): [number, number] => {
     const ann = (k: 0 | 1) => set.reduce((g, p) => g * (1 + p[k]), 1) ** (12 / set.length) - 1;
-    return ann(0) / ann(1);
+    return [ann(0), ann(1)];
   };
-  return { up: ratio(up), down: ratio(down), upMonths: up.length, downMonths: down.length };
+  const u = pace(up);
+  const d = pace(down);
+  return { up: u[0] / u[1], down: d[0] / d[1], upMonths: up.length, downMonths: down.length, pace: { up: u, down: d } };
 }

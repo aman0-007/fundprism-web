@@ -83,6 +83,8 @@ export interface Episode {
   peak: string;
   trough: string;
   recovered: string | null;
+  peakValue: number;
+  troughValue: number;
   depth: number;
   daysDown: number;
   /** Days from the lowest point back to the old high; null while still below it. */
@@ -100,6 +102,8 @@ export function worstFalls(s: Series, count: number): Episode[] {
       peak: s.dates[peak],
       trough: s.dates[low],
       recovered: end === null ? null : s.dates[end],
+      peakValue: s.values[peak],
+      troughValue: s.values[low],
       depth: s.values[low] / s.values[peak] - 1,
       daysDown: daysBetween(s.dates[peak], s.dates[low]),
       daysUp: end === null ? null : daysBetween(s.dates[low], s.dates[end]),

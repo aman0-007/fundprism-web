@@ -1,5 +1,7 @@
 "use client";
 
+import { EvidenceButton } from "@/components/evidence/EvidenceProvider";
+import { captureEvidence } from "@/lib/evidence/risk";
 import { useMemo, type ReactNode } from "react";
 import { ChartCard } from "@/components/charts/ChartCard";
 import { Riskometer } from "@/components/charts/Riskometer";
@@ -68,6 +70,8 @@ export function DrawdownCard({ meta, benchmarkName, drawdown: d, benchmark: b, c
 }
 
 interface CaptureProps {
+  /** The fund's name. */
+  name: string;
   capture: Capture | null;
   /** True when the fund is too young, false when the index barely fell. */
   tooNew: boolean;
@@ -77,7 +81,7 @@ interface CaptureProps {
 }
 
 /** How much of the index's rising and falling months the fund took part in. */
-export function CaptureCard({ capture: c, tooNew, months = 36, controls, className }: CaptureProps) {
+export function CaptureCard({ name, capture: c, tooNew, months = 36, controls, className }: CaptureProps) {
   if (!c) {
     return (
       <ChartCard className={className} controls={controls} title="Share of market rises and falls" method="capture" reading="How much of the index’s good and bad months the fund took part in.">
@@ -90,8 +94,8 @@ export function CaptureCard({ capture: c, tooNew, months = 36, controls, classNa
     );
   }
   const bars = [
-    { name: "When the index rose", value: c.up, color: COLORS.fund, months: c.upMonths, good: "Higher is better" },
-    { name: "When the index fell", value: c.down, color: COLORS.median, months: c.downMonths, good: "Lower is better" },
+    { name: "When the index rose", side: "up" as const, value: c.up, color: COLORS.fund, months: c.upMonths, good: "Higher is better" },
+    { name: "When the index fell", side: "down" as const, value: c.down, color: COLORS.median, months: c.downMonths, good: "Lower is better" },
   ];
   const top = Math.max(1.25, c.up, c.down);
   return (
@@ -105,14 +109,14 @@ export function CaptureCard({ capture: c, tooNew, months = 36, controls, classNa
           : "The fund took more of the falls than of the rises."
       }
       table={{ head: ["Months", "Share captured", "Number of months"], rows: bars.map((b) => [b.name, pct(b.value), b.months]) }}
-      note={`Last ${months} months.`}
+      note={`Last ${months} months. Select a figure to see where it came from.`}
     >
       <div className="space-y-7 py-5">
         {bars.map((b) => (
           <div key={b.name}>
             <p className="flex justify-between gap-4 text-sm">
               <span><span className="font-semibold">{b.name}</span> <span className="text-muted">({b.months} months). {b.good}.</span></span>
-              <span className="text-lg leading-none font-semibold">{pct(b.value, 0)}</span>
+              <span className="text-lg leading-none font-semibold"><EvidenceButton evidence={() => captureEvidence(name, c, b.side, months)}>{pct(b.value, 0)}</EvidenceButton></span>
             </p>
             <div className="relative mt-2 h-6 bg-mist">
               <div className="h-full rounded-r-[4px]" style={{ width: `${(b.value / top) * 100}%`, background: b.color }} />

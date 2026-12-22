@@ -21,7 +21,7 @@ export function Overview({ data }: { data: OverviewData }) {
       <RiskometerCard meta={data.meta} />
       <DrawdownCard meta={data.meta} benchmarkName={data.benchmarkName} drawdown={data.drawdown} benchmark={data.benchmarkDrawdown.series} />
       <RiskReturn data={data} />
-      <CaptureCard capture={data.capture} tooNew={!data.threeYear} />
+      <CaptureCard name={data.meta.name} capture={data.capture} tooNew={!data.threeYear} />
       <CostCard meta={data.meta} ter={data.ter} median={data.terMedian} />
       <Manager data={data} />
     </div>

@@ -14,7 +14,7 @@ export default function IndustryPage() {
   const funds = getFunds().map((f): FundAssets => {
     const { months } = getFund(f.id);
     const before = Array<number>(monthEnds.length - months.length).fill(0);
-    return { id: f.id, amcId: f.amcId, amcName: f.amcName, category: f.category, aum: [...before, ...months.map((m) => m.aum)], flow: [...before, ...months.map((m) => m.netFlow)] };
+    return { id: f.id, name: f.name, amcId: f.amcId, amcName: f.amcName, category: f.category, aum: [...before, ...months.map((m) => m.aum)], flow: [...before, ...months.map((m) => m.netFlow)] };
   });
   return (
     <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-6">

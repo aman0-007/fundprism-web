@@ -29,8 +29,10 @@ export interface Evidence {
   fundId?: string;
 }
 
-const two = (v: number) => pct(v, 2);
-const gap = (v: number) => points(v, 2);
+export const two = (v: number) => pct(v, 2);
+export const gap = (v: number) => points(v, 2);
+/** Brackets a negative number, for use after an operator. */
+export const after = (v: number) => (v < 0 && two(v) !== two(0) ? `(${two(v)})` : two(v));
 const PEER_NOTE = "Bands show the quartiles. Dots are the funds ranked; the large dot is this one.";
 
 interface Ranked {
@@ -107,7 +109,7 @@ export function yearEvidence(s: YearSource, id: string): Evidence {
   };
 }
 
-const medianOf = (x: number[]) => {
+export const medianOf = (x: number[]) => {
   const s = [...x].sort((a, b) => a - b);
   return (s[(s.length - 1) >> 1] + s[s.length >> 1]) / 2;
 };
@@ -120,12 +122,13 @@ export function rankedEvidence(o: {
   format: (v: number) => string;
   /** True when a smaller figure is better, as with cost. */
   lowerIsBetter?: boolean;
+  index?: { name: string; value: number };
   working: Evidence["working"];
   facts: Evidence["facts"];
   method: string;
 }): Evidence {
   const ranks = rankPeers(o.funds.map((f) => (o.lowerIsBetter ? -f.value : f.value)));
-  const p = amongPeers(o.funds.map((f, i) => ({ ...f, rank: ranks[i]!.rank, quartile: ranks[i]!.quartile })), o.id, o.format);
+  const p = amongPeers(o.funds.map((f, i) => ({ ...f, rank: ranks[i]!.rank, quartile: ranks[i]!.quartile })), o.id, o.format, o.index);
   return {
     measure: o.measure, title: p.own.name, value: o.format(p.own.value), place: p.place, strip: p.strip, list: p.list,
     working: [...o.working, p.ranking],

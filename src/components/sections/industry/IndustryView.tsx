@@ -5,10 +5,12 @@ import { BarChart } from "@/components/charts/BarChart";
 import { ChartCard } from "@/components/charts/ChartCard";
 import { LineChart } from "@/components/charts/LineChart";
 import { Facts } from "@/components/sections/fund/tabs/shared";
+import { EvidenceButton, useEvidence } from "@/components/evidence/EvidenceProvider";
 import { Segmented } from "@/components/ui/Segmented";
 import { CATEGORY_COLOR, COLORS } from "@/config/theme";
 import { CATEGORIES } from "@/config/universe";
 import { assetChange, houseShares, sumMonths, type FundAssets, type HouseShare } from "@/lib/calculations/industry";
+import { flowEvidence, shareChangeEvidence, shareEvidence, topThreeEvidence } from "@/lib/evidence/industry";
 import { compactCrore, crore, monthYear, num, pct, signedCrore } from "@/lib/format";
 import type { CategoryId } from "@/types";
 
@@ -28,6 +30,8 @@ export function IndustryView({ funds, dates }: Props) {
   const houses = useMemo(() => houseShares(shown), [shown]);
   const change = assetChange(shown, 12);
   const top3 = houses.slice(0, 3).reduce((s, h) => s + h.share, 0);
+  const scopeName = scope === "all" ? "all categories" : CATEGORIES.find((c) => c.id === scope)!.name;
+  const total = (measure: string, show: "flow" | "closing" | "growth") => () => flowEvidence({ title: scope === "all" ? "All fund houses" : `${scopeName} funds`, measure, funds: shown, dates, back: 12, show });
   return (
     <>
       <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -37,22 +41,22 @@ export function IndustryView({ funds, dates }: Props) {
       <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-2">
         <Facts
           items={[
-            { label: "Assets managed", value: crore(change.closing), note: `${shown.length} funds` },
-            { label: "Change in 12 months", value: pct(change.closing / change.opening - 1), note: signedCrore(change.closing - change.opening) },
-            { label: "From investors", value: signedCrore(change.flow), note: `Market: ${signedCrore(change.market)}` },
-            { label: "Held by the top three", value: pct(top3, 0), note: houses.slice(0, 3).map((h) => h.name.split(" ")[0]).join(", ") },
+            { label: "Assets managed", value: crore(change.closing), note: `${shown.length} funds`, evidence: total("Assets managed", "closing") },
+            { label: "Change in 12 months", value: pct(change.closing / change.opening - 1), note: signedCrore(change.closing - change.opening), evidence: total("Change in 12 months", "growth") },
+            { label: "From investors", value: signedCrore(change.flow), note: `Market: ${signedCrore(change.market)}`, evidence: total("From investors, 12 months", "flow") },
+            { label: "Held by the top three", value: pct(top3, 0), note: houses.slice(0, 3).map((h) => h.name.split(" ")[0]).join(", "), evidence: () => topThreeEvidence(houses, scopeName) },
           ]}
         />
-        <Shares key={scope} houses={houses} funds={shown} dates={dates} />
-        <HouseFlows houses={houses} />
+        <Shares key={scope} houses={houses} funds={shown} dates={dates} scope={scopeName} />
+        <HouseFlows houses={houses} funds={shown} dates={dates} />
         <CategorySizes funds={funds} dates={dates} />
-        <CategoryFlows funds={funds} />
+        <CategoryFlows funds={funds} dates={dates} />
       </div>
     </>
   );
 }
 
-function Shares({ houses, funds, dates }: { houses: HouseShare[]; funds: FundAssets[]; dates: string[] }) {
+function Shares({ houses, funds, dates, scope }: { houses: HouseShare[]; funds: FundAssets[]; dates: string[]; scope: string }) {
   const [chosen, setChosen] = useState(houses[0].amcId);
   const house = houses.find((h) => h.amcId === chosen)!;
   const max = houses[0].share;
@@ -67,24 +71,26 @@ function Shares({ houses, funds, dates }: { houses: HouseShare[]; funds: FundAss
     <>
       <ChartCard
         title="Market share of each fund house" method="share"
-        reading={`${gainer.name} gained most in 12 months (${bps(gainer.change)}). Select a fund house to see its history. 100 bps is one percentage point.`}
+        reading={`${gainer.name} gained most in 12 months (${bps(gainer.change)}). Select a name to see its history, or a figure to see where it came from. 100 bps is one percentage point.`}
         table={{ head: ["Fund house", "Assets", "Share", "12M change"], rows: houses.map((h) => [h.name, crore(h.aum), pct(h.share, 2), bps(h.change)]) }}
       >
         <ol className="text-sm">
           {houses.map((h, i) => (
             <li key={h.amcId}>
+              <div className={`grid min-h-11 grid-cols-[1fr_3rem_4.25rem] items-center text-right gap-2 rounded-[4px] px-1 sm:grid-cols-[1fr_3rem_4.75rem] ${h.amcId === chosen ? "bg-mist font-bold" : "hover:bg-mist"}`}>
               <button
                 type="button"
                 aria-pressed={h.amcId === chosen}
                 onClick={() => setChosen(h.amcId)}
-                className={`grid min-h-11 w-full grid-cols-[1.25rem_4.75rem_1fr_3rem_4.25rem] sm:grid-cols-[1.25rem_8.5rem_1fr_3rem_4.75rem] items-center gap-2 rounded-[4px] px-1 text-left ${h.amcId === chosen ? "bg-mist font-bold" : "hover:bg-mist"}`}
+                className="grid min-h-11 grid-cols-[1.25rem_4.75rem_1fr] items-center gap-2 text-left sm:grid-cols-[1.25rem_8.5rem_1fr]"
               >
                 <span className="text-muted">{i + 1}</span>
                 <span className="truncate underline underline-offset-4">{h.name.replace(" Mutual Fund", "")}</span>
                 <span aria-hidden="true" className="h-3.5"><span className="block h-full rounded-r-[3px]" style={{ width: `${(h.share / max) * 100}%`, background: h.amcId === chosen ? COLORS.fund : "#a9b5c6" }} /></span>
-                <span className="text-right">{pct(h.share)}</span>
-                <span className="text-right text-xs">{bps(h.change)}</span>
               </button>
+              <EvidenceButton className="min-h-11" label={`${h.name}, share ${pct(h.share)}`} evidence={() => shareEvidence(houses, funds, h.amcId, scope)}>{pct(h.share)}</EvidenceButton>
+              <EvidenceButton className="min-h-11 text-xs" label={`${h.name}, 12-month change ${bps(h.change)}`} evidence={() => shareChangeEvidence(houses, h.amcId, scope, dates)}>{bps(h.change)}</EvidenceButton>
+              </div>
             </li>
           ))}
         </ol>
@@ -101,7 +107,8 @@ function Shares({ houses, funds, dates }: { houses: HouseShare[]; funds: FundAss
   );
 }
 
-function HouseFlows({ houses }: { houses: HouseShare[] }) {
+function HouseFlows({ houses, funds, dates }: { houses: HouseShare[]; funds: FundAssets[]; dates: string[] }) {
+  const show = useEvidence();
   const rows = [...houses].sort((a, b) => b.flow - a.flow);
   const losing = rows.filter((r) => r.flow < 0).length;
   return (
@@ -110,7 +117,7 @@ function HouseFlows({ houses }: { houses: HouseShare[] }) {
       title="Where investors moved their money, by fund house" method="flows"
       reading={`${rows[0].name} took in the most over 12 months, ${crore(rows[0].flow)}. ${losing ? `Investors took out more than they put in at ${losing} of ${rows.length} fund houses.` : "Every fund house took in more than it paid out."}`}
       table={{ head: ["Fund house", "Net flow, 12M", "As a share of assets"], rows: rows.map((r) => [r.name, signedCrore(r.flow), pct(r.flow / r.aum)]) }}
-      note="₹ crore. Purchases minus withdrawals over 12 months."
+      note="₹ crore. Purchases minus withdrawals over 12 months. Select a bar for the detail."
     >
       <BarChart
         horizontal
@@ -119,6 +126,7 @@ function HouseFlows({ houses }: { houses: HouseShare[] }) {
         series={[{ name: "Net flow", color: COLORS.fund, negativeColor: COLORS.median, values: rows.map((r) => r.flow) }]}
         format={compactCrore}
         height={440}
+        onSelect={(i) => show(flowEvidence({ title: rows[i].name, measure: "Net flow, 12 months", funds: funds.filter((f) => f.amcId === rows[i].amcId), dates, back: 12, show: "flow" }))}
         label="Twelve-month net flow by fund house"
       />
     </ChartCard>
@@ -144,7 +152,8 @@ function CategorySizes({ funds, dates }: Props) {
   );
 }
 
-function CategoryFlows({ funds }: { funds: FundAssets[] }) {
+function CategoryFlows({ funds, dates }: Props) {
+  const show = useEvidence();
   const [span, setSpan] = useState("12");
   const back = Number(span);
   const rows = CATEGORIES.map((c) => ({ name: c.name, ...assetChange(funds.filter((f) => f.category === c.id), back) }));
@@ -158,7 +167,7 @@ function CategoryFlows({ funds }: { funds: FundAssets[] }) {
       controls={<Segmented label="Period" options={[{ id: "12", name: "1Y" }, { id: "36", name: "3Y" }, { id: "60", name: "5Y" }]} value={span} onChange={setSpan} />}
       legend={[{ name: "Investors", color: COLORS.fund }, { name: "Market", color: COLORS.green }]}
       table={{ head: ["Category", "Start", "Investors", "Market", "End"], rows: rows.map((r) => [r.name, crore(r.opening), signedCrore(r.flow), signedCrore(r.market), crore(r.closing)]) }}
-      note="₹ crore. A fund that launched in the period counts as money from investors."
+      note="₹ crore. A fund that launched in the period counts as money from investors. Select a category for the detail."
     >
       <BarChart
         categories={rows.map((r) => r.name)}
@@ -166,6 +175,7 @@ function CategoryFlows({ funds }: { funds: FundAssets[] }) {
         format={signedCrore}
         axisFormat={compactCrore}
         height={320}
+        onSelect={(i) => show(flowEvidence({ title: `${CATEGORIES[i].name} funds`, measure: `Growth over ${text}`, funds: funds.filter((f) => f.category === CATEGORIES[i].id), dates, back, show: "growth" }))}
         label={`Change in assets by category over ${text}, split between investors and the market`}
       />
     </ChartCard>

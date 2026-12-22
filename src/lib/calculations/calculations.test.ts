@@ -72,6 +72,7 @@ describe("risk", () => {
     const r = Array.from({ length: 36 }, (_, i) => (i % 3 ? 0.02 : -0.02));
     const b = fromMonthly(r);
     expect(capture(b, b)!.up).toBeCloseTo(1, 10);
+    expect(capture(b, b)!.pace.up[1]).toBeCloseTo(1.02 ** 12 - 1, 10);
     const half = capture(fromMonthly(r.map((x) => x / 2)), b)!;
     expect(half.up).toBeCloseTo((1.01 ** 12 - 1) / (1.02 ** 12 - 1), 10);
     expect(capture(fromMonthly(r.map(Math.abs)), fromMonthly(r.map(Math.abs)))).toBeNull(); // no falling months
@@ -123,6 +124,12 @@ describe("attribution", () => {
     expect(a.selection).toBeCloseTo(0.5 * 0.02, 10);
     expect(a.interaction).toBeCloseTo(0.3 * 0.02, 10);
     expect(a.residual).toBeCloseTo(-0.001, 10);
+    // The inputs kept for the evidence panel give the same effects back.
+    const s = a.sectors.find((x) => x.sector === "A")!;
+    const k = s.biggest;
+    expect(s).toMatchObject({ fundWeight: 0.8, benchmarkWeight: 0.5 });
+    expect((k.fundWeight - k.benchmarkWeight) * (k.benchmarkReturn - k.market)).toBeCloseTo(s.allocation, 12);
+    expect(k.fundWeight * (k.fundReturn - k.benchmarkReturn)).toBeCloseTo(s.selection + s.interaction, 12);
   });
   it("adds up exactly when linked over many months", () => {
     const returns = [[0.12, -0.05, 0.02], [0.08, 0.01, -0.03], [0, 0.04, 0.06]];
@@ -139,6 +146,7 @@ describe("attribution", () => {
     expect(sum("selection")).toBeCloseTo(a.selection, 12);
     // Holdings explain the whole return except the 0.1% monthly cost.
     const c = contributions(months, returns);
+    for (const x of c) expect(x.biggest.growth * x.biggest.weight * x.biggest.ownReturn).toBeCloseTo(x.biggest.value, 12);
     let value = 1;
     let costs = 0;
     for (const m of months) {
@@ -201,6 +209,7 @@ describe("market risk", () => {
     const f = worstFalls({ dates, values: [100, 95, 101, 80, 102, 99] }, 5);
     expect(f.map((x) => x.trough)).toEqual(["2024-01-04", "2024-01-02", "2024-01-08"]);
     expect(f[0]).toMatchObject({ peak: "2024-01-03", recovered: "2024-01-05", daysDown: 1, daysUp: 1 });
+    expect(f[0].troughValue / f[0].peakValue - 1).toBeCloseTo(f[0].depth, 12);
     expect(f[2].recovered).toBeNull();
   });
   it("bins every value once and reads skew the right way round", () => {
@@ -236,7 +245,7 @@ describe("compare", () => {
 });
 
 describe("industry", () => {
-  const f = (id: string, aum: number[], flow: number[]): FundAssets => ({ id, amcId: id, amcName: id, category: "large-cap", aum, flow });
+  const f = (id: string, aum: number[], flow: number[]): FundAssets => ({ id, name: id, amcId: id, amcName: id, category: "large-cap", aum, flow });
   const funds = [f("a", [100, 150], [0, 30]), f("b", [100, 50], [0, -20])];
   it("tracks market share and explains the change in assets", () => {
     const s = houseShares(funds, 1);

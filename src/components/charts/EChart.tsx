@@ -20,22 +20,36 @@ interface Props {
   label: string;
   height?: number;
   onSelect?: (id: string) => void;
+  /** Category axis. When set, a click anywhere in a category selects it and `onSelect` gets its index, so tiny bars are still easy to hit. */
+  pick?: "x" | "y";
 }
 
 /** The only place that talks to ECharts. Every chart on the site goes through it. */
-export function EChart({ option, label, height = 340, onSelect }: Props) {
+export function EChart({ option, label, height = 340, onSelect, pick }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const chart = useRef<echarts.ECharts | null>(null);
   const select = useRef(onSelect);
   select.current = onSelect;
+  const axis = useRef(pick);
+  axis.current = onSelect && pick;
 
   useEffect(() => {
     const c = echarts.init(box.current!, null, { renderer: "svg" });
     chart.current = c;
     c.on("click", (p) => {
+      if (axis.current) return;
       const id = (p.data as { id?: string } | undefined)?.id;
       if (id) select.current?.(id);
     });
+    const category = (e: { offsetX: number; offsetY: number }) => {
+      const at = [e.offsetX, e.offsetY];
+      return axis.current && c.containPixel({ gridIndex: 0 }, at) ? Math.round(c.convertFromPixel({ gridIndex: 0 }, at)[axis.current === "x" ? 0 : 1]) : null;
+    };
+    c.getZr().on("click", (e) => {
+      const i = category(e);
+      if (i !== null) select.current?.(String(i));
+    });
+    c.getZr().on("mousemove", (e) => category(e) !== null && c.getZr().setCursorStyle("pointer"));
     const watch = new ResizeObserver(() => c.resize());
     watch.observe(box.current!);
     return () => {
