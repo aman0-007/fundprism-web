@@ -35,7 +35,7 @@ export function PortfolioTab({ data }: TabProps<PortfolioData>) {
         items={[
           { label: "Holdings", value: String(detail.count), note: `On ${day(detail.asOf)}` },
           { label: "In the ten largest", value: pct(detail.top10) },
-          { label: "Active share", value: whole(detail.activeShare), note: `Part that differs from ${data.benchmarkName}` },
+          { label: "Active share", value: detail.activeShare === null ? "Not known" : whole(detail.activeShare), note: detail.activeShare === null ? `No list of companies for ${data.benchmarkName} yet` : `Part that differs from ${data.benchmarkName}` },
           { label: "Cash", value: pct(detail.mix.cash), note: detail.mix.cash < 0 ? "Below zero: bills still to be paid" : "Including money about to be invested" },
         ]}
       />
@@ -64,13 +64,14 @@ function Allocation({ detail: { mix } }: { detail: Detail }) {
 }
 
 function TopHoldings({ data, detail }: Props) {
+  const indexed = detail.activeShare !== null;
   const top = Math.max(...detail.top.flatMap((r) => [r.weight, r.benchmark]));
   return (
     <ChartCard
       className="xl:row-span-2"
       title="Fifteen largest holdings" method="weights"
-      reading={`The dashed mark is the holding’s weight in ${data.benchmarkName}. A bar past it is a deliberate extra bet.`}
-      table={{ head: ["Holding", "Fund", "Index"], rows: detail.top.map((h) => [h.name, two(h.weight), two(h.benchmark)]) }}
+      reading={indexed ? `The dashed mark is the holding’s weight in ${data.benchmarkName}. A bar past it is a deliberate extra bet.` : `Together they make up ${pct(detail.top.reduce((t, h) => t + h.weight, 0))} of the fund.`}
+      table={{ head: ["Holding", "Fund", "Index"], rows: detail.top.map((h) => [h.name, two(h.weight), indexed ? two(h.benchmark) : "Not known"]) }}
     >
       <ol className="space-y-2.5 py-1 text-sm">
         {detail.top.map((r) => (

@@ -30,7 +30,8 @@ export interface PortfolioData {
     caps: { size: CapSize; fund: number; benchmark: number }[];
     /** Shares whose size is not known. */
     unsized: number;
-    activeShare: number;
+    /** null when the index has no list of companies to compare with. */
+    activeShare: number | null;
     /** Largest differences from the index, most overweight first. */
     bets: HoldingRow[];
     /** null until most of the money can be placed in a sector. */
@@ -73,9 +74,9 @@ export function portfolioData(id: string): PortfolioData {
       top: own.slice(0, 15).map(([i]) => row(i)),
       caps: (["large", "mid", "small"] as const).map((size) => ({ size, fund: of(shares, size), benchmark: of(bench, size) })),
       unsized: sum(shares.filter(([i]) => !securities[i].cap)),
-      activeShare: (union.reduce((t, i) => t + Math.abs((inFund.get(i) ?? 0) - (inBench.get(i) ?? 0)), 0) + Math.abs(1 - sum(own))) / 2,
+      activeShare: !bench.length ? null : (union.reduce((t, i) => t + Math.abs((inFund.get(i) ?? 0) - (inBench.get(i) ?? 0)), 0) + Math.abs(1 - sum(own))) / 2,
       bets: bench.length ? [...gaps.slice(0, 6), ...gaps.slice(-6)] : [],
-      sectors: placed < SECTOR_COVERAGE ? null : sectorNames.map((name) => ({ name, fund: inSector(own, name), benchmark: inSector(bench, name) })).sort((a, b) => b.fund - a.fund),
+      sectors: !bench.length || placed < SECTOR_COVERAGE ? null : sectorNames.map((name) => ({ name, fund: inSector(own, name), benchmark: inSector(bench, name) })).sort((a, b) => b.fund - a.fund),
       similar: fundsIn(meta.category)
         .flatMap((f) => {
           const other = f.id === id ? null : getFund(f.id).portfolio;
