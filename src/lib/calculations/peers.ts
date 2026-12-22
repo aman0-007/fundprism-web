@@ -35,3 +35,25 @@ export function rankPeers(values: (number | null)[]): (Ranked | null)[] {
     };
   });
 }
+
+/**
+ * Cuts a line where it crosses `level`, adding the exact crossing points.
+ * Points are [milliseconds, value], because a crossing can fall between dates.
+ * Each point goes to the part it belongs to; the other part gets null there.
+ */
+export function splitAtLevel(dates: string[], values: number[], level: number) {
+  const above: [number, number | null][] = [];
+  const below: [number, number | null][] = [];
+  values.forEach((v, i) => {
+    const time = Date.parse(dates[i]);
+    if (i > 0 && (values[i - 1] - level) * (v - level) < 0) {
+      const before = Date.parse(dates[i - 1]);
+      const cross = before + ((level - values[i - 1]) / (v - values[i - 1])) * (time - before);
+      above.push([cross, level]);
+      below.push([cross, level]);
+    }
+    above.push([time, v >= level ? v : null]);
+    below.push([time, v <= level ? v : null]);
+  });
+  return { above, below };
+}

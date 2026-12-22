@@ -12,7 +12,7 @@ Interactive mutual fund analysis for Indian fund categories. Free, no login and 
 | Fund Lab | Nine calculations with your own inputs, the working shown, and a shareable link |
 | Compare | Up to four funds: growth, correlation, holdings overlap and capture ratios |
 | Industry | Fund house market share, category sizes and flows |
-| Methods | 37 measures explained, each with its formula |
+| Methods | 39 measures explained, each with its formula |
 
 Built with Next.js, TypeScript, Tailwind CSS and Apache ECharts. The backend lives in
 [aman0-007/fundprism](https://github.com/aman0-007/fundprism); this site does not use it yet.

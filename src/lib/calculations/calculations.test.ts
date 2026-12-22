@@ -4,7 +4,7 @@ import { attribution, contributions } from "./attribution";
 import { addMonths, indexOnOrBefore } from "./dates";
 import { alpha, beta, histogram, rollingRisk, skewness, tailLoss, trackingError, worstFalls } from "./market-risk";
 import { calendarYears, movingAverage, sip, xirr } from "./performance";
-import { rankPeers, quartileOf } from "./peers";
+import { rankPeers, quartileOf, splitAtLevel } from "./peers";
 import { monthlyReturns, periodReturn, rollingReturns } from "./returns";
 import { correlation, overlap } from "./compare";
 import { assetChange, houseShares, type FundAssets } from "./industry";
@@ -80,6 +80,13 @@ describe("risk", () => {
 });
 
 describe("peers", () => {
+  it("cuts a line exactly where it crosses the median", () => {
+    const { above, below } = splitAtLevel(["2024-01-01", "2024-01-03", "2024-01-04"], [10, 20, 15], 15);
+    const cross = Date.parse("2024-01-02");
+    expect(above[1]).toEqual([cross, 15]);
+    expect(above.map((p) => p[1])).toEqual([null, 15, 20, 15]);
+    expect(below.map((p) => p[1])).toEqual([10, 15, null, 15]);
+  });
   it("cuts quartiles by rank", () => {
     expect(quartileOf(3, 12)).toBe(1);
     expect(quartileOf(4, 12)).toBe(2);

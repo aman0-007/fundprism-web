@@ -2,13 +2,28 @@
 
 import { useMemo, type ReactNode } from "react";
 import { ChartCard } from "@/components/charts/ChartCard";
+import { Riskometer } from "@/components/charts/Riskometer";
 import { LineChart } from "@/components/charts/LineChart";
+import { RISK_MEANING } from "@/config/riskometer";
 import { COLORS } from "@/config/theme";
 import type { Capture, Drawdown } from "@/lib/calculations/risk";
 import { day, duration, monthYear, num, pct } from "@/lib/format";
 import type { FundMeta, Series } from "@/types";
 
 /** Cards used by both the Overview and a detailed tab. */
+
+/** The fund's level on the six-step riskometer. */
+export function RiskometerCard({ meta }: { meta: FundMeta }) {
+  return (
+    <ChartCard
+      title="Riskometer" method="riskometer"
+      reading={`${meta.riskometer} risk. ${RISK_MEANING[meta.riskometer]}`}
+      note={meta.assetClass === "equity" ? "Funds that hold mainly shares normally sit at the top level." : "Set by a simple rule on credit quality and duration, not SEBI’s full scoring."}
+    >
+      <Riskometer level={meta.riskometer} />
+    </ChartCard>
+  );
+}
 
 const percent0 = (v: number) => pct(v, 0);
 

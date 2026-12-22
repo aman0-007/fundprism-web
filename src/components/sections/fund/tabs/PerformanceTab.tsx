@@ -4,11 +4,13 @@ import { useMemo, useState } from "react";
 import { BarChart } from "@/components/charts/BarChart";
 import { ChartCard } from "@/components/charts/ChartCard";
 import { LineChart } from "@/components/charts/LineChart";
+import { MedianChart } from "@/components/charts/MedianChart";
 import { MonthHeatmap } from "@/components/charts/MonthHeatmap";
 import { Segmented } from "@/components/ui/Segmented";
 import { COLORS } from "@/config/theme";
 import { movingAverage, sip } from "@/lib/calculations/performance";
-import { growthOf, lastMonths } from "@/lib/calculations/returns";
+import { median } from "@/lib/calculations/peers";
+import { growthOf, lastMonths, rollingReturns } from "@/lib/calculations/returns";
 import type { PerformanceData } from "@/lib/data/tabs/performance";
 import { MONTHS, day, monthYear, num, pct, points, rupees } from "@/lib/format";
 import { TabGrid, whole, wide } from "./shared";
@@ -34,6 +36,7 @@ export function PerformanceTab({ data }: { data: PerformanceData }) {
   return (
     <TabGrid>
       <Growth data={data} />
+      <AgainstMedian data={data} />
       <Trailing data={data} />
       <Years data={data} />
       <Sip data={data} />
@@ -203,11 +206,58 @@ function ExcessTable({ data }: { data: PerformanceData }) {
   );
 }
 
+type Measure = "nav" | "12" | "36";
+
+function AgainstMedian({ data }: { data: PerformanceData }) {
+  const { months, control } = useRange(data, "120");
+  const [measure, setMeasure] = useState<Measure>("nav");
+  const all = useMemo(() => ({ "12": rollingReturns(data.nav, 12, 5), "36": rollingReturns(data.nav, 36, 5) }), [data]);
+  const series = useMemo(() => lastMonths(measure === "nav" ? data.nav : all[measure], months), [data, all, measure, months]);
+  const middle = useMemo(() => median(series.values), [series]);
+  const isNav = measure === "nav";
+  const format = isNav ? nav : pct;
+  const now = series.values.at(-1)!;
+  const above = series.values.filter((v) => v > middle).length;
+  // Length of the current unbroken run on one side, counted back from today.
+  const side = now >= middle;
+  let start = series.values.length - 1;
+  while (start > 0 && series.values[start - 1] >= middle === side) start--;
+  const name = isNav ? "NAV" : `${measure === "12" ? "1Y" : "3Y"} return`;
+  const gap = isNav ? pct(Math.abs(now / middle - 1)) : `${num(Math.abs(now - middle) * 100, 1)} points`;
+  const last = series.dates.length - 1;
+  return (
+    <ChartCard
+      className={wide}
+      title="Above or below its own median" method="median"
+      reading={`The ${name} is ${format(now)}, ${gap} ${side ? "above" : "below"} its median of ${format(middle)}. It has been ${side ? "above" : "below"} since ${day(series.dates[start])}.${isNav ? " A growing fund is usually red early and blue later; switch to returns to see good and bad spells." : ""}`}
+      controls={
+        <div className="flex max-w-full flex-wrap gap-2">
+          <Segmented
+            label="Measure"
+            options={[{ id: "nav", name: "NAV" }, { id: "12", name: "1Y return", disabled: all["12"].values.length < 10 }, { id: "36", name: "3Y return", disabled: all["36"].values.length < 10 }]}
+            value={measure}
+            onChange={setMeasure}
+          />
+          {control}
+        </div>
+      }
+      legend={[{ name: "Above the median", color: COLORS.fund }, { name: "Below the median", color: COLORS.below }, { name: "Median", color: COLORS.ink, dashed: true }]}
+      table={{
+        head: ["Date", name, "Against the median"],
+        rows: series.dates.map((d, i) => [day(d), format(series.values[i]), series.values[i] >= middle ? "Above" : "Below"]).filter((_, i) => (last - i) % (isNav ? 21 : 4) === 0).reverse(),
+      }}
+      note={`Above the median on ${above} of ${series.values.length} ${isNav ? "days" : "weekly readings"}.`}
+    >
+      <MedianChart name={name} series={series} median={middle} format={format} axisFormat={isNav ? (v) => `₹${v}` : pct} label={`${name} of ${data.meta.name} over time, blue above its median and red below`} />
+    </ChartCard>
+  );
+}
+
 const nav = (v: number) => `₹${num(v)}`;
 
 function MovingAverages({ data }: { data: PerformanceData }) {
   const { months, control } = useRange(data, "36");
-  const { lines, middle } = useMemo(() => {
+  const lines = useMemo(() => {
     const own = lastMonths(data.nav, months);
     const from = own.dates[0];
     const clip = (n: number) => {
@@ -215,18 +265,13 @@ function MovingAverages({ data }: { data: PerformanceData }) {
       const i = Math.max(0, s.dates.findIndex((d) => d >= from));
       return { dates: s.dates.slice(i), values: s.values.slice(i) };
     };
-    const sorted = [...own.values].sort((a, b) => a - b);
-    return {
-      middle: sorted[sorted.length >> 1],
-      lines: [
-        { name: "NAV", series: own, color: COLORS.fund },
-        { name: "50-day average", series: clip(50), color: COLORS.green },
-        { name: "200-day average", series: clip(200), color: COLORS.median },
-      ],
-    };
+    return [
+      { name: "NAV", series: own, color: COLORS.fund },
+      { name: "50-day average", series: clip(50), color: COLORS.green },
+      { name: "200-day average", series: clip(200), color: COLORS.median },
+    ];
   }, [data, months]);
   const [now, short, long] = lines.map((l) => l.series.values.at(-1)!);
-  const reference = useMemo(() => ({ value: middle, name: "Median NAV" }), [middle]);
   const side = (avg: number) => `${pct(Math.abs(now / avg - 1))} ${now >= avg ? "above" : "below"}`;
   return (
     <ChartCard
@@ -234,13 +279,13 @@ function MovingAverages({ data }: { data: PerformanceData }) {
       title="NAV against its own averages" method="average"
       reading={`The NAV is ${side(short)} its 50-day average and ${side(long)} its 200-day average. This shows momentum, not whether the fund is good or cheap.`}
       controls={control}
-      legend={[...lines, { name: "Median NAV of the period", color: COLORS.muted, dashed: true }]}
+      legend={lines}
       table={{
         head: ["Measure", "Value"],
-        rows: [["NAV", nav(now)], ["50-day average", nav(short)], ["200-day average", nav(long)], ["Median NAV of the period", nav(middle)]],
+        rows: [["NAV", nav(now)], ["50-day average", nav(short)], ["200-day average", nav(long)]],
       }}
     >
-      <LineChart lines={lines} format={nav} axisFormat={(v) => `₹${v}`} reference={reference} label="NAV with 50-day and 200-day moving averages" />
+      <LineChart lines={lines} format={nav} axisFormat={(v) => `₹${v}`} label="NAV with 50-day and 200-day moving averages" />
     </ChartCard>
   );
 }

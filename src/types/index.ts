@@ -1,3 +1,5 @@
+import type { RiskLevel } from "@/config/riskometer";
+
 export type CategoryId = "large-cap" | "flexi-cap" | "small-cap" | "corporate-bond";
 export type AssetClass = "equity" | "debt";
 
@@ -27,7 +29,7 @@ export interface FundMeta {
   managerSince: string;
   aum: number; // ₹ crore, latest month-end
   ter: number; // % a year, latest month-end
-  riskometer: string;
+  riskometer: RiskLevel;
   exitLoad: string;
   minSip: number;
 }

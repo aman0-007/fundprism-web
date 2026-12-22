@@ -9,13 +9,14 @@ import { COLORS } from "@/config/theme";
 import { RISK_FREE_RATE } from "@/lib/calculations/risk";
 import type { OverviewData } from "@/lib/data/overview";
 import { crore, day, num, pct } from "@/lib/format";
-import { CaptureCard, CostCard, DrawdownCard } from "./cards";
+import { CaptureCard, CostCard, DrawdownCard, RiskometerCard } from "./cards";
 
 export function Overview({ data }: { data: OverviewData }) {
   return (
     <div className="grid min-w-0 gap-5 xl:grid-cols-2">
       <Summary data={data} />
       <Rolling data={data} />
+      <RiskometerCard meta={data.meta} />
       <DrawdownCard meta={data.meta} benchmarkName={data.benchmarkName} drawdown={data.drawdown} benchmark={data.benchmarkDrawdown.series} />
       <RiskReturn data={data} />
       <CaptureCard capture={data.capture} tooNew={!data.threeYear} />
@@ -116,7 +117,6 @@ function Manager({ data }: { data: OverviewData }) {
   const top = Math.max(...rows.map((r) => Math.abs(r.value)));
   return (
     <ChartCard
-      className="xl:col-span-2"
       title={`Run by ${meta.manager} for ${t.years < 1 ? `${Math.max(1, Math.round(t.years * 12))} months` : `${t.years.toFixed(1)} years`}`}
       reading={
         meta.managerSince === meta.launchDate

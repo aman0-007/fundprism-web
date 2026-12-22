@@ -6,6 +6,7 @@
  * The seed is fixed: running this again gives exactly the same files.
  */
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import type { RiskLevel } from "../src/config/riskometer";
 import { AMCS, CATEGORIES } from "../src/config/universe";
 import { indexOnOrBefore, monthEndIndexes } from "../src/lib/calculations/dates";
 import type { CategoryId, FundData, FundMeta, Holding, Market, MonthRecord, Security } from "../src/types";
@@ -263,6 +264,17 @@ function capAt(holdings: Holding[], limit: number, sum: number): Holding[] {
   return out;
 }
 
+/**
+ * A simple stand-in for SEBI's scoring: more low-rated bonds and longer
+ * durations mean a higher level. Share funds are always Very High.
+ */
+function bondRisk(holdings: Holding[]): RiskLevel {
+  const lowRated = holdings.reduce((s, [i, w]) => s + (securities[i].rating === "AA" ? w : 0), 0);
+  const duration = holdings.reduce((s, [i, w]) => s + w * securities[i].duration!, 0);
+  const score = lowRated * 10 + duration / 3;
+  return score < 1.5 ? "Low to Moderate" : score < 2.6 ? "Moderate" : "Moderately High";
+}
+
 function buildFund(amc: (typeof AMCS)[number], category: (typeof CATEGORIES)[number]): FundData {
   const id = `${amc.id}-${category.id}`;
   const debt = category.assetClass === "debt";
@@ -355,7 +367,7 @@ function buildFund(amc: (typeof AMCS)[number], category: (typeof CATEGORIES)[num
     category: category.id, assetClass: category.assetClass, launchDate,
     manager: pick(MANAGERS), managerSince: since < launchDate ? launchDate : since,
     aum: latest.aum, ter: latest.ter,
-    riskometer: debt ? "Moderate" : "Very high",
+    riskometer: debt ? bondRisk(latest.holdings) : "Very High",
     exitLoad: debt ? "Nil" : "1% if sold within 1 year",
     minSip: pick([100, 500, 1000]),
   };

@@ -20,6 +20,8 @@
 
 @layer base {
   html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
+  /* On phones the fund tabs sit under the header, so jumps must stop lower. */
+  @media (width < 64rem) { html:has([data-fund-tabs]) { scroll-padding-top: 8.5rem; } }
   body {
     background: var(--color-paper);
     color: var(--color-ink);

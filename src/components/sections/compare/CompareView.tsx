@@ -130,6 +130,7 @@ function Summary({ picked }: { picked: Picked[] }) {
     ["Category", (f) => categoryById(f.meta.category).name],
     ["Volatility, 3Y", (f) => (f.volatility === null ? "Too new" : pct(f.volatility))],
     ["Sharpe ratio, 3Y", (f) => (f.sharpe === null ? "Too new" : num(f.sharpe))],
+    ["Riskometer", (f) => f.meta.riskometer],
     ["Yearly cost", (f) => `${num(f.meta.ter)}%`],
     ["Assets", (f) => crore(f.meta.aum)],
     ["Manager", (f) => `${f.meta.manager}, since ${f.meta.managerSince.slice(0, 4)}`],

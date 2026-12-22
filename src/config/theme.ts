@@ -12,6 +12,7 @@ export const COLORS = {
   median: "#c9650a",
   green: "#0f8a6d",
   violet: "#8a4fc0",
+  below: "#c9302c",
 } as const;
 
 /** Blue is ahead of peers, orange is behind. Q labels always appear with them. */

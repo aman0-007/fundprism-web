@@ -9,14 +9,14 @@ import { COLORS } from "@/config/theme";
 import type { RollingRisk } from "@/lib/calculations/market-risk";
 import type { RiskData } from "@/lib/data/tabs/risk";
 import { day, duration, monthYear, num, pct, points, rupees } from "@/lib/format";
-import { CaptureCard, DrawdownCard } from "../cards";
+import { CaptureCard, DrawdownCard, RiskometerCard } from "../cards";
 import { NotShown, TabGrid, two, whole, wide } from "./shared";
 
 export function RiskTab({ data }: { data: RiskData }) {
   return (
     <TabGrid>
+      <RiskometerCard meta={data.meta} />
       <DrawdownCard
-        className={wide}
         meta={data.meta}
         benchmarkName={data.benchmarkName}
         drawdown={data.drawdown}

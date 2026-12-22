@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { FUND_TABS, fundHref } from "@/config/navigation";
 
-/** Sidebar on wide screens, a sideways-scrolling row on phones. */
+/** Sidebar on wide screens, a sideways-scrolling row on phones. Both stay in view while the page scrolls. */
 export function FundTabs({ fund }: { fund: string }) {
   const current = usePathname().split("/")[3] || "overview";
   const row = useRef<HTMLElement>(null);
@@ -17,7 +17,7 @@ export function FundTabs({ fund }: { fund: string }) {
   }, [current]);
 
   return (
-    <nav ref={row} aria-label="Fund sections" className="relative -mx-4 overflow-x-auto border-b border-line px-4 pb-2 lg:mx-0 lg:overflow-visible lg:border-0 lg:px-0">
+    <nav ref={row} aria-label="Fund sections" data-fund-tabs className="sticky top-16 z-20 -mx-4 overflow-x-auto border-b border-line bg-paper px-4 py-2 sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:overflow-visible lg:border-0 lg:p-0">
       <ul className="flex gap-1 lg:sticky lg:top-24 lg:flex-col">
         {FUND_TABS.map((t) => (
           <li key={t.id} className="shrink-0">
