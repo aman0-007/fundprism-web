@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PrismArt, RAYS, ROW, type PrismStyle } from "./PrismArt";
+import { PrismArt, RAYS, ROW } from "./PrismArt";
 
 /** What a visitor can find out, in the order the rays leave the prism. */
 const ANSWERS = [
@@ -10,7 +10,7 @@ const ANSWERS = [
   { title: "What it costs you", text: "Fees next to every similar fund", href: "/funds/satpura-flexi-cap/flows/" },
 ];
 
-export function Hero({ art }: { art?: PrismStyle }) {
+export function Hero() {
   return (
     <div className="bg-paper">
       <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-12 px-4 pt-14 pb-12 sm:px-6 lg:grid-cols-[5fr_6fr] lg:items-center lg:pt-16">
@@ -28,7 +28,7 @@ export function Hero({ art }: { art?: PrismStyle }) {
         </div>
 
         <div className="flex min-w-0">
-          <PrismArt style={art} />
+          <PrismArt />
           <ul className="w-[10.5rem] shrink-0 sm:w-60">
             {ANSWERS.map((a, i) => (
               <li key={a.title} style={{ height: ROW }}>

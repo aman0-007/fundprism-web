@@ -45,6 +45,7 @@
   --shadow: 0 1px 2px rgb(28 37 56 / 0.04), 0 6px 20px -12px rgb(28 37 56 / 0.12);
 
   /* Charts. config/theme.ts hands these names to the charts. */
+  --facet: #ffffff;
   --c-grid: #e6eaf2;
   --c-axis: #cbd3e1;
   --c-guide: #aab5c8;
@@ -82,6 +83,7 @@
   --action-dark: #5580ea;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.25);
 
+  --facet: #dfe8fb;
   --c-grid: #2a3549;
   --c-axis: #3d4a62;
   --c-guide: #5d6b85;
