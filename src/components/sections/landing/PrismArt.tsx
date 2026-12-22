@@ -1,15 +1,11 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
-import { COLORS } from "@/config/theme";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { place, RAYS, ROW } from "./prism";
+import motion from "./prism.module.css";
 
-export const ROW = 84;
-const ROWS = 5;
-const H = ROW * ROWS;
+const H = ROW * RAYS.length;
 const CY = H / 2;
-
-/** One colour for each answer beside the prism, top to bottom. */
-export const RAYS = [COLORS.fund, COLORS.green, COLORS.below, COLORS.median, COLORS.violet];
 
 type Point = [x: number, y: number];
 const N = 4; // facets along each edge
@@ -45,10 +41,18 @@ function beam([x0, y0]: Point, [x1, y1]: Point, thin: number, thick: number) {
     middle.push([at[0] - nx * 0.1, at[1] - ny * 0.1]);
     under.push([at[0] + nx, at[1] + ny]);
   }
-  return { top: shape(...top, ...[...middle].reverse()), under: shape(...middle, ...[...under].reverse()), all: shape(...top, ...[...under].reverse()) };
+  return {
+    top: shape(...top, ...[...middle].reverse()),
+    under: shape(...middle, ...[...under].reverse()),
+    all: shape(...top, ...[...under].reverse()),
+    /** The same curve as a single line, for the pulse of light. */
+    line: `M${x0} ${y0} C${(x0 + x1) / 2} ${y0} ${(x0 + x1) / 2} ${y1} ${x1} ${y1}`,
+  };
 }
 
-function Ray({ from, to, color, thin, thick, gem }: { from: Point; to: Point; color: string; thin: number; thick: number; gem: number }) {
+type RayProps = { index: number; from: Point; to: Point; color: string; thin: number; thick: number; gem: number };
+
+function Ray({ index, from, to, color, thin, thick, gem }: RayProps) {
   const end: Point = [to[0] - gem - 1, to[1]];
   const b = beam(from, end, thin, thick);
   const [x, y] = end;
@@ -56,11 +60,16 @@ function Ray({ from, to, color, thin, thick, gem }: { from: Point; to: Point; co
   const eye: Point = [x - gem * 0.18, y - gem * 0.2];
   const light = [lit(color, 78), shaded(color, 86), shaded(color, 62), lit(color, 48)];
   return (
-    <g>
-      <path d={b.all} fill="#0d1526" opacity="0.16" transform="translate(2 6)" style={{ filter: "blur(3px)" }} />
-      <path d={b.top} fill={lit(color, 68)} />
-      <path d={b.under} fill={shaded(color, 82)} />
-      {corner.map((c, i) => <path key={i} d={shape(c, corner[(i + 1) % 4], eye)} fill={light[i]} stroke="var(--paper)" strokeWidth="1" />)}
+    <g style={place("--i", index)}>
+      <g className={motion.ray}>
+        <path d={b.all} fill="#0d1526" opacity="0.16" transform="translate(2 6)" style={{ filter: "blur(3px)" }} />
+        <path d={b.top} fill={lit(color, 68)} />
+        <path d={b.under} fill={shaded(color, 82)} />
+      </g>
+      <path className={motion.pulse} d={b.line} pathLength={1} fill="none" stroke="#ffffff" strokeWidth={thick * 0.45} />
+      <g className={motion.gem}>
+        {corner.map((c, i) => <path key={i} d={shape(c, corner[(i + 1) % 4], eye)} fill={light[i]} stroke="var(--paper)" strokeWidth="1" />)}
+      </g>
     </g>
   );
 }
@@ -77,6 +86,17 @@ export function PrismArt() {
     return () => watch.disconnect();
   }, []);
 
+  // On phones the prism is below the first screen, so its movement waits until it is in view.
+  const [waiting, setWaiting] = useState(false);
+  useEffect(() => {
+    const watch = new IntersectionObserver(([entry]) => {
+      setWaiting(!entry.isIntersecting);
+      if (entry.isIntersecting) watch.disconnect();
+    }, { threshold: 0.3 });
+    watch.observe(box.current!);
+    return () => watch.disconnect();
+  }, []);
+
   const half = Math.min(106, w * 0.25);
   const left = Math.min(44, w * 0.08);
   const top: Point = [left + half, CY - half * 0.86];
@@ -86,14 +106,19 @@ export function PrismArt() {
   const back = ([x, y]: Point): Point => [x + half * 0.4, y - half * 0.26];
 
   const at = (row: number, k: number): Point => (row ? between(between(top, start, row / N), between(top, right, row / N), k / row) : top);
-  const front: string[] = [];
-  const side: string[] = [];
+  /** One flat piece of glass, and how far right it sits, which sets when it appears. */
+  const facet = (...points: [Point, Point, Point]) => {
+    const middle = (points[0][0] + points[1][0] + points[2][0]) / 3;
+    return { d: shape(...points), at: Number(((middle - left) / (2.4 * half)).toFixed(2)) };
+  };
+  const front: ReturnType<typeof facet>[] = [];
+  const side: ReturnType<typeof facet>[] = [];
   for (let row = 0; row < N; row++) {
-    for (let k = 0; k <= row; k++) front.push(shape(at(row, k), at(row + 1, k), at(row + 1, k + 1)));
-    for (let k = 0; k < row; k++) front.push(shape(at(row, k), at(row, k + 1), at(row + 1, k + 1)));
+    for (let k = 0; k <= row; k++) front.push(facet(at(row, k), at(row + 1, k), at(row + 1, k + 1)));
+    for (let k = 0; k < row; k++) front.push(facet(at(row, k), at(row, k + 1), at(row + 1, k + 1)));
     const a = at(row, row);
     const b = at(row + 1, row + 1);
-    side.push(shape(a, back(a), b), shape(back(a), back(b), b));
+    side.push(facet(a, back(a), b), facet(back(a), back(b), b));
   }
   const entry = between(top, start, 0.58);
   const small = w < 220;
@@ -104,18 +129,21 @@ export function PrismArt() {
   const edge = { stroke: "var(--paper)", strokeWidth: 1.25 };
 
   return (
-    <div ref={box} className="min-w-0 flex-1 overflow-hidden">
+    <div ref={box} data-waiting={waiting || undefined} className={`${motion.art} min-w-0 flex-1 overflow-hidden`}>
       <svg viewBox={`0 0 ${w} ${H}`} width={w} height={H} className="block" aria-hidden="true" strokeLinecap="round" strokeLinejoin="round">
-        <ellipse cx={left + half * 1.2} cy={right[1] + 9} rx={half * 1.12} ry={half * 0.07} fill="#0d1526" opacity="0.2" style={{ filter: "blur(4px)" }} />
+        <ellipse className={motion.shade} cx={left + half * 1.2} cy={right[1] + 9} rx={half * 1.12} ry={half * 0.07} fill="#0d1526" opacity="0.2" style={{ filter: "blur(4px)" }} />
         {/* The rays start behind the side face, so they seem to leave its far edge. */}
         {RAYS.map((color, i) => {
           const from = back(between(top, right, 0.3 + i * 0.13));
-          return <Ray key={color} from={[from[0] - 4, from[1]]} to={[w, ROW * (i + 0.5)]} color={color} thin={small ? 2 : 3} thick={small ? 6 : 9} gem={small ? 9 : 15} />;
+          return <Ray key={color} index={i} from={[from[0] - 4, from[1]]} to={[w, ROW * (i + 0.5)]} color={color} thin={small ? 2 : 3} thick={small ? 6 : 9} gem={small ? 9 : 15} />;
         })}
-        <path d={incoming.top} fill="color-mix(in srgb, var(--ink) 62%, #ffffff)" />
-        <path d={incoming.under} fill={shaded("var(--ink)", 68)} />
-        {side.map((d, i) => <path key={d} d={d} fill={`color-mix(in srgb, #0d1f4d ${SIDE[i]}%, var(--q1))`} {...edge} />)}
-        {front.map((d, i) => <path key={d} d={d} fill={`color-mix(in srgb, var(--c-fund) ${FRONT[i]}%, var(--facet))`} {...edge} />)}
+        <g className={motion.light}>
+          <path d={incoming.top} fill="color-mix(in srgb, var(--ink) 62%, #ffffff)" />
+          <path d={incoming.under} fill={shaded("var(--ink)", 68)} />
+        </g>
+        {/* Keyed by position, not by shape, so resizing the window does not replay the movement. */}
+        {side.map((f, i) => <path key={i} className={motion.facet} style={place("--at", f.at)} d={f.d} fill={`color-mix(in srgb, #0d1f4d ${SIDE[i]}%, var(--q1))`} {...edge} />)}
+        {front.map((f, i) => <path key={i} className={motion.facet} style={place("--at", f.at)} d={f.d} fill={`color-mix(in srgb, var(--c-fund) ${FRONT[i]}%, var(--facet))`} {...edge} />)}
       </svg>
     </div>
   );

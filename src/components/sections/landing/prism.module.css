@@ -1,0 +1,42 @@
+/*
+ * Opening movement of the home page prism. It plays once: light comes in, the glass builds
+ * itself, the rays grow out, then one pulse of light runs along each ray.
+ *
+ * Every animation starts from a hidden state and ends at the element's normal look, so the
+ * drawing in PrismArt.tsx stays the single source of how the prism looks. globals.css turns
+ * all of this off for people who prefer reduced motion.
+ *
+ *   --i   position of a ray, gem or label, 0 at the top
+ *   --at  how far right a facet sits in the glass, 0 to 1
+ */
+
+.light { animation: wipe 0.5s ease-out backwards; }
+.shade { animation: appear 0.6s ease-out 0.5s backwards; }
+.facet { animation: build 0.45s ease-out calc(0.3s + var(--at) * 0.55s) backwards; }
+.ray { animation: wipe 0.7s cubic-bezier(0.3, 0.6, 0.2, 1) calc(1s + var(--i) * 0.12s) backwards; }
+.gem { animation: pop 0.4s cubic-bezier(0.3, 1.5, 0.5, 1) calc(1.55s + var(--i) * 0.12s) backwards; }
+.label { animation: rise 0.45s ease-out calc(1.65s + var(--i) * 0.12s) backwards; }
+
+.facet, .gem { transform-box: fill-box; transform-origin: center; }
+
+/* Hold everything, labels beside the prism included, until the prism is in view. */
+.art[data-waiting] *, .art[data-waiting] ~ * .label { animation-play-state: paused; }
+
+/* Invisible except while it travels. The path has pathLength 1, so the dash is 14% of the ray. */
+.pulse {
+  opacity: 0;
+  stroke-dasharray: 0.14 2;
+  animation: travel 0.9s ease-in-out calc(2.75s + var(--i) * 0.12s);
+}
+
+/* The negative inset keeps soft shadows from being cut while the wipe runs. */
+@keyframes wipe { from { clip-path: inset(-12px 100% -12px 0); } to { clip-path: inset(-12px -12px -12px 0); } }
+@keyframes appear { from { opacity: 0; } }
+@keyframes build { from { opacity: 0; transform: scale(0.6); } }
+@keyframes pop { from { opacity: 0; transform: scale(0); } }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+@keyframes travel {
+  from { opacity: 0; stroke-dashoffset: 0.14; }
+  25%, 75% { opacity: 0.85; }
+  to { opacity: 0; stroke-dashoffset: -1; }
+}

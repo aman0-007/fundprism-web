@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { PrismArt, RAYS, ROW } from "./PrismArt";
+import { place, RAYS, ROW } from "./prism";
+import { PrismArt } from "./PrismArt";
+import motion from "./prism.module.css";
 
 /** What a visitor can find out, in the order the rays leave the prism. */
 const ANSWERS = [
@@ -31,7 +33,7 @@ export function Hero() {
           <PrismArt />
           <ul className="w-[10.5rem] shrink-0 sm:w-60">
             {ANSWERS.map((a, i) => (
-              <li key={a.title} style={{ height: ROW }}>
+              <li key={a.title} className={motion.label} style={{ height: ROW, ...place("--i", i) }}>
                 <Link href={a.href} className="group flex h-full flex-col justify-center pl-3 sm:pl-4">
                   <span className="font-semibold group-hover:underline group-hover:decoration-2 group-hover:underline-offset-4 sm:text-lg" style={{ textDecorationColor: RAYS[i] }}>{a.title}</span>
                   <span className="text-sm leading-snug text-muted">{a.text}</span>
