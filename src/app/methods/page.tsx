@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
 import { MethodList } from "@/components/sections/methods/MethodList";
+import { pageMeta } from "@/config/site";
 import { METHOD_COUNT } from "@/config/methods";
 import { CATEGORIES } from "@/config/universe";
 import { getFund, getFunds, getIndustry, getMarket } from "@/lib/data/load";
 import { day, quarter } from "@/lib/format";
 
-export const metadata: Metadata = {
-  title: "Methods",
+export const metadata: Metadata = pageMeta({
+  title: "How mutual fund measures are worked out",
   description: "The formula and a plain explanation for every measure on FundPrism, and where the data comes from.",
-};
+  path: "/methods/",
+});
 
 export default function MethodsPage() {
   const market = getMarket();
@@ -26,7 +28,7 @@ export default function MethodsPage() {
     ["Assets and flows", `Average assets of each quarter, published by AMFI, up to ${quarter(getIndustry().quarters.at(-1)!)}. Money coming in and going out is an estimate made from them.`],
     ["Costs", "Total expense ratios published by AMFI, month by month since December 2023."],
     ["Holdings", `The latest monthly list${holdingsDate ? `, ${day(holdingsDate)}` : ""}, for ${portfolios.length} of the funds. Earlier months are not kept yet, so changes in a portfolio cannot be shown. A list that does not add up to between 95% and 105% is left out.`],
-    ["Not available yet", "Fund managers, exit charges, smallest SIP, official riskometer levels, company sectors and valuations. The pages leave these out instead of guessing."],
+    ["Not available yet", `Fund managers, exit charges, smallest SIP, ${getFunds().some((f) => f.riskometer) ? "" : "official riskometer levels, "}company sectors and valuations. The pages leave these out instead of guessing.`],
     ["Updates", "The site is rebuilt every day. Figures can still contain errors made at the source, so check anything important with the fund house."],
   ];
   return (

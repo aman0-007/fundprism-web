@@ -1,11 +1,14 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { CategoryGrowth } from "@/components/sections/landing/CategoryGrowth";
 import { Hero } from "@/components/sections/landing/Hero";
 import { TRY_PERIODS } from "@/components/sections/landing/periods";
 import { TryIt } from "@/components/sections/landing/TryIt";
 import { BoardPreview, BridgePreview, FallPreview, LinePreview, OverlapPreview } from "@/components/sections/landing/previews";
+import { JsonLd } from "@/components/ui/JsonLd";
 import { METHOD_COUNT } from "@/config/methods";
 import { fundHref } from "@/config/navigation";
+import { SITE_URL, pageMeta } from "@/config/site";
 import { SIZE_COLORS } from "@/config/theme";
 import { CATEGORIES, EXAMPLE_FUND, categoryById } from "@/config/universe";
 import { overlap } from "@/lib/calculations/compare";
@@ -17,6 +20,15 @@ import { driverPeriod } from "@/lib/data/tabs/drivers";
 import { categoryView, medianRolling, type Cells } from "@/lib/data/views";
 import { day } from "@/lib/format";
 import type { CategoryId, Series } from "@/types";
+
+const HOME = pageMeta({
+  title: "FundPrism: free mutual fund analysis for India",
+  description: "Free charts for about 300 Indian equity mutual funds, with no login. See how a fund ranks, how it behaved in bad markets and what drove its return.",
+  path: "/",
+});
+export const metadata: Metadata = { ...HOME, title: { absolute: "FundPrism: free mutual fund analysis for India" } };
+/** Tells search engines the site's name, which is often typed as two words. */
+const WEBSITE = { "@context": "https://schema.org", "@type": "WebSite", name: "FundPrism", alternateName: ["Fund Prism", "fundprism.sai9.tech"], url: `${SITE_URL}/` };
 
 const EXAMPLE = EXAMPLE_FUND.id;
 /** The indexes for large, mid-sized and small companies. */
@@ -90,6 +102,7 @@ export default function Home() {
 
   return (
     <>
+      <JsonLd data={WEBSITE} />
       <Hero asOf={day(getMarket().asOf)} count={getFunds().length} />
       <div className="border-b border-line bg-paper">
         <dl className={`${sectionClass} pb-14`}>

@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import { CompareView } from "@/components/sections/compare/CompareView";
+import { pageMeta } from "@/config/site";
 import { EXAMPLE_FUND } from "@/config/universe";
 import { fundsIn, getFunds } from "@/lib/data/load";
 import type { CategoryId } from "@/types";
 
-export const metadata: Metadata = {
-  title: "Compare funds",
+export const metadata: Metadata = pageMeta({
+  title: "Compare mutual funds and check overlap",
   description: "Up to four mutual funds side by side: growth, returns, correlation, shared holdings and capture ratios.",
-};
+  path: "/compare/",
+});
 
 /** The page opens with the example fund and the largest fund of three other categories. */
 const OTHERS: CategoryId[] = ["large-cap", "mid-cap", "small-cap"];

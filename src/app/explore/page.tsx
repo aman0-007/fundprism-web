@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import { ExploreView } from "@/components/sections/explore/ExploreView";
+import { pageMeta } from "@/config/site";
 import { getFunds, getMarket } from "@/lib/data/load";
 import { day } from "@/lib/format";
 
-export const metadata: Metadata = {
-  title: "Explore and rank funds",
-  description: "Quartile rankings of Indian equity mutual funds across nine periods, with risk and return.",
-};
+export const metadata: Metadata = pageMeta({
+  title: "Compare and rank Indian mutual funds",
+  description: "Rank about 300 Indian equity mutual funds against others of the same kind, from one month to ten years, with risk, cost and size.",
+  path: "/explore/",
+});
 
 export default function ExplorePage() {
   return (

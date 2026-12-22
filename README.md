@@ -8,6 +8,7 @@ Nothing here is investment advice.
 | Page | What it does |
 |---|---|
 | Explore | Ranks about 300 direct plans in ten categories in quartiles over nine periods, with return against risk |
+| Category | One page for each of the ten categories, listing all its funds with returns, cost and size |
 | Fund detail | Seven tabs: overview, performance, risk, peers, portfolio, return drivers, flows and cost |
 | Fund Lab | Nine calculations with your own inputs, the working shown, and a shareable link |
 | Compare | Up to four funds: growth, correlation, holdings overlap and capture ratios |
@@ -56,6 +57,13 @@ Turn it on once under Settings > Pages > Source > GitHub Actions.
 
 If the site lives in a sub-folder, set `NEXT_PUBLIC_BASE_PATH` when building, for example
 `NEXT_PUBLIC_BASE_PATH=/fundprism-web npm run build`. The workflow does this for you.
+
+## Search engines
+
+- `src/config/site.ts` holds the main address, https://fundprism.sai9.tech. Every copy of the site names it as the original.
+- `/sitemap.xml` and `/robots.txt` are written on each build.
+- `src/lib/data/summary.ts` writes the short text and table on every fund tab. They are part of the HTML, so they can be read without the charts.
+- `public/share.png` is the picture shown when a link is shared. Files that prove ownership of the site also go in `public/`.
 
 ## Where things are
 

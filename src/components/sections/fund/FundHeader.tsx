@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { FundPicker } from "@/components/search/FundPicker";
-import { fundHref } from "@/config/navigation";
+import { categoryHref, fundHref } from "@/config/navigation";
 import { categoryById } from "@/config/universe";
 import { crore, day, given, num, rupees } from "@/lib/format";
 import { rememberFund } from "@/lib/recent";
@@ -22,8 +22,8 @@ export function FundHeader({ meta, rival, asOf }: Props) {
   const tab = usePathname().split("/")[3] || "overview";
   const { name: category, benchmarkName } = categoryById(meta.category);
   useEffect(() => rememberFund(meta.id), [meta.id]);
-  const facts: [string, string][] = [
-    ["Category", category],
+  const facts: [string, ReactNode][] = [
+    ["Category", <Link key="category" href={categoryHref(meta.category)} className="underline underline-offset-4 hover:text-brand">{category}</Link>],
     ["Compared with", benchmarkName],
     ["Assets", given(meta.aum, crore)],
     ["Yearly cost", given(meta.ter, (v) => `${num(v)}%`)],

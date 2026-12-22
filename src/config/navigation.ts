@@ -6,18 +6,21 @@ export interface Page {
   summary: string;
 }
 
+/** `search` completes the page title after the fund’s name. */
 export const FUND_TABS = [
-  { id: "overview", name: "Overview", about: "the main figures on one page." },
-  { id: "performance", name: "Performance", about: "growth, returns by period, year and month, and SIP results." },
-  { id: "risk", name: "Risk", about: "falls and recoveries, volatility, beta, bad markets and likely losses." },
-  { id: "peers", name: "Peers", about: "rank and quartile in its category over time." },
-  { id: "portfolio", name: "Portfolio", about: "largest holdings, company sizes and how it differs from its index." },
-  { id: "drivers", name: "Return drivers", about: "how much came from the market, from its style and from the rest." },
-  { id: "flows", name: "Flows and cost", about: "assets, money coming in and going out, and yearly cost." },
+  { id: "overview", name: "Overview", search: "returns, rank, risk and cost", about: "the main figures on one page." },
+  { id: "performance", name: "Performance", search: "returns by year and month", about: "growth, returns by period, year and month, and SIP results." },
+  { id: "risk", name: "Risk", search: "risk: volatility, beta and falls", about: "falls and recoveries, volatility, beta, bad markets and likely losses." },
+  { id: "peers", name: "Peers", search: "rank in its category", about: "rank and quartile in its category over time." },
+  { id: "portfolio", name: "Portfolio", search: "portfolio and top holdings", about: "largest holdings, company sizes and how it differs from its index." },
+  { id: "drivers", name: "Return drivers", search: "alpha and return drivers", about: "how much came from the market, from its style and from the rest." },
+  { id: "flows", name: "Flows and cost", search: "AUM, flows and expense ratio", about: "assets, money coming in and going out, and yearly cost." },
 ] as const;
 
 export type FundTab = (typeof FUND_TABS)[number]["id"];
 export const fundHref = (fund: string, tab: string) => (tab === "overview" ? `/funds/${fund}/` : `/funds/${fund}/${tab}/`);
+
+export const categoryHref = (category: string) => `/category/${category}/`;
 
 /** The header, footer and landing page all use this list. */
 export const PAGES: Page[] = [

@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { LabView } from "@/components/sections/lab/LabView";
+import { pageMeta } from "@/config/site";
 import { getFunds, getMarket } from "@/lib/data/load";
 
-export const metadata: Metadata = {
-  title: "Fund Lab",
-  description: "Run nine fund calculations yourself: SIP, rolling returns, Sharpe, alpha, drawdown, value at risk and more.",
-};
+export const metadata: Metadata = pageMeta({
+  title: "Mutual fund SIP and return calculator, Fund Lab",
+  description: "Work out what a SIP or lump sum in a real Indian mutual fund would have grown to, plus rolling returns, Sharpe, alpha and more.",
+  path: "/lab/",
+});
 
 export default function LabPage() {
   const market = getMarket();

@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import { IndustryView } from "@/components/sections/industry/IndustryView";
+import { pageMeta } from "@/config/site";
 import { getIndustry } from "@/lib/data/load";
 import { quarter } from "@/lib/format";
 
-export const metadata: Metadata = {
-  title: "Industry",
+export const metadata: Metadata = pageMeta({
+  title: "Indian mutual fund industry: AUM and flows by fund house",
   description: "Market share of every Indian fund house, the size of each fund category and where investors are moving their money.",
-};
+  path: "/industry/",
+});
 
 export default function IndustryPage() {
   const { quarters } = getIndustry();

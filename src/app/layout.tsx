@@ -3,12 +3,12 @@ import { EvidenceProvider } from "@/components/evidence/EvidenceProvider";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { FundSearchProvider } from "@/components/search/FundSearch";
+import { SITE_URL } from "@/config/site";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "FundPrism: mutual fund analysis, open to everyone", template: "%s | FundPrism" },
-  description:
-    "Free, interactive mutual fund charts with no login. See how a fund ranks, how it behaved in bad markets and what drove its return.",
+  metadataBase: new URL(SITE_URL),
+  title: { default: "FundPrism", template: "%s | FundPrism" },
 };
 
 /** Runs before the page is drawn, so a dark-theme visitor never sees a white flash. */
