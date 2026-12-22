@@ -101,6 +101,8 @@ function Stress({ data }: { data: RiskData }) {
   const dates = (r: RiskData["stress"][number]) => (r.detail ? r.detail.split("|").map(day).join(" to ") : "Estimate");
   return (
     <ChartCard
+      // Without the riskometer beside it, this card fills the row.
+      className={data.meta.riskometer ? "" : wide}
       title="Behaviour in bad markets" method="stress"
       reading={estimate ? `Real falls since 2013, and one estimate: a 55% index fall × the fund’s recent beta of ${num(estimate.sensitivity![0])}.` : "Real falls since 2013."}
       legend={[{ name: "Fund", color: COLORS.fund }, { name: data.benchmarkName, color: COLORS.benchmark }]}
