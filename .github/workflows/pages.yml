@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      attempt:
+        description: Set by the retry job below
+        default: "1"
   # Every day at 05:47 in India, after the backend's nightly update has finished.
   schedule:
     - cron: "17 0 * * *"
@@ -21,6 +25,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      data: ${{ steps.data.outcome }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -32,13 +38,27 @@ jobs:
       - run: npm ci
       - run: npm test
       # Stops here when the API is down, so the last good version stays online.
-      - run: npm run data
+      - id: data
+        run: npm run data
       - run: npm run build
         env:
           NEXT_PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
       - uses: actions/upload-pages-artifact@v5
         with:
           path: out
+
+  # Some GitHub machines cannot connect to the API. A new run gets another machine: five tries in all.
+  retry:
+    needs: build
+    if: failure() && needs.build.outputs.data == 'failure' && fromJSON(inputs.attempt || '1') < 5
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f attempt=$((ATTEMPT + 1))
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ATTEMPT: ${{ inputs.attempt || '1' }}
 
   deploy:
     needs: build

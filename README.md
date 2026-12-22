@@ -49,6 +49,7 @@ npm run dev        # http://localhost:3000
 ## Publish it
 
 **GitHub Pages:** `.github/workflows/pages.yml` tests, builds and publishes the site on every push to `main` and once a day.
+If the machine GitHub gives it cannot reach the API, it starts again on another one, up to five times. The last good version stays online meanwhile.
 Turn it on once under Settings > Pages > Source > GitHub Actions.
 
 **Any other static host:** run `npm run data` and `npm run build`, then upload the `out/` folder.

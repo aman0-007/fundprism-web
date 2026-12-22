@@ -195,7 +195,7 @@ const daysApart = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / 86
 async function main() {
   console.log(`Reading ${API}`);
   // More patient here, in case the server is restarting: about five minutes.
-  const health = await get<{ status: string }>("/health", 10);
+  const health = await get<{ status: string }>("/health", 4);
   console.log(`API status: ${health?.status ?? "unknown"}`);
 
   const listed = await listFunds();
