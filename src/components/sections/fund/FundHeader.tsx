@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { FundSelect } from "@/components/ui/FundSelect";
+import { useEffect } from "react";
+import { FundPicker } from "@/components/search/FundPicker";
 import { fundHref } from "@/config/navigation";
 import { categoryById } from "@/config/universe";
-import { FILES, useFiles } from "@/lib/data/client";
 import { crore, day, given, num, rupees } from "@/lib/format";
+import { rememberFund } from "@/lib/recent";
 import type { FundMeta } from "@/types";
 
 interface Props {
@@ -20,8 +21,7 @@ export function FundHeader({ meta, rival, asOf }: Props) {
   const router = useRouter();
   const tab = usePathname().split("/")[3] || "overview";
   const { name: category, benchmarkName } = categoryById(meta.category);
-  // The full list is loaded once in the browser instead of being repeated in every page.
-  const list = useFiles<Pick<FundMeta, "id" | "name" | "category">[]>([FILES.funds]);
+  useEffect(() => rememberFund(meta.id), [meta.id]);
   const facts: [string, string][] = [
     ["Category", category],
     ["Compared with", benchmarkName],
@@ -45,7 +45,7 @@ export function FundHeader({ meta, rival, asOf }: Props) {
             <Link href={`/compare/?f=${meta.id},${rival}`} className="rounded-card border border-line bg-paper px-4 py-2 font-semibold hover:border-brand hover:text-brand">Compare it</Link>
           </p>
         </div>
-        <FundSelect funds={list.status === "ready" ? list.data[0] : [meta]} value={meta.id} onChange={(id) => router.push(fundHref(id, tab), { scroll: false })} label="Switch fund" />
+        <FundPicker label="Switch fund" name={meta.name} current={meta.id} onPick={(id) => router.push(fundHref(id, tab), { scroll: false })} />
       </div>
       <dl className="card mt-6 grid grid-cols-2 gap-x-6 gap-y-4 px-5 py-4 sm:grid-cols-3 lg:flex lg:flex-wrap lg:justify-between lg:gap-x-8">
         {facts.map(([k, v]) => (

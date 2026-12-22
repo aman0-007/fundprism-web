@@ -8,12 +8,13 @@ import { ChartCard } from "@/components/charts/ChartCard";
 import { LineChart } from "@/components/charts/LineChart";
 import { MatrixHeatmap } from "@/components/charts/MatrixHeatmap";
 import { EvidenceButton, useEvidence } from "@/components/evidence/EvidenceProvider";
+import { FundPicker } from "@/components/search/FundPicker";
 import { CopyLink } from "@/components/ui/CopyLink";
 import { Loading } from "@/components/ui/Loading";
 import { Segmented } from "@/components/ui/Segmented";
 import { fundHref } from "@/config/navigation";
 import { QUARTILE, SLOTS } from "@/config/theme";
-import { CATEGORIES, categoryById } from "@/config/universe";
+import { categoryById } from "@/config/universe";
 import { correlation, overlap } from "@/lib/calculations/compare";
 import { PERIODS, growthOf, lastMonths } from "@/lib/calculations/returns";
 import { FILES, useFiles, type MarketFile, type NavFile } from "@/lib/data/client";
@@ -63,17 +64,15 @@ export function CompareView({ funds, start }: { funds: Listed[]; start: string[]
       <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {ids.map((id, slot) => (
           <div key={slot} className="border-t-4 pt-3" style={{ borderColor: id ? SLOTS[slot] : "var(--color-line)" }}>
-            <label className="block text-sm font-medium">
-              Fund {slot + 1}
-              <select value={id ?? ""} onChange={(e) => put(slot, e.target.value || null)} className="mt-1 block min-h-11 w-full rounded-card border border-field bg-paper px-3 text-base font-normal">
-                <option value="">None</option>
-                {CATEGORIES.map((c) => (
-                  <optgroup key={c.id} label={c.name}>
-                    {funds.filter((f) => f.category === c.id).map((f) => <option key={f.id} value={f.id} disabled={f.id !== id && ids.includes(f.id)}>{f.name}</option>)}
-                  </optgroup>
-                ))}
-              </select>
-            </label>
+            <FundPicker
+              label={`Fund ${slot + 1}`}
+              name={funds.find((f) => f.id === id)?.name ?? null}
+              placeholder="Add a fund"
+              current={id}
+              taken={ids.filter((x) => x !== null)}
+              onPick={(next) => put(slot, next)}
+            />
+            {id && <button type="button" onClick={() => put(slot, null)} aria-label={`Remove fund ${slot + 1}`} className="mt-1 min-h-9 text-sm font-medium text-muted underline underline-offset-4 hover:text-brand">Remove</button>}
           </div>
         ))}
       </div>

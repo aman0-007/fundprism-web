@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { FundPicker } from "@/components/search/FundPicker";
 import { CopyLink } from "@/components/ui/CopyLink";
-import { FundSelect } from "@/components/ui/FundSelect";
 import { Loading } from "@/components/ui/Loading";
 import { NumberField } from "@/components/ui/NumberField";
 import { Segmented } from "@/components/ui/Segmented";
 import { fundHref } from "@/config/navigation";
-import { CATEGORIES, EXAMPLE_FUND, INDEXES, categoryById } from "@/config/universe";
+import { EXAMPLE_FUND, INDEXES, categoryById } from "@/config/universe";
 import { addMonths, indexOnOrBefore, isMonthOpen } from "@/lib/calculations/dates";
 import { FILES, useFiles, type MarketFile, type NavFile } from "@/lib/data/client";
 import { day } from "@/lib/format";
@@ -89,6 +89,11 @@ export function LabView({ funds, firstDate, asOf }: Props) {
     window.history.replaceState(null, "", `?${q}`);
   }, [choice, ready, calc]);
 
+  const category = categoryById(fund.category);
+  const indexes = [
+    { id: "index", name: `Its own index, ${category.benchmarkName}` },
+    ...INDEXES.filter((x) => x.code !== category.benchmark).map((x) => ({ id: `index:${x.code}`, name: x.name })),
+  ];
   const otherFund = choice.versus.startsWith("index") ? null : choice.versus;
   const files = useFiles<MarketFile | NavFile>([FILES.market, FILES.fund(choice.fund, "nav"), ...(otherFund ? [FILES.fund(otherFund, "nav")] : [])]);
 
@@ -149,25 +154,20 @@ export function LabView({ funds, firstDate, asOf }: Props) {
   return (
     <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[19rem_minmax(0,1fr)]">
       <form className="space-y-5 self-start card p-5 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto" onSubmit={(e) => e.preventDefault()} aria-label="Choices">
-        <FundSelect
-          funds={funds}
-          value={choice.fund}
-          onChange={(id) => setChoice((c) => ({ ...c, fund: id, versus: c.versus === id ? "index" : c.versus }))}
+        <FundPicker
+          label="Fund"
+          name={fund.name}
+          current={choice.fund}
+          onPick={(id) => setChoice((c) => ({ ...c, fund: id, versus: c.versus === id ? "index" : c.versus }))}
         />
-        <label className="block text-sm font-medium">
-          Compare with
-          <select value={choice.versus} onChange={(e) => set({ versus: e.target.value })} className={field}>
-            <option value="index">Its own index, {categoryById(fund.category).benchmarkName}</option>
-            <optgroup label="Another index">
-              {INDEXES.filter((x) => x.code !== categoryById(fund.category).benchmark).map((x) => <option key={x.code} value={`index:${x.code}`}>{x.name}</option>)}
-            </optgroup>
-            {CATEGORIES.map((c) => (
-              <optgroup key={c.id} label={c.name}>
-                {funds.filter((f) => f.category === c.id && f.id !== choice.fund).map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
-              </optgroup>
-            ))}
-          </select>
-        </label>
+        <FundPicker
+          label="Compare with"
+          name={otherFund ? funds.find((f) => f.id === otherFund)!.name : indexes.find((o) => o.id === choice.versus)?.name ?? indexes[0].name}
+          current={choice.versus}
+          taken={[choice.fund]}
+          extra={[{ heading: "Indexes", options: indexes }]}
+          onPick={(versus) => set({ versus })}
+        />
         <label className="block text-sm font-medium">
           Calculation
           <select value={choice.calc} onChange={(e) => set({ calc: e.target.value as CalcId })} className={field}>

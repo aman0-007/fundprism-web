@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { useGoToFund } from "@/components/search/FundSearch";
+import { SearchIcon } from "@/components/search/SearchIcon";
 import { PAGES } from "@/config/navigation";
 import { Logo } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
@@ -12,6 +14,7 @@ const section = (path: string) => path.split("/")[1];
 export function Header() {
   const path = usePathname();
   const [open, setOpen] = useState(false);
+  const search = useGoToFund();
   const links = PAGES.map((p) => {
     const current = section(path) === section(p.href);
     return (
@@ -34,7 +37,20 @@ export function Header() {
           <Logo />
         </Link>
         <nav aria-label="Main" className="ml-auto hidden gap-1 lg:flex">{links}</nav>
-        <div className="ml-auto flex items-center gap-2 lg:ml-3">
+        <div className="ml-auto flex items-center gap-1 sm:gap-2 lg:ml-3">
+        <button
+          type="button"
+          onClick={search}
+          aria-label="Search funds"
+          aria-haspopup="dialog"
+          aria-keyshortcuts="/ Control+K Meta+K"
+          title="Search funds"
+          className="flex h-10 min-w-10 items-center justify-center gap-2 rounded-card text-muted hover:bg-mist hover:text-ink xl:w-52 xl:justify-start xl:border xl:border-field xl:px-3 xl:hover:border-brand xl:hover:bg-transparent"
+        >
+          <SearchIcon />
+          <span className="hidden flex-1 text-left text-[0.9375rem] xl:block">Search funds</span>
+          <kbd className="hidden rounded-[4px] border border-line px-1.5 font-sans text-sm leading-5 xl:block">/</kbd>
+        </button>
         <ThemeToggle />
         <button
           type="button"

@@ -65,7 +65,8 @@ data/                        The downloaded JSON, not in git
 src/app/                     One folder per page. app/data/ writes the JSON files the browser loads
 src/components/charts/       Reusable charts. EChart.tsx is the only file that touches ECharts
 src/components/sections/     Page sections: landing, explore, fund, lab, compare, industry, methods
-src/components/ui/           Buttons and selectors
+src/components/search/       The fund search: one window used by the header, fund pages, Fund Lab and Compare
+src/components/ui/           Buttons and small controls
 src/lib/calculations/        Every formula, with tests. No React in here
 src/lib/data/                Shapes the data. client.ts runs in the browser, the rest at build time
 src/config/                  Funds, colours, page list, method texts

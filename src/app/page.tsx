@@ -90,7 +90,7 @@ export default function Home() {
 
   return (
     <>
-      <Hero asOf={day(getMarket().asOf)} />
+      <Hero asOf={day(getMarket().asOf)} count={getFunds().length} />
       <div className="border-b border-line bg-paper">
         <dl className={`${sectionClass} pb-14`}>
           <div className="grid gap-x-10 gap-y-6 border-t border-line pt-8 sm:grid-cols-3">

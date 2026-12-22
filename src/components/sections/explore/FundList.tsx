@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { categoryById } from "@/config/universe";
 import { crore, given, num } from "@/lib/format";
+import { matchFunds } from "@/lib/search";
 import type { FundMeta } from "@/types";
 
 /** Rows shown before the reader asks for all of them. */
@@ -18,13 +19,7 @@ export function FundList({ funds }: { funds: FundMeta[] }) {
   const [all, setAll] = useState(false);
 
   const shown = useMemo(() => {
-    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-    return funds
-      .filter((f) => {
-        const text = `${f.name} ${f.amcName} ${categoryById(f.category).name}`.toLowerCase();
-        return words.every((w) => text.includes(w));
-      })
-      .sort((a, b) => (sort === "name" ? a.name.localeCompare(b.name) : sort === "aum" ? (b.aum ?? 0) - (a.aum ?? 0) : (a.ter ?? 99) - (b.ter ?? 99)));
+    return [...matchFunds(funds, query)].sort((a, b) => (sort === "name" ? a.name.localeCompare(b.name) : sort === "aum" ? (b.aum ?? 0) - (a.aum ?? 0) : (a.ter ?? 99) - (b.ter ?? 99)));
   }, [funds, query, sort]);
 
   return (

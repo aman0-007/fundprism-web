@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { EvidenceProvider } from "@/components/evidence/EvidenceProvider";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
+import { FundSearchProvider } from "@/components/search/FundSearch";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -24,9 +25,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
         <EvidenceProvider>
-          <Header />
-          <main id="main">{children}</main>
-          <Footer />
+          <FundSearchProvider>
+            <Header />
+            <main id="main">{children}</main>
+            <Footer />
+          </FundSearchProvider>
         </EvidenceProvider>
       </body>
     </html>
