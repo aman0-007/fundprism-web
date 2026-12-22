@@ -22,6 +22,10 @@
 /* Hold everything, labels beside the prism included, until the prism is in view. */
 .art[data-waiting] *, .art[data-waiting] ~ * .label { animation-play-state: paused; }
 
+/* Pointing at one ray or answer fades the rest. */
+.spoke, .label { transition: opacity 0.25s; }
+.spoke[data-faded], .label[data-faded] { opacity: 0.28; }
+
 /* Invisible except while it travels. The path has pathLength 1, so the dash is 14% of the ray. */
 .pulse {
   opacity: 0;

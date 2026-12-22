@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { place, RAYS, ROW } from "./prism";
+import { useEffect, useLayoutEffect, useRef, useState, type SVGAttributes } from "react";
+import { isFaded, place, RAYS, ROW } from "./prism";
 import motion from "./prism.module.css";
 
 const H = ROW * RAYS.length;
@@ -50,9 +50,10 @@ function beam([x0, y0]: Point, [x1, y1]: Point, thin: number, thick: number) {
   };
 }
 
-type RayProps = { index: number; from: Point; to: Point; color: string; thin: number; thick: number; gem: number };
+type Pointing = Pick<SVGAttributes<Element>, "onPointerEnter" | "onPointerLeave">;
+type RayProps = { index: number; from: Point; to: Point; color: string; thin: number; thick: number; gem: number; faded?: boolean; pointing: Pointing };
 
-function Ray({ index, from, to, color, thin, thick, gem }: RayProps) {
+function Ray({ index, from, to, color, thin, thick, gem, faded, pointing }: RayProps) {
   const end: Point = [to[0] - gem - 1, to[1]];
   const b = beam(from, end, thin, thick);
   const [x, y] = end;
@@ -60,7 +61,9 @@ function Ray({ index, from, to, color, thin, thick, gem }: RayProps) {
   const eye: Point = [x - gem * 0.18, y - gem * 0.2];
   const light = [lit(color, 78), shaded(color, 86), shaded(color, 62), lit(color, 48)];
   return (
-    <g style={place("--i", index)}>
+    <g className={motion.spoke} data-faded={faded} style={place("--i", index)} {...pointing}>
+      {/* Unseen, and wider than the ray, so it is easy to point at. */}
+      <path d={b.line} fill="none" stroke="transparent" strokeWidth="16" />
       <g className={motion.ray}>
         <path d={b.all} fill="#0d1526" opacity="0.16" transform="translate(2 6)" style={{ filter: "blur(3px)" }} />
         <path d={b.top} fill={lit(color, 68)} />
@@ -75,7 +78,7 @@ function Ray({ index, from, to, color, thin, thick, gem }: RayProps) {
 }
 
 /** A cut-glass prism in 3D: one line goes in, five rays come out. It fits whatever width it is given. */
-export function PrismArt() {
+export function PrismArt({ active, pointAt }: { active: number | null; pointAt: (i: number) => Pointing }) {
   const box = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(360);
   useLayoutEffect(() => {
@@ -135,7 +138,7 @@ export function PrismArt() {
         {/* The rays start behind the side face, so they seem to leave its far edge. */}
         {RAYS.map((color, i) => {
           const from = back(between(top, right, 0.3 + i * 0.13));
-          return <Ray key={color} index={i} from={[from[0] - 4, from[1]]} to={[w, ROW * (i + 0.5)]} color={color} thin={small ? 2 : 3} thick={small ? 6 : 9} gem={small ? 9 : 15} />;
+          return <Ray key={color} index={i} faded={isFaded(active, i)} pointing={pointAt(i)} from={[from[0] - 4, from[1]]} to={[w, ROW * (i + 0.5)]} color={color} thin={small ? 2 : 3} thick={small ? 6 : 9} gem={small ? 9 : 15} />;
         })}
         <g className={motion.light}>
           <path d={incoming.top} fill="color-mix(in srgb, var(--ink) 62%, #ffffff)" />
