@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { FundSelect } from "@/components/ui/FundSelect";
 import { pct, points } from "@/lib/format";
 import type { FundMeta } from "@/types";
@@ -28,16 +28,33 @@ interface Part {
   text: string;
 }
 
-/** Prism drawing for each screen size: apex, base corners and the incoming line. */
-const WIDE = { width: 480, apex: [202, 62], left: 94, right: 310, base: 278, lineIn: "M0 214 L170 180" };
-const NARROW = { width: 140, apex: [46, 104], left: 8, right: 84, base: 236, lineIn: "M2 188 L26 182" };
+/** Fits the prism to the width it is given, so it is never cut off or stretched. */
+function shapeFor(width: number) {
+  const half = Math.min(108, width * 0.28);
+  const left = Math.min(94, width * 0.07);
+  const top = 170 - half;
+  const base = 170 + half;
+  const at = (y: number) => left + half * (1 - (y - top) / (base - top));
+  return { width, apex: [left + half, top], left, right: left + 2 * half, base, lineIn: `M2 196 L${at(184).toFixed(1)} 184` };
+}
 
-function Beams({ parts, label, shape, className }: { parts: Part[]; label: string; shape: typeof WIDE; className: string }) {
+function Beams({ parts, label }: { parts: Part[]; label: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(390);
+  useLayoutEffect(() => {
+    const measure = () => setWidth(box.current!.clientWidth);
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(box.current!);
+    return () => watch.disconnect();
+  }, []);
+  const shape = shapeFor(width);
   // Beam width is to scale: one percentage point is equally thick in every beam.
   const scale = 26 / Math.max(...parts.map((p) => Math.abs(p.value)), 0.01);
   const [ax, ay] = shape.apex;
   return (
-    <svg viewBox={`0 0 ${shape.width} ${H}`} preserveAspectRatio="xMaxYMid slice" className={`h-full min-w-0 flex-1 ${className}`} role="img" aria-label={label}>
+    <div ref={box} className="min-w-0 flex-1 overflow-hidden">
+    <svg viewBox={`0 0 ${width} ${H}`} width={width} height={H} className="block" role="img" aria-label={label}>
       {parts.map((p, i) => {
         // Start just inside the prism's right face, spread evenly down it.
         const t = 0.32 + i * 0.16;
@@ -61,6 +78,7 @@ function Beams({ parts, label, shape, className }: { parts: Part[]; label: strin
       <path d={shape.lineIn} stroke="#ffffff" strokeWidth="3.5" strokeLinecap="round" />
       <path d={`M${ax} ${ay} L${shape.right} ${shape.base} H${shape.left} Z`} fill="#232d47" stroke="#ffffff" strokeWidth="3.5" strokeLinejoin="round" />
     </svg>
+    </div>
   );
 }
 
@@ -101,8 +119,7 @@ export function PrismHero({ funds, initialId, period }: { funds: PrismFund[]; in
             <div className="w-full sm:w-60"><FundSelect funds={funds} value={id} onChange={setId} label="Choose a fund to split" /></div>
           </div>
           <div className="mt-4 flex" style={{ height: H }}>
-            <Beams parts={parts} label={summary} shape={WIDE} className="hidden sm:block" />
-            <Beams parts={parts} label={summary} shape={NARROW} className="sm:hidden" />
+            <Beams parts={parts} label={summary} />
             <ul className="w-[9.5rem] shrink-0 pl-3 sm:w-48 sm:pl-4">
               {parts.map((p) => (
                 <li key={p.name} className="flex flex-col justify-center" style={{ height: ROW }}>
