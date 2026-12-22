@@ -1,5 +1,5 @@
 import type { Series } from "@/types";
-import { addMonths, indexOnOrBefore, monthEndIndexes } from "./dates";
+import { addMonths, fullMonthIndexes, indexOnOrBefore } from "./dates";
 
 export const PERIODS = [
   { id: "1M", months: 1 },
@@ -62,9 +62,9 @@ export function rollingReturns(s: Series, months: number, step = 1): Series {
   return { dates, values };
 }
 
-/** Calendar-month returns, stamped with the month-end date. */
+/** Returns of the finished calendar months, stamped with the month-end date. */
 export function monthlyReturns(s: Series): Series {
-  const ends = monthEndIndexes(s.dates);
+  const ends = fullMonthIndexes(s.dates);
   const dates: string[] = [];
   const values: number[] = [];
   for (let k = 1; k < ends.length; k++) {

@@ -9,16 +9,19 @@ import { LineChart } from "@/components/charts/LineChart";
 import { MatrixHeatmap } from "@/components/charts/MatrixHeatmap";
 import { EvidenceButton, useEvidence } from "@/components/evidence/EvidenceProvider";
 import { CopyLink } from "@/components/ui/CopyLink";
+import { Loading } from "@/components/ui/Loading";
 import { Segmented } from "@/components/ui/Segmented";
 import { fundHref } from "@/config/navigation";
 import { QUARTILE, SLOTS } from "@/config/theme";
 import { CATEGORIES, categoryById } from "@/config/universe";
 import { correlation, overlap } from "@/lib/calculations/compare";
 import { PERIODS, growthOf, lastMonths } from "@/lib/calculations/returns";
-import { useFiles, type LabFund, type LabMarket } from "@/lib/data/client";
-import type { CompareData, CompareFund } from "@/lib/data/compare";
+import { FILES, useFiles, type MarketFile, type NavFile } from "@/lib/data/client";
+import type { CompareFund } from "@/lib/data/compare";
+import type { CategoryView } from "@/lib/data/views";
 import { returnEvidence, type Evidence } from "@/lib/evidence";
-import { crore, day, num, pct, points, rupees } from "@/lib/format";
+import { crore, day, given, num, pct, points, rupees } from "@/lib/format";
+import type { CategoryId, FundMeta } from "@/types";
 
 /** A chosen fund and the colour slot it keeps for as long as it is on the page. */
 export interface Picked {
@@ -26,27 +29,33 @@ export interface Picked {
   slot: number;
 }
 
-const START = ["satpura-flexi-cap", "deccan-flexi-cap", "konkan-small-cap", "nilgiri-corporate-bond"];
+type Listed = Pick<FundMeta, "id" | "name" | "category">;
+type Categories = Partial<Record<CategoryId, CategoryView>>;
 const short = (f: CompareFund) => f.meta.name.replace(/ Fund$/, "");
 
-export function CompareView({ data }: { data: CompareData }) {
-  const [ids, setIds] = useState<(string | null)[]>(START);
+export function CompareView({ funds, start }: { funds: Listed[]; start: string[] }) {
+  const [ids, setIds] = useState<(string | null)[]>(() => [0, 1, 2, 3].map((i) => start[i] ?? null));
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const asked = new URLSearchParams(window.location.search).get("f")?.split(",").slice(0, 4) ?? [];
-    const known = asked.map((id) => (data.funds.some((f) => f.meta.id === id) ? id : null)).map((id, i, all) => (all.indexOf(id) === i ? id : null));
+    const known = asked.map((id) => (funds.some((f) => f.id === id) ? id : null)).map((id, i, all) => (all.indexOf(id) === i ? id : null));
     if (known.some(Boolean)) setIds([0, 1, 2, 3].map((i) => known[i] ?? null));
     setReady(true);
-  }, [data]);
+  }, [funds]);
   useEffect(() => {
     if (ready) window.history.replaceState(null, "", `?f=${ids.map((i) => i ?? "").join(",")}`);
   }, [ids, ready]);
 
-  const picked = useMemo(
-    () => ids.flatMap((id, slot): Picked[] => (id ? [{ fund: data.funds.find((f) => f.meta.id === id)!, slot }] : [])),
-    [ids, data],
-  );
+  // Nothing is loaded until the address has been read, so a shared link does not fetch the starting funds first.
+  const chosen = useMemo(() => (ready ? ids.flatMap((id, slot) => (id ? [{ id, slot }] : [])) : []), [ids, ready]);
+  const groups = useMemo(() => [...new Set(chosen.map((c) => funds.find((f) => f.id === c.id)!.category))], [chosen, funds]);
+  const files = useFiles<unknown>([...chosen.map((c) => FILES.fund(c.id, "compare")), ...groups.map(FILES.category)]);
+  const loaded = useMemo(() => {
+    if (files.status !== "ready") return null;
+    const picked = chosen.map((c, i): Picked => ({ slot: c.slot, fund: files.data[i] as CompareFund }));
+    return { picked, categories: Object.fromEntries(groups.map((g, i) => [g, files.data[chosen.length + i]])) as Categories };
+  }, [files.status === "ready" && files.data, chosen, groups]);
   const put = (slot: number, id: string | null) => setIds((x) => x.map((v, i) => (i === slot ? id : v)));
 
   return (
@@ -60,7 +69,7 @@ export function CompareView({ data }: { data: CompareData }) {
                 <option value="">None</option>
                 {CATEGORIES.map((c) => (
                   <optgroup key={c.id} label={c.name}>
-                    {data.funds.filter((f) => f.meta.category === c.id).map((f) => <option key={f.meta.id} value={f.meta.id} disabled={f.meta.id !== id && ids.includes(f.meta.id)}>{f.meta.name}</option>)}
+                    {funds.filter((f) => f.category === c.id).map((f) => <option key={f.id} value={f.id} disabled={f.id !== id && ids.includes(f.id)}>{f.name}</option>)}
                   </optgroup>
                 ))}
               </select>
@@ -70,16 +79,18 @@ export function CompareView({ data }: { data: CompareData }) {
       </div>
       <div className="mt-4"><CopyLink /></div>
 
-      {picked.length < 2 ? (
+      {ready && chosen.length < 2 ? (
         <p className="mt-8 card p-8 text-lg">Choose at least two funds above to compare them.</p>
+      ) : files.status !== "ready" || !loaded ? (
+        <Loading files={files.status === "ready" ? { status: "loading" } : files} what="the chosen funds" />
       ) : (
         <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-5">
-          <Growth picked={picked} />
-          <Summary picked={picked} data={data} />
-          <Years picked={picked} />
-          <Correlation picked={picked} data={data} />
-          <Overlap picked={picked} data={data} />
-          <Captures picked={picked} data={data} />
+          <Growth picked={loaded.picked} />
+          <Summary {...loaded} />
+          <Years picked={loaded.picked} />
+          <Correlation picked={loaded.picked} />
+          <Overlap picked={loaded.picked} />
+          <Captures {...loaded} />
         </div>
       )}
     </>
@@ -90,11 +101,10 @@ const legendOf = (picked: Picked[]) => picked.map((p) => ({ name: p.fund.meta.na
 
 function Growth({ picked }: { picked: Picked[] }) {
   const [span, setSpan] = useState("60");
-  const [attempt, setAttempt] = useState(0);
-  const files = useFiles<LabMarket | LabFund>(["/data/lab/market.json", ...picked.map((p) => `/data/lab/${p.fund.meta.id}.json`)], attempt);
+  const files = useFiles<MarketFile | NavFile>([FILES.market, ...picked.map((p) => FILES.fund(p.fund.meta.id, "nav"))]);
   const view = useMemo(() => {
     if (files.status !== "ready") return null;
-    const [market, ...navs] = files.data as [LabMarket, ...LabFund[]];
+    const [market, ...navs] = files.data as [MarketFile, ...NavFile[]];
     const start = Math.max(...navs.map((n) => n.startIndex));
     const dates = market.dates.slice(start);
     return {
@@ -117,25 +127,27 @@ function Growth({ picked }: { picked: Picked[] }) {
     >
       {view ? (
         <LineChart lines={view.lines} format={rupees} height={400} label="Growth of ₹10,000 for the chosen funds" />
-      ) : files.status === "failed" ? (
-        <p className="py-10">The fund prices did not load. <button type="button" onClick={() => setAttempt(attempt + 1)} className="font-semibold text-brand underline underline-offset-4">Try again</button></p>
       ) : (
-        <p className="py-40 text-center text-muted">Loading fund prices</p>
+        files.status !== "ready" && <Loading files={files} what="fund prices" />
       )}
     </ChartCard>
   );
 }
 
-function Summary({ picked, data }: { picked: Picked[]; data: CompareData }) {
+interface Loaded {
+  picked: Picked[];
+  categories: Categories;
+}
+
+function Summary({ picked, categories }: Loaded) {
   const mixed = new Set(picked.map((p) => p.fund.meta.category)).size > 1;
   const facts: [string, (f: CompareFund) => string][] = [
     ["Category", (f) => categoryById(f.meta.category).name],
     ["Volatility, 3Y", (f) => (f.volatility === null ? "Too new" : pct(f.volatility))],
     ["Sharpe ratio, 3Y", (f) => (f.sharpe === null ? "Too new" : num(f.sharpe))],
-    ["Riskometer", (f) => f.meta.riskometer],
-    ["Yearly cost", (f) => `${num(f.meta.ter)}%`],
-    ["Assets", (f) => crore(f.meta.aum)],
-    ["Manager", (f) => `${f.meta.manager}, since ${f.meta.managerSince.slice(0, 4)}`],
+    ["Yearly cost", (f) => given(f.meta.ter, (v) => `${num(v)}%`)],
+    ["Assets", (f) => given(f.meta.aum, crore)],
+    ["Prices since", (f) => day(f.meta.since)],
   ];
   return (
     <section className="card p-5 sm:p-6">
@@ -164,7 +176,7 @@ function Summary({ picked, data }: { picked: Picked[]; data: CompareData }) {
                   const c = fund.cells[period.id];
                   return (
                     <td key={fund.meta.id} className="px-3 py-2">
-                      {c ? <><span className="inline-block w-14 font-semibold"><EvidenceButton label={`${fund.meta.name}, ${period.id} return ${pct(c.value)}`} evidence={() => returnEvidence(data.peers[fund.meta.category], fund.meta.id, period.id)}>{pct(c.value)}</EvidenceButton></span><span className="rounded-[3px] px-1.5 py-0.5 text-xs font-bold" style={{ background: QUARTILE[c.quartile].fill, color: QUARTILE[c.quartile].text }}>Q{c.quartile}</span></> : <span className="text-muted">Too new</span>}
+                      {c ? <><span className="inline-block w-14 font-semibold"><EvidenceButton label={`${fund.meta.name}, ${period.id} return ${pct(c.value)}`} evidence={() => returnEvidence(categories[fund.meta.category]!, fund.meta.id, period.id)}>{pct(c.value)}</EvidenceButton></span><span className="rounded-[3px] px-1.5 py-0.5 text-xs font-bold" style={{ background: QUARTILE[c.quartile].fill, color: QUARTILE[c.quartile].text }}>Q{c.quartile}</span></> : <span className="text-muted">Too new</span>}
                     </td>
                   );
                 })}
@@ -179,24 +191,24 @@ function Summary({ picked, data }: { picked: Picked[]; data: CompareData }) {
           </tbody>
         </table>
       </div>
-      <p className="mt-3 text-sm text-muted">Sample data.</p>
     </section>
   );
 }
 
 function Years({ picked }: { picked: Picked[] }) {
   const years = [...new Set(picked.flatMap((p) => p.fund.years.map((y) => y.year)))].sort();
-  const partial = picked[0].fund.years.at(-1)!;
+  const partial = picked.flatMap((p) => p.fund.years.slice(-1)).at(0);
   const value = (f: CompareFund, y: number) => f.years.find((x) => x.year === y)?.value ?? null;
-  const name = (y: number) => (y === partial.year && partial.partial ? `${y} so far` : String(y));
-  const worst = picked.map((p) => ({ name: p.fund.meta.name, low: Math.min(...p.fund.years.map((y) => y.value)) })).sort((a, b) => b.low - a.low)[0];
+  const name = (y: number) => (partial?.partial && y === partial.year ? `${y} so far` : String(y));
+  const worst = picked.filter((p) => p.fund.years.length).map((p) => ({ name: p.fund.meta.name, low: Math.min(...p.fund.years.map((y) => y.value)) })).sort((a, b) => b.low - a.low)[0];
+  if (!worst) return null;
   return (
     <ChartCard
       title="Return in each calendar year"
       reading={`${worst.name} had the mildest worst year, at ${pct(worst.low)}.`}
       legend={legendOf(picked)}
       table={{ head: ["Year", ...picked.map((p) => p.fund.meta.name)], rows: years.map((y) => [name(y), ...picked.map((p) => { const v = value(p.fund, y); return v === null ? "Not running" : pct(v); })]).reverse() }}
-      note="A missing bar means the fund had not launched before that year began."
+      note="A missing bar means the fund has no prices from before that year began."
     >
       <BarChart
         categories={years.map(String)}
@@ -209,17 +221,6 @@ function Years({ picked }: { picked: Picked[] }) {
       />
     </ChartCard>
   );
-}
-
-type Scope = "chosen" | "category";
-/** The chosen funds, or every fund in the first one's category. */
-function useScope(picked: Picked[], data: CompareData) {
-  const [scope, setScope] = useState<Scope>("chosen");
-  const category = categoryById(picked[0].fund.meta.category);
-  const funds = scope === "chosen" ? picked.map((p) => p.fund) : data.funds.filter((f) => f.meta.category === category.id);
-  const names = scope === "chosen" ? funds.map(short) : funds.map((f) => f.meta.name.split(" ")[0]);
-  const control = <Segmented label="Funds" options={[{ id: "chosen", name: "These funds" }, { id: "category", name: `All ${category.name}` }]} value={scope} onChange={setScope} />;
-  return { funds, names, control };
 }
 
 /** Every pair once, as { a, b, value }, highest first. */
@@ -245,10 +246,17 @@ function correlationEvidence(a: CompareFund, b: CompareFund, value: number, mont
   };
 }
 
+/** Holdings that both funds own, the largest shared weight first. */
+function sharedHoldings(a: CompareFund, b: CompareFund) {
+  const other = new Map(b.portfolio!.holdings);
+  return a.portfolio!.holdings
+    .flatMap(([i, w], k) => (other.has(i) ? [{ name: a.portfolio!.names[k], a: w, b: other.get(i)!, min: Math.min(w, other.get(i)!) }] : []))
+    .sort((x, y) => y.min - x.min);
+}
+
 /** Lists the shared holdings that add up to an overlap. */
-function overlapEvidence(a: CompareFund, b: CompareFund, value: number, securities: string[]): Evidence {
-  const other = new Map(b.holdings);
-  const shared = a.holdings.flatMap(([i, w]) => (other.has(i) ? [{ name: securities[i], a: w, b: other.get(i)!, min: Math.min(w, other.get(i)!) }] : [])).sort((x, y) => y.min - x.min);
+function overlapEvidence(a: CompareFund, b: CompareFund, value: number): Evidence {
+  const shared = sharedHoldings(a, b);
   const top = shared[0];
   return {
     measure: "Shared holdings", title: `${short(a)} and ${short(b)}`, value: pct(value),
@@ -256,15 +264,15 @@ function overlapEvidence(a: CompareFund, b: CompareFund, value: number, securiti
       { formula: "Add up the smaller weight of every holding both funds own", filled: shared.length ? `${shared.slice(0, 3).map((s) => pct(s.min)).join(" + ")}${shared.length > 3 ? ` + ${shared.length - 3} more` : ""} = ${pct(value)}` : "No holding appears in both funds, so the total is 0%." },
       ...(top ? [{ formula: `Largest: ${top.name}`, filled: `${pct(top.a)} and ${pct(top.b)}, so ${pct(top.min)} counts` }] : []),
     ],
-    facts: [["Holdings in both", String(shared.length)], [`Held by ${short(a)}`, String(a.holdings.length)], [`Held by ${short(b)}`, String(b.holdings.length)]],
+    facts: [["Holdings in both", String(shared.length)], [`Held by ${short(a)}`, String(a.portfolio!.holdings.length)], [`Held by ${short(b)}`, String(b.portfolio!.holdings.length)]],
     list: shared.length ? { heading: `All ${shared.length} shared holdings`, rows: shared.map((s): [string, string] => [s.name, `${pct(s.a)} and ${pct(s.b)}`]) } : undefined,
     method: "overlap",
   };
 }
 
-function Correlation({ picked, data }: { picked: Picked[]; data: CompareData }) {
+function Correlation({ picked }: { picked: Picked[] }) {
   const show = useEvidence();
-  const { funds, names, control } = useScope(picked, data);
+  const funds = useMemo(() => picked.map((p) => p.fund), [picked]);
   const { values, months } = useMemo(() => {
     const months = Math.min(36, ...funds.map((f) => f.monthly.length));
     return { months, values: funds.map((a) => funds.map((b) => correlation(a.monthly.slice(-months), b.monthly.slice(-months)))) };
@@ -275,33 +283,38 @@ function Correlation({ picked, data }: { picked: Picked[]; data: CompareData }) 
     <ChartCard
       title="Do they move together?" method="correlation"
       reading={`Correlation of monthly returns. 1 means they always move together; near 0 means no link. ${low.value < 0.5 ? `${low.a} and ${low.b} spread risk best, at ${num(low.value)}.` : `Every pair is at least ${num(low.value)}, so holding all of them spreads little risk.`}`}
-      controls={control}
       table={pairTable(list, "Correlation", (v) => num(v))}
       note={`Select a cell for the detail. Last ${months} months. Closest pair: ${top.a} and ${top.b}, ${num(top.value)}.`}
     >
-      <MatrixHeatmap names={names} values={values} format={(v) => num(v)} max={1} label="Correlation table" onSelect={(r, c) => show(correlationEvidence(funds[r], funds[c], values[r][c], months))} />
+      <MatrixHeatmap names={funds.map(short)} values={values} format={(v) => num(v)} max={1} label="Correlation table" onSelect={(r, c) => show(correlationEvidence(funds[r], funds[c], values[r][c], months))} />
     </ChartCard>
   );
 }
 
-function Overlap({ picked, data }: { picked: Picked[]; data: CompareData }) {
+function Overlap({ picked }: { picked: Picked[] }) {
   const show = useEvidence();
-  const { funds, names, control } = useScope(picked, data);
-  const values = useMemo(() => funds.map((a) => funds.map((b) => overlap(a.holdings, b.holdings))), [funds]);
+  const funds = useMemo(() => picked.flatMap((p) => (p.fund.portfolio ? [p.fund] : [])), [picked]);
+  const without = picked.filter((p) => !p.fund.portfolio).map((p) => p.fund.meta.name);
+  const values = useMemo(() => funds.map((a) => funds.map((b) => overlap(a.portfolio!.holdings, b.portfolio!.holdings))), [funds]);
+  if (funds.length < 2) {
+    return (
+      <ChartCard title="Do they own the same things?" method="overlap" reading="The share of the portfolio two funds have in common.">
+        <p className="border-y border-line py-8">Not shown: this needs the holdings of at least two of these funds, and they are not in our data yet.</p>
+      </ChartCard>
+    );
+  }
   const list = pairs(funds, values);
   const top = list[0];
   const [a, b] = [funds.find((f) => short(f) === top.a)!, funds.find((f) => short(f) === top.b)!];
-  const other = new Map(b.holdings);
-  const shared = a.holdings.flatMap(([i, w]) => (other.has(i) ? [{ name: data.securities[i], a: w, b: other.get(i)! }] : [])).sort((x, y) => Math.min(y.a, y.b) - Math.min(x.a, x.b)).slice(0, 5);
+  const shared = sharedHoldings(a, b).slice(0, 5);
   return (
     <ChartCard
       title="Do they own the same things?" method="overlap"
       reading={top.value > 0.005 ? `Share of the portfolio two funds have in common. ${top.a} and ${top.b} overlap most, at ${pct(top.value, 0)}.` : "None of these funds hold anything in common."}
-      controls={control}
       table={pairTable(list, "Shared holdings", (v) => pct(v))}
-      note={`Select a cell to see what is shared. Holdings on ${day(data.asOf)}. Adds up the smaller weight of every shared holding.`}
+      note={`Select a cell to see what is shared. Holdings on ${day(funds[0].portfolio!.asOf)}. Adds up the smaller weight of every shared holding.${without.length ? ` Not included, as their holdings are not in our data: ${without.join(", ")}.` : ""}`}
     >
-      <MatrixHeatmap names={names} values={values} format={(v) => pct(v, 0)} max={0.8} label="Overlap table" onSelect={(r, c) => show(overlapEvidence(funds[r], funds[c], values[r][c], data.securities))} />
+      <MatrixHeatmap names={funds.map(short)} values={values} format={(v) => pct(v, 0)} max={0.8} label="Overlap table" onSelect={(r, c) => show(overlapEvidence(funds[r], funds[c], values[r][c]))} />
       {shared.length > 0 && (
         <div className="mt-5 max-w-2xl">
           <h4 className="text-sm font-semibold">Largest shared holdings of the closest pair</h4>
@@ -315,14 +328,12 @@ function Overlap({ picked, data }: { picked: Picked[]; data: CompareData }) {
   );
 }
 
-function Captures({ picked, data }: { picked: Picked[]; data: CompareData }) {
+function Captures({ picked, categories }: Loaded) {
   const usable = picked.filter((p) => p.fund.capture);
   const points = useMemo((): CapturePoint[] => {
-    const categories = new Set(usable.map((p) => p.fund.meta.category));
-    return data.funds
-      .filter((f) => f.capture && categories.has(f.meta.category))
-      .map((f) => ({ id: f.meta.id, name: f.meta.name, up: f.capture!.up, down: f.capture!.down, color: picked.some((p) => p.fund === f) ? SLOTS[picked.find((p) => p.fund === f)!.slot] : undefined }));
-  }, [data, picked, usable.length]);
+    const color = new Map(picked.map((p) => [p.fund.meta.id, SLOTS[p.slot]]));
+    return Object.values(categories).flatMap((c) => c.captures.map((f) => ({ ...f, color: color.get(f.id) })));
+  }, [picked, categories]);
   const left = picked.filter((p) => !p.fund.capture).map((p) => p.fund.meta.name);
   const best = [...usable].sort((a, b) => b.fund.capture!.up / b.fund.capture!.down - a.fund.capture!.up / a.fund.capture!.down)[0];
   return (
@@ -331,9 +342,9 @@ function Captures({ picked, data }: { picked: Picked[]; data: CompareData }) {
       reading={best ? `Top left is best. ${best.fund.meta.name} has the best balance here: ${pct(best.fund.capture!.up, 0)} of the rises and ${pct(best.fund.capture!.down, 0)} of the falls.` : "Share of the index’s rising and falling months each fund took part in."}
       legend={best ? legendOf(usable) : undefined}
       table={points.length ? { head: ["Fund", "Share of rises", "Share of falls"], rows: [...points].sort((a, b) => b.up / b.down - a.up / a.down).map((p) => [p.name, pct(p.up), pct(p.down)]) } : undefined}
-      note={`Last 36 months, each fund against its own index. Grey dots are category peers.${left.length ? ` Not shown: ${left.join(", ")}, because of a short history or an index that rarely fell.` : ""}`}
+      note={`Last 36 months, each fund against its own index. Grey dots are category peers.${left.length ? ` Not shown: ${left.join(", ")}, because the fund and its index have too short a history in common.` : ""}`}
     >
-      {points.length ? <CaptureChart points={points} /> : <p className="border-y border-line py-8">Not shown: these funds are too new, or their index had fewer than six falling months in three years.</p>}
+      {points.length ? <CaptureChart points={points} /> : <p className="border-y border-line py-8">Not shown: these funds and their indexes have under three years of history in common.</p>}
     </ChartCard>
   );
 }

@@ -10,11 +10,12 @@ import { COLORS } from "@/config/theme";
 import type { RollingRisk } from "@/lib/calculations/market-risk";
 import type { RiskData } from "@/lib/data/tabs/risk";
 import { binEvidence, fallEvidence, measureEvidence, stressEvidence, tailEvidence } from "@/lib/evidence/risk";
-import { day, duration, monthYear, num, pct, points, rupees } from "@/lib/format";
+import { day, duration, given, monthYear, num, pct, points, rupees } from "@/lib/format";
 import { CaptureCard, DrawdownCard, RiskometerCard } from "../cards";
+import type { TabProps } from "../FundView";
 import { Facts, NotShown, TabGrid, two, whole, wide } from "./shared";
 
-export function RiskTab({ data }: { data: RiskData }) {
+export function RiskTab({ data }: TabProps<RiskData>) {
   return (
     <TabGrid>
       <Now data={data} />
@@ -66,7 +67,7 @@ function Falls({ data }: { data: RiskData }) {
   return (
     <ChartCard
       title="How long the five worst falls lasted" method="drawdown"
-      reading={`Days going down, then days getting back to the old high. The slowest recovery took ${duration(slowest)}.`}
+      reading={`Days going down, then days getting back to the old high.${slowest ? ` The slowest recovery took ${duration(slowest)}.` : ""}`}
       legend={[{ name: "Falling", color: COLORS.below }, { name: "Recovering", color: COLORS.fund }]}
       table={{
         head: ["From", "Lowest on", "Depth", "Days down", "Recovered on", "Days to recover"],
@@ -94,18 +95,20 @@ function Falls({ data }: { data: RiskData }) {
 
 function Stress({ data }: { data: RiskData }) {
   const show = useEvidence();
-  const rows = data.stress;
+  const rows = data.stress.filter((r) => r.fund !== null || r.benchmark !== null || r.median !== null);
+  const estimate = rows.find((r) => r.sensitivity);
+  if (!rows.length) return null;
   const dates = (r: RiskData["stress"][number]) => (r.detail ? r.detail.split("|").map(day).join(" to ") : "Estimate");
   return (
     <ChartCard
       title="Behaviour in bad markets" method="stress"
-      reading={data.stressNote}
+      reading={estimate ? `Real falls since 2013, and one estimate: a 55% index fall × the fund’s recent beta of ${num(estimate.sensitivity![0])}.` : "Real falls since 2013."}
       legend={[{ name: "Fund", color: COLORS.fund }, { name: data.benchmarkName, color: COLORS.benchmark }]}
       table={{
         head: ["Event", "Dates", "Fund", "Index", "Category median"],
-        rows: rows.map((r) => [r.name, dates(r), r.fund === null ? "Too new" : two(r.fund), two(r.benchmark), r.median === null ? "" : two(r.median)]),
+        rows: rows.map((r) => [r.name, dates(r), r.fund === null ? "Too new" : two(r.fund), given(r.benchmark, two, "No prices"), r.median === null ? "" : two(r.median)]),
       }}
-      note="Events are part of the invented market. Select one to see where it came from."
+      note="A missing bar means no prices that far back. Select an event for the detail."
     >
       <BarChart
         horizontal
@@ -118,7 +121,7 @@ function Stress({ data }: { data: RiskData }) {
         format={pct}
         axisFormat={whole}
         height={300}
-        onSelect={(i) => show(stressEvidence(data, i))}
+        onSelect={(i) => show(stressEvidence(data, data.stress.indexOf(rows[i])))}
         label="Fund and index returns in past market falls and one modelled shock"
       />
     </ChartCard>
@@ -143,7 +146,7 @@ function Rolling({ data }: { data: RiskData }) {
   if (!r || !view) {
     return (
       <ChartCard className={wide} title="Is the risk changing?" method="volatility" reading="Rolling risk measures.">
-        <NotShown>Not shown: this needs more than a year of history.</NotShown>
+        <NotShown>Not shown: the fund and its index need more than a year of history in common.</NotShown>
       </ChartCard>
     );
   }
@@ -175,8 +178,7 @@ function Rolling({ data }: { data: RiskData }) {
 function describe(r: RollingRisk, measure: Measure, data: RiskData) {
   const line = (name: string, values: number[], own = true): Line => ({ name, series: { dates: r.dates, values }, color: own ? COLORS.fund : COLORS.benchmark, dashed: !own });
   const own = r[measure];
-  // Bond funds differ in the second decimal.
-  const percent = data.meta.assetClass === "debt" ? two : pct;
+  const percent = pct;
   const now = own.at(-1)!;
   const trend = now > own[0] ? "up from" : "down from";
   const fund = data.meta.name;
@@ -197,8 +199,7 @@ function describe(r: RollingRisk, measure: Measure, data: RiskData) {
 function Histogram({ data }: { data: RiskData }) {
   const show = useEvidence();
   const h = data.histogram;
-  const debt = data.meta.assetClass === "debt";
-  const dp = debt ? 2 : 0;
+  const dp = 0;
   const count = (v: number) => `${v} months`;
   const shape = h.skew < -0.25 ? "The bad months stretch further than the good ones." : h.skew > 0.25 ? "The good months stretch further than the bad ones." : "Good and bad months are spread fairly evenly.";
   return (
@@ -234,7 +235,7 @@ function TailLosses({ data }: { data: RiskData }) {
     { level: "p99", kind: "var", name: "VaR 99%", value: t.p99.var, note: "Exceeded 1 time in 100" },
     { level: "p99", kind: "cvar", name: "CVaR 99%", value: t.p99.cvar, note: "Average of that worst 1%" },
   ] as const;
-  // Bond funds can be up even in a fairly bad month, so a "loss" may be negative.
+  // A "loss" is negative when even a bad stretch ended higher.
   const top = Math.max(...rows.map((r) => Math.abs(r.value)));
   return (
     <ChartCard
@@ -272,9 +273,9 @@ function Capture({ data }: { data: RiskData }) {
       name={data.meta.name}
       className={wide}
       capture={data.capture[span]}
-      tooNew={!data.capture.all && data.histogram.months < 36}
-      months={span === "36" ? 36 : data.histogram.months}
-      controls={<Segmented label="Period" options={[{ id: "36", name: "3Y" }, { id: "all", name: "Full history" }]} value={span} onChange={setSpan} />}
+      tooNew={data.paired < 36}
+      months={span === "36" ? 36 : data.paired}
+      controls={<Segmented label="Period" options={[{ id: "36", name: "3Y" }, { id: "all", name: "Full history", disabled: data.paired <= 36 }]} value={span} onChange={setSpan} />}
     />
   );
 }

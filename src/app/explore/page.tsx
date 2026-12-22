@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
 import { ExploreView } from "@/components/sections/explore/ExploreView";
-import { CATEGORIES } from "@/config/universe";
-import { getMarket } from "@/lib/data/load";
-import { categoryView } from "@/lib/data/views";
+import { getFunds, getMarket } from "@/lib/data/load";
 import { day } from "@/lib/format";
 
 export const metadata: Metadata = {
   title: "Explore and rank funds",
-  description: "Quartile rankings for 48 sample funds across nine periods, with risk and return.",
+  description: "Quartile rankings of Indian equity mutual funds across nine periods, with risk and return.",
 };
 
 export default function ExplorePage() {
@@ -17,7 +15,7 @@ export default function ExplorePage() {
       <p className="mt-3 max-w-prose text-lg text-muted">
         Each fund is compared only with others in its category, over the same dates. Figures are to {day(getMarket().asOf)}.
       </p>
-      <ExploreView views={CATEGORIES.map((c) => categoryView(c.id))} />
+      <ExploreView funds={getFunds()} />
     </div>
   );
 }

@@ -5,7 +5,6 @@ import { useMemo, useState } from "react";
 import { useEvidence } from "@/components/evidence/EvidenceProvider";
 import { Segmented } from "@/components/ui/Segmented";
 import { QUARTILE } from "@/config/theme";
-import { categoryById } from "@/config/universe";
 import { returnEvidence } from "@/lib/evidence";
 import { PERIODS, type PeriodId } from "@/lib/calculations/returns";
 import type { BoardCell, CategoryView } from "@/lib/data/views";
@@ -25,13 +24,9 @@ export function QuartileBoard({ view }: { view: CategoryView }) {
   const [mode, setMode] = useState<Mode>("return");
   const [sort, setSort] = useState<PeriodId>("3Y");
   const show = useEvidence();
-  const source = useMemo(
-    () => ({ benchmarkName: categoryById(view.id).benchmarkName, periods: view.periods, funds: view.rows.map(({ fund, cells }) => ({ id: fund.id, name: fund.name, ter: fund.ter, cells })) }),
-    [view],
-  );
 
   const rows = useMemo(
-    () => [...view.rows].sort((a, b) => (a.cells[sort]?.rank ?? 99) - (b.cells[sort]?.rank ?? 99)),
+    () => [...view.rows].sort((a, b) => (a.cells[sort]?.rank ?? 999) - (b.cells[sort]?.rank ?? 999)),
     [view, sort],
   );
 
@@ -86,7 +81,7 @@ export function QuartileBoard({ view }: { view: CategoryView }) {
                   const c = cells[p.id];
                   if (!c)
                     return (
-                      <td key={p.id} className="bg-mist text-center text-xs text-muted" title={`Launched ${day(fund.launchDate)}`}>
+                      <td key={p.id} className="bg-mist text-center text-xs text-muted" title={`Prices since ${day(fund.since)}`}>
                         Too new
                       </td>
                     );
@@ -97,7 +92,7 @@ export function QuartileBoard({ view }: { view: CategoryView }) {
                         type="button"
                         aria-haspopup="dialog"
                         aria-label={`${fund.name}, ${p.id}: ${text(c, mode)}, ${q.name.toLowerCase()}`}
-                        onClick={() => show(returnEvidence(source, fund.id, p.id))}
+                        onClick={() => show(returnEvidence(view, fund.id, p.id))}
                         style={{ background: q.fill, color: q.text }}
                         className={`flex min-h-11 w-full flex-col items-center justify-center rounded-[5px] leading-tight whitespace-nowrap hover:outline-2 hover:outline-ink`}
                       >
@@ -113,7 +108,7 @@ export function QuartileBoard({ view }: { view: CategoryView }) {
         </table>
       </div>
 
-      <p className="mt-4 text-sm text-muted">Sample data. Quartile = rank ÷ number of funds × 4, rounded up.</p>
+      <p className="mt-4 text-sm text-muted">Quartile = rank ÷ number of funds × 4, rounded up.</p>
     </section>
   );
 }

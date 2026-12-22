@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Every day at 05:47 in India, after the backend's nightly update has finished.
+  schedule:
+    - cron: "17 0 * * *"
 
 permissions:
   contents: read
@@ -28,6 +31,8 @@ jobs:
         uses: actions/configure-pages@v6
       - run: npm ci
       - run: npm test
+      # Stops here when the API is down, so the last good version stays online.
+      - run: npm run data
       - run: npm run build
         env:
           NEXT_PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
@@ -37,6 +42,8 @@ jobs:
 
   deploy:
     needs: build
+    # Runs started by hand on another branch only check the build.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

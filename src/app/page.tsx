@@ -1,21 +1,29 @@
 import Link from "next/link";
 import { CategoryGrowth } from "@/components/sections/landing/CategoryGrowth";
 import { Hero } from "@/components/sections/landing/Hero";
+import { TRY_PERIODS } from "@/components/sections/landing/periods";
 import { TryIt } from "@/components/sections/landing/TryIt";
 import { BoardPreview, BridgePreview, FallPreview, LinePreview, OverlapPreview } from "@/components/sections/landing/previews";
 import { METHOD_COUNT } from "@/config/methods";
-import { CATEGORY_COLOR } from "@/config/theme";
-import { CATEGORIES } from "@/config/universe";
+import { fundHref } from "@/config/navigation";
+import { SIZE_COLORS } from "@/config/theme";
+import { CATEGORIES, EXAMPLE_FUND, categoryById } from "@/config/universe";
 import { overlap } from "@/lib/calculations/compare";
 import { sip } from "@/lib/calculations/performance";
 import { PERIODS, rollingReturns } from "@/lib/calculations/returns";
 import { drawdown } from "@/lib/calculations/risk";
-import { benchmarkSeries, getFund, getFunds, navSeries } from "@/lib/data/load";
-import { categoryView, fundAttribution, medianRolling, peerReturns } from "@/lib/data/views";
-import type { Series } from "@/types";
+import { benchmarkSeries, fundsIn, getFund, getFunds, getMarket, navSeries } from "@/lib/data/load";
+import { driverPeriod } from "@/lib/data/tabs/drivers";
+import { categoryView, medianRolling, type Cells } from "@/lib/data/views";
+import { day } from "@/lib/format";
+import type { CategoryId, Series } from "@/types";
 
-const EXAMPLE = "satpura-flexi-cap";
-const OVERLAP = [EXAMPLE, "deccan-flexi-cap", "konkan-small-cap"];
+const EXAMPLE = EXAMPLE_FUND.id;
+/** The indexes for large, mid-sized and small companies. */
+const SIZES: CategoryId[] = ["large-cap", "mid-cap", "small-cap"];
+
+/** The largest flexi cap funds, which visitors are most likely to know. */
+const familiar = (count: number) => [...categoryView("flexi-cap").rows].filter((r) => r.cells["3Y"]).sort((a, b) => (b.fund.aum ?? 0) - (a.fund.aum ?? 0)).slice(0, count);
 
 const weekly = (s: Series): Series => {
   const keep = (_: unknown, i: number) => (s.dates.length - 1 - i) % 5 === 0;
@@ -26,18 +34,18 @@ const every = (x: number[], n: number) => x.filter((_, i) => (x.length - 1 - i) 
 
 function questions() {
   const nav = navSeries(EXAMPLE);
-  const board = categoryView("flexi-cap").rows.slice(0, 5).map((r) => PERIODS.map((p) => r.cells[p.id]?.quartile ?? null));
+  const board = familiar(5).map((r) => PERIODS.map((p) => r.cells[p.id]?.quartile ?? null));
   const rolling = rollingReturns(nav, 36, 5);
   const medians = medianRolling("flexi-cap", 36, 5);
   const byDate = new Map(medians.dates.map((d, i) => [d, medians.values[i]]));
-  const a = fundAttribution(EXAMPLE, 36)!;
+  const a = driverPeriod(EXAMPLE, 36)!;
   const plan = sip(nav, 120, 10_000)!.path;
-  const holdings = OVERLAP.map((id) => getFund(id).months.at(-1)!.holdings);
+  const holdings = familiar(20).flatMap((r) => getFund(r.fund.id).portfolio ?? []).slice(0, 3).map((p) => p.holdings);
   return [
     { title: "Is this fund any good?", text: "Its rank against similar funds, from one month to ten years.", link: "Rank funds", href: "/explore/", picture: <BoardPreview rows={board} /> },
-    { title: "Steady, or one lucky year?", text: "Every three-year stretch it has had, not just the latest one.", link: "Rolling returns", href: `/funds/${EXAMPLE}/`, picture: <LinePreview label="Rolling three-year returns of a fund and its category median" main={every(rolling.values, 8)} other={every(rolling.dates.map((d) => byDate.get(d)!), 8)} /> },
-    { title: "How bad can it get?", text: "Its deepest falls, how long they lasted and the size of a bad month.", link: "Risk", href: `/funds/${EXAMPLE}/risk/`, picture: <FallPreview values={every(drawdown(nav).series.values, 14)} /> },
-    { title: "Why did it beat its index?", text: "The gap split into sectors, stock picks and costs.", link: "Attribution", href: `/funds/${EXAMPLE}/attribution/`, picture: <BridgePreview index={a.benchmark} parts={[a.allocation, a.selection, a.interaction, a.residual]} fund={a.fund} /> },
+    { title: "Steady, or one lucky year?", text: "Every three-year stretch it has had, not just the latest one.", link: "Rolling returns", href: fundHref(EXAMPLE, "overview"), picture: <LinePreview label="Rolling three-year returns of a fund and its category median" main={every(rolling.values, 8)} other={every(rolling.dates.map((d) => byDate.get(d)!), 8)} /> },
+    { title: "How bad can it get?", text: "Its deepest falls, how long they lasted and the size of a bad month.", link: "Risk", href: fundHref(EXAMPLE, "risk"), picture: <FallPreview values={every(drawdown(nav).series.values, 14)} /> },
+    { title: "Why did it beat or trail its index?", text: "The gap split into market risk and what the manager did.", link: "Return drivers", href: fundHref(EXAMPLE, "drivers"), picture: <BridgePreview index={a.index} parts={[a.marketRisk, a.alpha]} fund={a.fund} /> },
     { title: "What would my SIP be worth?", text: "Put in your own amount and dates, and see every step.", link: "Fund Lab", href: "/lab/?calc=sip", picture: <LinePreview label="Value of a monthly investment against the money paid in" main={every(plan.value, 2)} other={every(plan.invested, 2)} /> },
     { title: "Do my funds own the same things?", text: "Up to four funds side by side, with what they share.", link: "Compare", href: "/compare/", picture: <OverlapPreview values={holdings.map((x) => holdings.map((y) => overlap(x, y)))} /> },
   ];
@@ -56,9 +64,12 @@ const PROMISES = [
   ["Analysis, not advice", "FundPrism explains what happened. It does not tell you what to buy."],
 ];
 
+const COVERED = `Ten kinds of share fund: ${CATEGORIES.map((c) => c.name.replace(" (tax saver)", "")).join(", ")}. Funds under six months old are left out. Bond, hybrid, index and sector funds are not covered yet, except on the Industry page.`;
+
 const FAQ = [
   ["What is FundPrism?", "A free website for studying mutual funds. It ranks them, measures their risk and explains where their returns came from, using charts instead of factsheets."],
-  ["Are these real funds?", "No. Every fund, fund house, company and price is invented, so nothing here says anything about a real investment. The calculations are real and work the same way on real data."],
+  ["Are these real funds?", "Yes. They are the direct plans of Indian equity mutual funds, with prices, assets and costs published by AMFI. The site is rebuilt every day with the latest figures."],
+  ["Which funds are covered?", COVERED],
   ["Do I need to know finance?", "No. Each chart says in one line what it means, and the Methods page explains every term. If you already know the terms, the formulas are there too."],
   ["What do the colours mean?", "Blue means ahead of similar funds, red means behind. The strongest shades are the top and bottom quarters. Labels such as Q1 always appear too, so you never have to rely on colour."],
   ["Do I need an account?", "No. There is no login and no payment. Everything on the site is open."],
@@ -67,19 +78,19 @@ const FAQ = [
 const sectionClass = "mx-auto max-w-7xl px-4 sm:px-6";
 
 export default function Home() {
-  const all = getFunds();
-  const lines = CATEGORIES.map((c) => ({ name: c.name, color: CATEGORY_COLOR[c.id], series: weekly(benchmarkSeries(c.id)) }));
-  const board = [...categoryView("flexi-cap").rows].sort((a, b) => (a.cells["3Y"]?.rank ?? 99) - (b.cells["3Y"]?.rank ?? 99));
-  const shown = [0, 1, 4, 7, 10].map((i) => board[i].fund.id);
+  const lines = SIZES.map((id, i) => ({ name: categoryById(id).benchmarkName, color: SIZE_COLORS[i], series: weekly(benchmarkSeries(id)) }));
+  const { benchmarkName, periods, rows } = categoryView("flexi-cap");
+  // Only the four periods shown, to keep the page light.
+  const peers = { benchmarkName, periods, rows: rows.map(({ fund, cells }) => ({ fund, cells: Object.fromEntries(TRY_PERIODS.map((p) => [p, cells[p]])) as Cells })) };
   const counts = [
-    [String(all.length), `sample funds in ${CATEGORIES.length} categories`],
+    [String(getFunds().length), `share funds in ${CATEGORIES.length} categories`],
     [String(PERIODS.length), "periods, from one month to ten years"],
     [String(METHOD_COUNT), "measures, each explained in plain words"],
   ];
 
   return (
     <>
-      <Hero />
+      <Hero asOf={day(getMarket().asOf)} />
       <div className="border-b border-line bg-paper">
         <dl className={`${sectionClass} pb-14`}>
           <div className="grid gap-x-10 gap-y-6 border-t border-line pt-8 sm:grid-cols-3">
@@ -116,7 +127,7 @@ export default function Home() {
         <section className={`${sectionClass} grid grid-cols-[minmax(0,1fr)] items-center gap-12 py-20 lg:grid-cols-2`}>
           <div>
             <h2 className="text-3xl sm:text-4xl">Every number shows its working</h2>
-            <p className="mt-3 max-w-prose text-lg text-muted">You should not have to trust a figure you cannot check. Try it here, with a small piece of the real rankings.</p>
+            <p className="mt-3 max-w-prose text-lg text-muted">You should not have to trust a figure you cannot check. Try it here, with a small piece of the rankings.</p>
             <ol className="mt-8 space-y-6">
               {STEPS.map(([title, text], i) => (
                 <li key={title} className="flex gap-4">
@@ -126,15 +137,15 @@ export default function Home() {
               ))}
             </ol>
           </div>
-          <TryIt peers={peerReturns("flexi-cap")} shown={shown} />
+          <TryIt peers={peers} shown={familiar(5).map((r) => r.fund.id)} />
         </section>
       </div>
 
       <section className={`${sectionClass} grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-8 py-20 lg:grid-cols-[1fr_2.1fr] lg:items-center`}>
         <div>
           <h2 className="text-3xl sm:text-4xl">Compare like with like</h2>
-          <p className="mt-4 text-lg text-muted">Shares and bonds behave very differently, and so do large and small companies.</p>
-          <p className="mt-4 text-muted">That is why a small cap fund is never ranked against a bond fund here. Change the period to see how much the picture depends on when you start.</p>
+          <p className="mt-4 text-lg text-muted">Large and small companies behave very differently.</p>
+          <p className="mt-4 text-muted">That is why a small cap fund is never ranked against a large cap fund here. Change the period to see how much the picture depends on when you start.</p>
         </div>
         <CategoryGrowth lines={lines} />
       </section>

@@ -12,17 +12,20 @@ import { fundHref } from "@/config/navigation";
 import { COLORS, QUARTILE } from "@/config/theme";
 import type { PeersData } from "@/lib/data/tabs/peers";
 import { returnEvidence, yearEvidence } from "@/lib/evidence";
-import { crore, monthYear, num, pct, points } from "@/lib/format";
+import { crore, given, monthYear, num, pct, points } from "@/lib/format";
+import type { TabProps } from "../FundView";
 import { NotShown, TabGrid, wide } from "./shared";
 
-export function PeersTab({ data }: { data: PeersData }) {
+type Props = TabProps<PeersData>;
+
+export function PeersTab({ data, category }: Props) {
   return (
     <TabGrid>
       <RankOverTime data={data} />
-      <YearTable data={data} />
-      <GapToMedian data={data} />
-      <Movement data={data} />
-      <Scatter data={data} />
+      <YearTable data={data} category={category} />
+      <GapToMedian data={data} category={category} />
+      <Movement data={data} category={category} />
+      <Scatter data={data} category={category} />
     </TabGrid>
   );
 }
@@ -66,11 +69,11 @@ function RankOverTime({ data }: { data: PeersData }) {
   );
 }
 
-function YearTable({ data }: { data: PeersData }) {
+function YearTable({ data, category }: Props) {
   const show = useEvidence();
   const { labels, rows, info } = data.years;
   const explain = (id: string, i: number) =>
-    show(yearEvidence({ benchmarkName: data.peers.benchmarkName, label: labels[i], info: info[i], peers: rows.flatMap((r) => (r.cells[i] ? [{ id: r.id, name: r.name, cell: r.cells[i]! }] : [])) }, id));
+    show(yearEvidence({ benchmarkName: category.benchmarkName, label: labels[i], info: info[i], peers: rows.flatMap((r) => (r.cells[i] ? [{ id: r.id, name: r.name, cell: r.cells[i]! }] : [])) }, id));
   const own = rows.find((r) => r.id === data.meta.id)!;
   return (
     <ChartCard
@@ -113,10 +116,8 @@ function YearTable({ data }: { data: PeersData }) {
   );
 }
 
-function GapToMedian({ data }: { data: PeersData }) {
+function GapToMedian({ data, category }: Props) {
   const show = useEvidence();
-  const dp = data.meta.assetClass === "debt" ? 2 : 1;
-  const format = (v: number) => points(v, dp);
   return (
     <ChartCard
       title="Distance from the category median" method="gap"
@@ -127,9 +128,8 @@ function GapToMedian({ data }: { data: PeersData }) {
       <BarChart
         categories={data.periods.map((p) => p.id)}
         series={[{ name: "Fund minus median", color: COLORS.fund, negativeColor: COLORS.below, values: data.periods.map((p) => p.now?.gapToMedian ?? null) }]}
-        format={format}
-        showValues={false}
-        onSelect={(i) => show(returnEvidence(data.peers, data.meta.id, data.periods[i].id))}
+        format={points}
+        onSelect={(i) => show(returnEvidence(category, data.meta.id, data.periods[i].id))}
         height={320}
         label="Gap between the fund and the category median over nine periods"
       />
@@ -137,7 +137,7 @@ function GapToMedian({ data }: { data: PeersData }) {
   );
 }
 
-function Movement({ data }: { data: PeersData }) {
+function Movement({ data, category }: Props) {
   const moved = data.periods.filter((p) => p.now && p.before && p.now.quartile !== p.before.quartile).length;
   const chip = (q: 1 | 2 | 3 | 4) => <span className="rounded-[3px] px-1.5 py-0.5 text-xs font-bold" style={{ background: QUARTILE[q].fill, color: QUARTILE[q].text }}>Q{q}</span>;
   return (
@@ -162,7 +162,7 @@ function Movement({ data }: { data: PeersData }) {
               <tr key={p.id} className="border-b border-line">
                 <th scope="row" className="py-1.5 text-left font-semibold">{p.id}</th>
                 <td className="py-1.5">{p.before ? <>{chip(p.before.quartile)} <span className="ml-1">{p.before.rank} of {p.before.count}</span></> : <span className="text-muted">Not ranked</span>}</td>
-                <td className="py-1.5">{p.now ? <>{chip(p.now.quartile)} <EvidenceButton className="ml-1" label={`${p.id}: ranked ${p.now.rank} of ${p.now.count}`} evidence={() => returnEvidence(data.peers, data.meta.id, p.id)}>{p.now.rank} of {p.now.count}</EvidenceButton></> : <span className="text-muted">Too new</span>}</td>
+                <td className="py-1.5">{p.now ? <>{chip(p.now.quartile)} <EvidenceButton className="ml-1" label={`${p.id}: ranked ${p.now.rank} of ${p.now.count}`} evidence={() => returnEvidence(category, data.meta.id, p.id)}>{p.now.rank} of {p.now.count}</EvidenceButton></> : <span className="text-muted">Too new</span>}</td>
                 <td className="py-1.5 text-right">{change === null ? "" : change === 0 ? <span className="text-muted">Same</span> : change > 0 ? `▲ up ${change}` : `▼ down ${-change}`}</td>
               </tr>
             );
@@ -173,18 +173,18 @@ function Movement({ data }: { data: PeersData }) {
   );
 }
 
-function Scatter({ data }: { data: PeersData }) {
-  const own = data.risk.find((p) => p.id === data.meta.id);
-  const better = own ? data.risk.filter((p) => p.ret > own.ret && p.vol < own.vol).length : 0;
+function Scatter({ data, category }: Props) {
+  const own = category.risk.find((p) => p.id === data.meta.id);
+  const better = own ? category.risk.filter((p) => p.ret > own.ret && p.vol < own.vol).length : 0;
   return (
     <ChartCard
       className={wide}
       title="Return against risk, last three years" method="volatility"
       reading={!own ? "This fund is under three years old, so only its peers are shown." : better ? `${better} peer${better === 1 ? "" : "s"} earned more with less risk. Those sit above and to the left of this fund.` : "No peer earned more with less risk."}
-      table={{ head: ["Fund", "3Y return a year", "Volatility", "Sharpe ratio", "Assets"], rows: [...data.risk].sort((a, b) => b.ret - a.ret).map((p) => [p.name, pct(p.ret), pct(p.vol), num(p.sharpe), crore(p.aum)]) }}
+      table={{ head: ["Fund", "3Y return a year", "Volatility", "Sharpe ratio", "Assets"], rows: [...category.risk].sort((a, b) => b.ret - a.ret).map((p) => [p.name, pct(p.ret), pct(p.vol), num(p.sharpe), given(p.aum, crore)]) }}
       note="Larger dots are larger funds. Select one to open it."
     >
-      <RiskReturnChart points={data.risk} highlightId={data.meta.id} labelAll />
+      <RiskReturnChart points={category.risk} highlightId={data.meta.id} labelAll />
     </ChartCard>
   );
 }

@@ -1,5 +1,5 @@
 import type { Series } from "@/types";
-import { daysBetween, monthEndIndexes } from "./dates";
+import { daysBetween, isMonthOpen, monthEndIndexes } from "./dates";
 
 /** Average of the last `n` observations; dates before a full window are left out. */
 export function movingAverage(s: Series, n: number): Series {
@@ -32,7 +32,7 @@ export function calendarYears(s: Series): YearReturn[] {
   return ends.slice(1).map((end, k) => ({
     year: Number(s.dates[end].slice(0, 4)),
     value: s.values[end] / s.values[ends[k]] - 1,
-    partial: s.dates[end].slice(5, 7) !== "12",
+    partial: s.dates[end].slice(5, 7) !== "12" || (end === s.dates.length - 1 && isMonthOpen(s.dates[end])),
     from: s.dates[ends[k]],
     to: s.dates[end],
     startValue: s.values[ends[k]],

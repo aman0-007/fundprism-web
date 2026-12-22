@@ -7,7 +7,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: { default: "FundPrism: mutual fund analysis, open to everyone", template: "%s | FundPrism" },
   description:
-    "Free, interactive mutual fund charts with no login. See how a fund ranks, how it behaved in bad markets and what drove its return. Sample data.",
+    "Free, interactive mutual fund charts with no login. See how a fund ranks, how it behaved in bad markets and what drove its return.",
 };
 
 /** Runs before the page is drawn, so a dark-theme visitor never sees a white flash. */

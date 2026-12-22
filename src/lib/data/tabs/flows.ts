@@ -1,44 +1,31 @@
 import "server-only";
-import type { FundMeta } from "@/types";
+import type { FundData, FundMeta, Quarter } from "@/types";
 import { fundsIn, getFund } from "../load";
-import { overviewData } from "../overview";
 
 export interface FlowsData {
   meta: FundMeta;
-  dates: string[];
-  aum: number[];
-  netFlow: number[];
-  /** Change in assets by calendar year. */
-  years: { label: string; opening: number; flow: number; market: number; closing: number }[];
-  ter: number[];
-  terMedian: number[];
+  quarters: Quarter[];
+  /** Change in assets by calendar year; the split is null when a quarter's flow is not known. */
+  years: { label: string; opening: number; flow: number | null; market: number | null; closing: number }[];
+  ter: FundData["ter"];
   costs: { id: string; name: string; ter: number }[];
 }
 
 export function flowsData(id: string): FlowsData {
-  const { meta, months } = getFund(id);
-  const { ter, terMedian } = overviewData(id);
+  const { meta, quarters, ter } = getFund(id);
   const years: FlowsData["years"] = [];
-  // The first month has no opening figure, so the change starts from its close.
-  for (let i = 1; i < months.length; i++) {
-    const year = months[i].month.slice(0, 4);
-    const opening = months[i - 1].aum;
+  // The first quarter has no opening figure, so the change starts from its close.
+  for (let i = 1; i < quarters.length; i++) {
+    const { end, aum, flow } = quarters[i];
     let row = years.at(-1);
-    if (!row || !row.label.startsWith(year)) years.push((row = { label: year, opening, flow: 0, market: 0, closing: 0 }));
-    row.flow += months[i].netFlow;
-    row.market += months[i].aum - opening - months[i].netFlow;
-    row.closing = months[i].aum;
+    if (!row || row.label !== end.slice(0, 4)) years.push((row = { label: end.slice(0, 4), opening: quarters[i - 1].aum, flow: 0, market: 0, closing: 0 }));
+    row.closing = aum;
+    row.flow = row.flow === null || flow === null ? null : row.flow + flow;
+    row.market = row.flow === null ? null : row.closing - row.opening - row.flow;
   }
-  const last = months[months.length - 1].month;
-  if (last.slice(5, 7) !== "12") years[years.length - 1].label += " so far";
+  if (years.length && quarters.at(-1)!.end.slice(5, 7) !== "12") years.at(-1)!.label += " so far";
   return {
-    meta,
-    dates: months.map((m) => m.month),
-    aum: months.map((m) => m.aum),
-    netFlow: months.map((m) => m.netFlow),
-    years,
-    ter: ter.values,
-    terMedian: terMedian.values,
-    costs: fundsIn(meta.category).map((f) => ({ id: f.id, name: f.name, ter: f.ter })).sort((a, b) => a.ter - b.ter),
+    meta, quarters, years, ter,
+    costs: fundsIn(meta.category).flatMap((f) => (f.ter === null ? [] : [{ id: f.id, name: f.name, ter: f.ter }])).sort((a, b) => a.ter - b.ter),
   };
 }

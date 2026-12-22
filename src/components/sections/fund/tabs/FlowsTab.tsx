@@ -9,82 +9,91 @@ import { Segmented } from "@/components/ui/Segmented";
 import { fundHref } from "@/config/navigation";
 import { COLORS } from "@/config/theme";
 import type { FlowsData } from "@/lib/data/tabs/flows";
-import { compactCrore, crore, monthYear, num, signedCrore } from "@/lib/format";
+import { compactCrore, crore, given, num, pct, quarter, signedCrore } from "@/lib/format";
 import { CostCard } from "../cards";
-import { TabGrid, wide } from "./shared";
+import type { TabProps } from "../FundView";
+import { NotShown, TabGrid, wide } from "./shared";
 
-export function FlowsTab({ data }: { data: FlowsData }) {
+type Props = { data: FlowsData };
+
+export function FlowsTab({ data }: TabProps<FlowsData>) {
   return (
     <TabGrid>
-      <Assets data={data} />
-      <NetFlow data={data} />
-      <Change data={data} />
-      <CostCard meta={data.meta} ter={{ dates: data.dates, values: data.ter }} median={{ dates: data.dates, values: data.terMedian }} />
+      {data.quarters.length < 2 ? (
+        <ChartCard className={wide} title="Assets managed" method="flows" reading="How large the fund is, and where the money came from.">
+          <NotShown>Not shown: fewer than two quarters of asset figures have been published for this fund.</NotShown>
+        </ChartCard>
+      ) : (
+        <>
+          <Assets data={data} />
+          <NetFlow data={data} />
+          <Change data={data} />
+        </>
+      )}
+      <CostCard meta={data.meta} ter={data.ter} />
       <CostRank data={data} />
     </TabGrid>
   );
 }
 
-function Assets({ data }: { data: FlowsData }) {
-  const lines = useMemo(() => [{ name: "Assets", series: { dates: data.dates, values: data.aum }, color: COLORS.fund, area: true, width: 2.5 }], [data]);
-  const now = data.aum.at(-1)!;
-  const times = now / data.aum[0];
-  const years = data.aum.length / 12;
-  const lastYear = data.aum.length > 12 ? now / data.aum.at(-13)! - 1 : null;
+function Assets({ data: { meta, quarters } }: Props) {
+  const lines = useMemo(() => [{ name: "Assets", series: { dates: quarters.map((q) => q.end), values: quarters.map((q) => q.aum) }, color: COLORS.fund, area: true, width: 2.5 }], [quarters]);
+  const now = quarters.at(-1)!;
+  const before = quarters.at(-5);
+  const change = before && now.aum / before.aum - 1;
   return (
     <ChartCard
       className={wide}
-      title="Assets managed"
-      reading={`${crore(now)} now, ${num(times, 1)} times the figure ${num(years, 0)} years ago.${lastYear === null ? "" : ` Over the last year assets ${lastYear >= 0 ? "grew" : "shrank"} ${num(Math.abs(lastYear) * 100, 0)}%.`}`}
-      table={{ head: ["Month", "Assets"], rows: data.dates.map((d, i) => [monthYear(d), crore(data.aum[i])]).reverse() }}
-      note="₹ crore, month-end."
+      title="Assets managed" method="flows"
+      reading={`${crore(now.aum)} on average in ${quarter(now.end)}, against ${crore(quarters[0].aum)} in ${quarter(quarters[0].end)}.${change === undefined ? "" : ` Over the last year assets ${change >= 0 ? "grew" : "shrank"} ${pct(Math.abs(change), 0)}.`}`}
+      table={{ head: ["Quarter", "Average assets"], rows: quarters.map((q) => [quarter(q.end), crore(q.aum)]).reverse() }}
+      note="₹ crore, average over each quarter, all plans of the fund together."
     >
-      <LineChart lines={lines} format={crore} axisFormat={compactCrore} min={0} height={300} label={`Assets managed by ${data.meta.name} by month`} />
+      <LineChart lines={lines} format={crore} axisFormat={compactCrore} min={0} height={300} label={`Average assets of ${meta.name} by quarter`} />
     </ChartCard>
   );
 }
 
-const SPANS = [{ id: "12", name: "1Y" }, { id: "36", name: "3Y" }, { id: "120", name: "All" }];
+const SPANS = [{ id: "4", name: "1Y" }, { id: "12", name: "3Y" }, { id: "20", name: "5Y" }, { id: "99", name: "All" }];
 
-function NetFlow({ data }: { data: FlowsData }) {
-  const [span, setSpan] = useState("36");
-  const n = Math.min(Number(span), data.dates.length);
-  const flows = data.netFlow.slice(-n);
-  const dates = data.dates.slice(-n);
-  const total = flows.reduce((a, b) => a + b, 0);
-  const out = flows.filter((f) => f < 0).length;
+function NetFlow({ data }: Props) {
+  const [span, setSpan] = useState("20");
+  const shown = data.quarters.slice(-Number(span));
+  const known = shown.flatMap((q) => (q.flow === null ? [] : [q.flow]));
+  const total = known.reduce((a, b) => a + b, 0);
+  const out = known.filter((f) => f < 0).length;
   return (
     <ChartCard
       className={wide}
       title="Money coming in and going out" method="flows"
-      reading={`Investors ${total >= 0 ? "added" : "took out"} ${crore(Math.abs(total))} over ${n} months, with more leaving than arriving in ${out} of them.`}
+      reading={known.length ? `Investors ${total >= 0 ? "added" : "took out"} about ${crore(Math.abs(total))} over ${known.length} quarters, with more leaving than arriving in ${out} of them.` : "No estimate is available for these quarters."}
       controls={<Segmented label="Period" options={SPANS} value={span} onChange={setSpan} />}
       legend={[{ name: "More came in", color: COLORS.fund }, { name: "More went out", color: COLORS.below }]}
-      table={{ head: ["Month", "Net flow"], rows: dates.map((d, i) => [monthYear(d), signedCrore(flows[i])]).reverse() }}
-      note="₹ crore. Purchases minus withdrawals."
+      table={{ head: ["Quarter", "Net flow, estimate"], rows: shown.map((q) => [quarter(q.end), given(q.flow, signedCrore, "Not known")]).reverse() }}
+      note="₹ crore. An estimate: the change in average assets that the fund’s own return does not explain."
     >
-      <BarChart categories={dates.map(monthYear)} series={[{ name: "Net flow", values: flows, color: COLORS.fund, negativeColor: COLORS.below }]} format={signedCrore} axisFormat={compactCrore} height={300} label="Net flow of money into the fund by month" />
+      <BarChart categories={shown.map((q) => quarter(q.end))} series={[{ name: "Net flow", values: shown.map((q) => q.flow), color: COLORS.fund, negativeColor: COLORS.below }]} format={signedCrore} axisFormat={compactCrore} height={300} label="Estimated net flow of money into the fund by quarter" />
     </ChartCard>
   );
 }
 
-function Change({ data }: { data: FlowsData }) {
-  const { years } = data;
-  const flow = years.reduce((a, y) => a + y.flow, 0);
-  const market = years.reduce((a, y) => a + y.market, 0);
-  const share = flow / (flow + market);
+function Change({ data: { years } }: Props) {
+  const known = years.filter((y) => y.flow !== null);
+  const flow = known.reduce((a, y) => a + y.flow!, 0);
+  const market = known.reduce((a, y) => a + y.market!, 0);
+  if (!known.length) return null;
   return (
     <ChartCard
       className={wide}
       title="Why assets changed each year" method="flows"
       reading={
         flow > 0 && market > 0
-          ? `Across these years, ${num(share * 100, 0)}% of the growth came from investors adding money and the rest from the market.`
-          : `Across these years, investors changed assets by ${signedCrore(flow)} and the market by ${signedCrore(market)}.`
+          ? `Across these years, about ${num((flow / (flow + market)) * 100, 0)}% of the growth came from investors adding money and the rest from the market.`
+          : `Across these years, investors changed assets by about ${signedCrore(flow)} and the market by ${signedCrore(market)}.`
       }
       legend={[{ name: "Investors", color: COLORS.fund }, { name: "Market", color: COLORS.green }]}
-      table={{ head: ["Year", "Start", "Investors", "Market", "End"], rows: years.map((y) => [y.label, crore(y.opening), signedCrore(y.flow), signedCrore(y.market), crore(y.closing)]).reverse() }}
-      note="Market = closing assets − opening assets − net flow."
+      table={{ head: ["Year", "Start", "Investors", "Market", "End"], rows: years.map((y) => [y.label, crore(y.opening), given(y.flow, signedCrore, "Not known"), given(y.market, signedCrore, "Not known"), crore(y.closing)]).reverse() }}
+      note={`Market = closing assets − opening assets − net flow.${known.length < years.length ? " Years with a missing quarter are left blank." : ""}`}
     >
       <BarChart
         categories={years.map((y) => y.label.replace(" so far", ""))}
@@ -99,22 +108,23 @@ function Change({ data }: { data: FlowsData }) {
   );
 }
 
-function CostRank({ data }: { data: FlowsData }) {
-  const top = Math.max(...data.costs.map((c) => c.ter));
-  const cheaper = data.costs.filter((c) => c.ter < data.meta.ter).length;
+function CostRank({ data: { meta, costs } }: Props) {
+  if (meta.ter === null) return null;
+  const top = Math.max(...costs.map((c) => c.ter));
+  const cheaper = costs.filter((c) => c.ter < meta.ter!).length;
   return (
     <ChartCard
       title="Cost against every peer" method="cost"
-      reading={cheaper ? `${cheaper} of ${data.costs.length - 1} peers ${cheaper === 1 ? "charges" : "charge"} less.` : "No peer charges less."}
+      reading={cheaper ? `${cheaper} of ${costs.length - 1} peers ${cheaper === 1 ? "charges" : "charge"} less.` : "No peer charges less."}
       note="Yearly expense ratio, direct plans, cheapest first."
     >
-      <ol className="space-y-1 text-sm">
-        {data.costs.map((c) => {
-          const me = c.id === data.meta.id;
+      <ol className="max-h-[26rem] space-y-1 overflow-y-auto pr-1 text-sm" tabIndex={0} aria-label="Expense ratio of every fund in the category">
+        {costs.map((c) => {
+          const me = c.id === meta.id;
           return (
-            <li key={c.id} className="grid grid-cols-[minmax(0,12rem)_1fr_3rem] items-center gap-3">
-              {me ? <span className="truncate font-bold">{c.name}</span> : <Link href={fundHref(c.id, "flows")} className="truncate underline underline-offset-4 hover:text-brand">{c.name}</Link>}
-              <span aria-hidden="true" className="h-3.5"><span className="block h-full rounded-[4px]" style={{ width: `${(c.ter / top) * 100}%`, background: me ? COLORS.fund : "#c3cddb" }} /></span>
+            <li key={c.id} className={`grid grid-cols-[minmax(0,12rem)_1fr_3rem] items-center gap-3 rounded-[4px] ${me ? "bg-mist py-1" : ""}`}>
+              {me ? <span className="truncate font-bold">{c.name}</span> : <Link href={fundHref(c.id, "flows")} title={c.name} className="truncate underline underline-offset-4 hover:text-brand">{c.name}</Link>}
+              <span aria-hidden="true" className="h-3.5"><span className="block h-full rounded-[4px]" style={{ width: `${(c.ter / top) * 100}%`, background: me ? COLORS.fund : COLORS.quiet }} /></span>
               <span className={`text-right ${me ? "font-bold" : ""}`}>{num(c.ter)}%</span>
             </li>
           );

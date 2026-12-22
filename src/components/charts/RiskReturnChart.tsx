@@ -4,7 +4,7 @@ import type { EChartsOption } from "echarts";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import { COLORS, QUARTILE } from "@/config/theme";
-import { crore, num, pct } from "@/lib/format";
+import { crore, given, num, pct } from "@/lib/format";
 import { median } from "@/lib/calculations/peers";
 import type { RiskPoint } from "@/lib/data/views";
 import { EChart } from "./EChart";
@@ -24,7 +24,7 @@ export function RiskReturnChart({ points, highlightId, height = 380, labelAll = 
   const router = useRouter();
   const roomy = useRoomy();
   const option = useMemo<EChartsOption>(() => {
-    const largest = Math.max(...points.map((p) => p.aum));
+    const largest = Math.max(1, ...points.map((p) => p.aum ?? 0));
     const mark = { type: [6, 4], color: COLORS.muted, width: 1 };
     const pad = (x: number[]) => {
       const lo = Math.min(...x);
@@ -33,11 +33,7 @@ export function RiskReturnChart({ points, highlightId, height = 380, labelAll = 
       return { min: lo - room, max: hi + room };
     };
     const axisName = { nameTextStyle: textStyle, nameLocation: "middle" as const };
-    // Bond funds sit so close together that one decimal would repeat axis labels.
-    const spread = (x: number[]) => Math.max(...x) - Math.min(...x);
-    const percent = (x: number[]) => (v: number) => pct(v, spread(x) < 0.01 ? 2 : 1);
-    const rets = points.map((p) => p.ret);
-    const vols = points.map((p) => p.vol);
+    const percent = (v: number) => pct(v);
     // Drawn last, so the chosen fund is never hidden behind a peer.
     const ordered = [...points].sort((a, b) => Number(a.id === highlightId) - Number(b.id === highlightId));
     return {
@@ -48,11 +44,11 @@ export function RiskReturnChart({ points, highlightId, height = 380, labelAll = 
         formatter: (raw: unknown) => {
           const p = (raw as { data: { point: RiskPoint } }).data.point;
           return `<b>${p.name}</b>` + tipRow(null, "3Y return a year", pct(p.ret)) + tipRow(null, "Volatility", pct(p.vol)) +
-            tipRow(null, "Sharpe ratio", num(p.sharpe)) + tipRow(null, "Assets", crore(p.aum)) + tipRow(null, "3Y return quartile", `Q${p.quartile}`);
+            tipRow(null, "Sharpe ratio", num(p.sharpe)) + tipRow(null, "Assets", given(p.aum, crore)) + tipRow(null, "3Y return quartile", `Q${p.quartile}`);
         },
       },
-      xAxis: { type: "value", ...lineAxis, ...pad(points.map((p) => p.vol)), name: "Volatility (more risk to the right)", nameGap: 30, ...axisName, axisLabel: { ...lineAxis.axisLabel, formatter: percent(vols), showMinLabel: false, showMaxLabel: false } },
-      yAxis: { ...valueAxis, ...pad(points.map((p) => p.ret)), name: "3Y return a year", nameGap: 50, ...axisName, axisLabel: { ...valueAxis.axisLabel, formatter: percent(rets), showMinLabel: false, showMaxLabel: false } },
+      xAxis: { type: "value", ...lineAxis, ...pad(points.map((p) => p.vol)), name: "Volatility (more risk to the right)", nameGap: 30, ...axisName, axisLabel: { ...lineAxis.axisLabel, formatter: percent, showMinLabel: false, showMaxLabel: false } },
+      yAxis: { ...valueAxis, ...pad(points.map((p) => p.ret)), name: "3Y return a year", nameGap: 50, ...axisName, axisLabel: { ...valueAxis.axisLabel, formatter: percent, showMinLabel: false, showMaxLabel: false } },
       series: [
         {
           type: "scatter",
@@ -61,7 +57,7 @@ export function RiskReturnChart({ points, highlightId, height = 380, labelAll = 
             id: p.id,
             point: p,
             value: [p.vol, p.ret],
-            symbolSize: 13 + 25 * Math.sqrt(p.aum / largest),
+            symbolSize: 13 + 25 * Math.sqrt((p.aum ?? 0) / largest),
             itemStyle: {
               opacity: 1,
               color: QUARTILE[p.quartile].fill,

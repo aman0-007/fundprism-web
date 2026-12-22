@@ -39,3 +39,20 @@ export function monthEndIndexes(dates: string[]): number[] {
   }
   return out;
 }
+
+/** True when the month of `iso` still has weekdays to come, so its return is not final. */
+export function isMonthOpen(iso: string): boolean {
+  const day = new Date(`${iso}T00:00:00Z`);
+  const month = day.getUTCMonth();
+  for (;;) {
+    day.setUTCDate(day.getUTCDate() + 1);
+    if (day.getUTCMonth() !== month) return false;
+    if (day.getUTCDay() % 6) return true;
+  }
+}
+
+/** Like monthEndIndexes, without a last month that has not finished. */
+export function fullMonthIndexes(dates: string[]): number[] {
+  const ends = monthEndIndexes(dates);
+  return ends.length && isMonthOpen(dates[dates.length - 1]) ? ends.slice(0, -1) : ends;
+}

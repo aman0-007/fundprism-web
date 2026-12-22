@@ -1,27 +1,33 @@
 import type { Metadata } from "next";
 import { MethodList } from "@/components/sections/methods/MethodList";
 import { METHOD_COUNT } from "@/config/methods";
-import { getFunds, getMarket } from "@/lib/data/load";
-import { day } from "@/lib/format";
+import { CATEGORIES } from "@/config/universe";
+import { getFund, getFunds, getIndustry, getMarket } from "@/lib/data/load";
+import { day, quarter } from "@/lib/format";
 
 export const metadata: Metadata = {
   title: "Methods",
-  description: "The formula and a plain explanation for every measure on FundPrism, and how the sample data was made.",
+  description: "The formula and a plain explanation for every measure on FundPrism, and where the data comes from.",
 };
 
 export default function MethodsPage() {
   const market = getMarket();
-  const companies = market.securities.filter((s) => s.assetClass === "equity").length;
+  const portfolios = getFunds().flatMap((f) => getFund(f.id).portfolio ?? []);
+  const holdingsDate = portfolios.map((p) => p.asOf).sort().at(-1);
   const rules = [
     ["Like with like", "A fund is ranked only against funds in its own category, over the same dates, using direct plans."],
     ["Missing is never zero", "When there is not enough history, the page says so. The fund is left out of the ranking and out of the count."],
     ["Estimates are labelled", "Anything modelled, such as a stress test, is marked as an estimate and kept apart from history."],
   ];
   const data = [
-    ["What is invented", `Prices of ${companies} companies and ${market.securities.length - companies} bonds, from ${day(market.dates[0])} to ${day(market.asOf)}. Names of funds, people and companies are made up.`],
-    ["What is calculated", `Everything else. The NAVs of the ${getFunds().length} funds follow from their monthly holdings minus costs. Assets follow from NAV growth plus flows. So every chart agrees with the others.`],
-    ["What looks familiar", "The market falls in early 2020 and in 2022, as real markets did, but the size and dates are not copied from any index."],
-    ["What is simplified", "Funds trade once a month. There are no dividends, taxes or exit charges. Company size, style and P/E stay fixed over time."],
+    ["Funds", `${getFunds().length} direct plans with the growth option, in ${CATEGORIES.length} categories of share fund. Funds under six months old, and funds that have closed or merged, are left out.`],
+    ["Prices", `Daily NAVs published by AMFI, from ${day(market.dates[0])} to ${day(market.asOf)}. Returns, ranks and risk figures are worked out here from those NAVs, with the formulas above.`],
+    ["Indexes", `We do not have the official total return files, so each index is measured with an index fund that tracks it. That includes the index fund’s small cost, so the real index did slightly better. Most of these funds began in 2019 or later; charts say so when a comparison starts late. Multi cap funds are compared with the Nifty 500, because the index made for them only has prices from August 2024.`],
+    ["Assets and flows", `Average assets of each quarter, published by AMFI, up to ${quarter(getIndustry().quarters.at(-1)!)}. Money coming in and going out is an estimate made from them.`],
+    ["Costs", "Total expense ratios published by AMFI, month by month since December 2023."],
+    ["Holdings", `The latest monthly list${holdingsDate ? `, ${day(holdingsDate)}` : ""}, for ${portfolios.length} of the funds. Earlier months are not kept yet, so changes in a portfolio cannot be shown.`],
+    ["Not available yet", "Fund managers, exit charges, smallest SIP, official riskometer levels, company sectors and valuations. The pages leave these out instead of guessing."],
+    ["Updates", "The site is rebuilt every day. Figures can still contain errors made at the source, so check anything important with the fund house."],
   ];
   return (
     <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-6">

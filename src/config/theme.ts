@@ -61,7 +61,9 @@ export function sequentialColor(x: number): { fill: string; text: string } {
 }
 
 /** Each category has one colour wherever categories are compared. */
-export const CATEGORY_COLOR = { "large-cap": COLORS.fund, "flexi-cap": COLORS.green, "small-cap": COLORS.median, "corporate-bond": COLORS.violet } as const;
+export const FAMILY_COLOR = { "Share funds": COLORS.fund, "Index funds and ETFs": COLORS.green, "Mixed funds": COLORS.median, "Debt funds": COLORS.violet, Other: COLORS.quiet } as const;
+/** The three company-size indexes on the landing page. */
+export const SIZE_COLORS = [COLORS.fund, COLORS.median, COLORS.green] as const;
 
 /** Colours for up to four funds, given by slot so a fund keeps its colour when another leaves. */
 export const SLOTS = [COLORS.fund, COLORS.median, COLORS.green, COLORS.violet] as const;

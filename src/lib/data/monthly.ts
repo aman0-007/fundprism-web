@@ -1,38 +1,33 @@
 import "server-only";
+import { indexOnOrBefore } from "@/lib/calculations/dates";
 import { monthlyReturns } from "@/lib/calculations/returns";
-import type { AttributionMonth } from "@/lib/calculations/attribution";
-import type { CategoryId, Holding, Series } from "@/types";
-import { benchmarkSeries, getFund, getMarket, navSeries } from "./load";
+import type { Series } from "@/types";
+import { benchmarkSeries, getFund, navSeries } from "./load";
 
-/** Trims digits nobody sees, to keep the pages light. */
+/** Trims digits nobody sees, to keep the files light. */
 export const trim = (x: number[], dp = 5) => x.map((v) => Number(v.toFixed(dp)));
 export const trimSeries = (s: Series, dp = 5): Series => ({ dates: s.dates, values: trim(s.values, dp) });
 
-export const fundMonthly = (id: string): Series => monthlyReturns(navSeries(id));
+/** A series from `start` on; all of it when it begins later. */
+export const from = (s: Series, start: string): Series => {
+  const i = Math.max(0, indexOnOrBefore(s.dates, start));
+  return { dates: s.dates.slice(i), values: s.values.slice(i) };
+};
 
-/** Benchmark monthly returns for the same months as the last `count` fund months. */
-export const benchmarkMonthly = (category: CategoryId, count: number): number[] =>
-  monthlyReturns(benchmarkSeries(category)).values.slice(-count);
+const months = new Map<string, { own: Series; both: { dates: string[]; fund: number[]; index: number[] } }>();
 
-/** Turns start-of-month weights into weights at the end of that month. */
-export function endWeights(holdings: Holding[], month: number): { holdings: Holding[]; cash: number } {
-  const returns = getMarket().securityReturns;
-  const grown = holdings.map(([i, w]): Holding => [i, w * (1 + returns[i][month])]);
-  const cash = Math.max(0, 1 - holdings.reduce((s, [, w]) => s + w, 0));
-  const total = cash + grown.reduce((s, [, w]) => s + w, 0);
-  return { holdings: grown.map(([i, w]): Holding => [i, w / total]).sort((a, b) => b[1] - a[1]), cash: cash / total };
+function monthsOf(id: string) {
+  if (!months.has(id)) {
+    const own = monthlyReturns(navSeries(id));
+    const index = monthlyReturns(benchmarkSeries(getFund(id).meta.category)).values;
+    // Both end on the same month, so the shorter one decides how far back they pair up.
+    const n = Math.min(own.values.length, index.length);
+    const tail = <T>(x: T[]) => x.slice(x.length - n);
+    months.set(id, { own, both: { dates: tail(own.dates), fund: tail(own.values), index: tail(index) } });
+  }
+  return months.get(id)!;
 }
 
-/** Holdings, benchmark weights and return for each of the last `count` months. */
-export function attributionMonths(id: string, count: number): AttributionMonth[] {
-  const fund = getFund(id);
-  const market = getMarket();
-  const returns = fundMonthly(id).values.slice(-count);
-  const first = market.monthEnds.length - count;
-  return fund.months.slice(-count).map((m, k) => ({
-    month: first + k,
-    fund: m.holdings,
-    benchmark: market.benchmarkWeights[fund.meta.category][first + k],
-    fundReturn: returns[k],
-  }));
-}
+export const fundMonthly = (id: string): Series => monthsOf(id).own;
+/** Returns of the fund and its index in the months both have. */
+export const pairedMonthly = (id: string) => monthsOf(id).both;

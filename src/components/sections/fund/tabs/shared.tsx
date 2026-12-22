@@ -1,13 +1,23 @@
 import type { ReactNode } from "react";
 import { EvidenceButton } from "@/components/evidence/EvidenceProvider";
 import type { Evidence } from "@/lib/evidence";
-import { pct } from "@/lib/format";
+import { day, pct } from "@/lib/format";
+import type { Series } from "@/types";
 
 /** Two cards side by side on wide screens. Give a card `xl:col-span-2` to fill the row. */
 export const TabGrid = ({ children }: { children: ReactNode }) => <div className="grid min-w-0 content-start gap-5 xl:grid-cols-2">{children}</div>;
 
 /** Shown in place of a chart, with the reason. */
 export const NotShown = ({ children }: { children: ReactNode }) => <p className="border-y border-line py-8">{children}</p>;
+
+/** Looks up a series by date; undefined on days it does not cover. */
+export const valueOn = (s: Series) => {
+  const byDate = new Map(s.dates.map((d, i) => [d, s.values[i]]));
+  return (date: string) => byDate.get(date);
+};
+/** Added to a note when the index line begins after the fund's. */
+export const lateIndex = (name: string, index: Series, start: string) =>
+  !index.dates.length ? ` There are no ${name} prices for this period.` : index.dates[0] > start ? ` ${name} prices begin on ${day(index.dates[0])}.` : "";
 
 export const wide = "xl:col-span-2";
 export const whole = (v: number) => pct(v, 0);

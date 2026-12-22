@@ -1,14 +1,14 @@
 {
   "name": "fundprism-web",
-  "version": "1.0.0",
-  "description": "Interactive mutual fund analysis website: 45+ charts, fund comparison and a calculation lab. Next.js, TypeScript, ECharts. No login, sample data.",
+  "version": "2.0.0",
+  "description": "Interactive mutual fund analysis website for Indian equity funds: rankings, risk, holdings, costs, comparison and a calculation lab. Next.js, TypeScript, ECharts. No login.",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "preview": "npx serve out",
-    "data": "tsx scripts/generate-data.ts",
+    "data": "tsx scripts/fetch-data.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },

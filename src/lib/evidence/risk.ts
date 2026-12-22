@@ -2,7 +2,7 @@ import type { Capture } from "@/lib/calculations/risk";
 import { RISK_FREE_RATE } from "@/lib/calculations/risk";
 import type { RiskData, RiskMeasures } from "@/lib/data/tabs/risk";
 import { day, duration, monthYear, num, pct, points, rupees } from "@/lib/format";
-import { after, gap, medianOf, rankedEvidence, two, type Evidence } from ".";
+import { after, gap, indexFacts, indexPoint, medianOf, rankedEvidence, two, type Evidence } from ".";
 
 const ROOT12 = Math.sqrt(12);
 const nav = (v: number) => num(v, 4);
@@ -90,34 +90,29 @@ export function stressEvidence(data: RiskData, i: number): Evidence {
   const r = data.stress[i];
   const base = { title: data.meta.name, method: "stress" };
   if (r.sensitivity) {
-    const [own, index] = r.sensitivity;
-    const debt = data.meta.assetClass === "debt";
+    const [own] = r.sensitivity;
     return {
       ...base, measure: `${r.name}, an estimate`, value: two(r.fund!),
       working: [
-        debt
-          ? { formula: "Estimate = −duration × rise in rates", filled: `−${num(own)} × 2.00% = ${two(r.fund!)}` }
-          : { formula: "Estimate = beta × market fall", filled: `${num(own, 3)} × ${after(-0.55)} = ${two(r.fund!)}` },
+        { formula: "Estimate = beta × market fall", filled: `${num(own, 3)} × ${after(r.benchmark!)} = ${two(r.fund!)}` },
       ],
       facts: [
-        debt ? ["Fund duration", `${num(own)} years`] : ["Fund beta", num(own, 3)],
-        debt ? ["Index duration", `${num(index)} years`] : ["Assumed index fall", two(-0.55)],
-        ["Same estimate for the index", two(r.benchmark)], ["On ₹1,00,000", `${rupees(100_000 * (1 + r.fund!))} left`],
+        ["Fund beta", num(own, 3)], ["Assumed index fall", two(r.benchmark!)], ["On ₹1,00,000", `${rupees(100_000 * (1 + r.fund!))} left`],
       ],
     };
   }
   const [from, to] = r.detail.split("|");
   if (r.fund === null || !r.navs) {
     return {
-      ...base, measure: r.name, value: "Too new", working: [{ formula: "Why there is no figure", filled: `The fund launched on ${day(data.meta.launchDate)}, after this event began.` }],
-      facts: [["Event", `${day(from)} to ${day(to)}`], [data.benchmarkName, two(r.benchmark)], ...(r.median === null ? [] : [["Category median", two(r.median)] as [string, string]])],
+      ...base, measure: r.name, value: "Too new", working: [{ formula: "Why there is no figure", filled: `Prices for this fund begin on ${day(data.meta.since)}, after this event began.` }],
+      facts: [["Event", `${day(from)} to ${day(to)}`], ...(r.benchmark === null ? [] : [[data.benchmarkName, two(r.benchmark)] as [string, string]]), ...(r.median === null ? [] : [["Category median", two(r.median)] as [string, string]])],
     };
   }
   return {
     ...rankedEvidence({
-      funds: r.peers, id: data.meta.id, measure: `${r.name}: return`, format: two, index: { name: data.benchmarkName, value: r.benchmark },
+      funds: r.peers, id: data.meta.id, measure: `${r.name}: return`, format: two, index: indexPoint(data.benchmarkName, r.benchmark),
       working: [{ formula: "Return = end NAV ÷ start NAV − 1", filled: `${nav(r.navs[1])} ÷ ${nav(r.navs[0])} − 1 = ${two(r.fund)}` }],
-      facts: [["Distance to median", gap(r.fund - r.median!)], [data.benchmarkName, two(r.benchmark)], ["Distance to index", gap(r.fund - r.benchmark)], ["Start NAV", `₹${nav(r.navs[0])} on ${day(from)}`], ["End NAV", `₹${nav(r.navs[1])} on ${day(to)}`]],
+      facts: [["Distance to median", gap(r.fund - r.median!)], ...indexFacts(data.benchmarkName, r.fund, r.benchmark), ["Start NAV", `₹${nav(r.navs[0])} on ${day(from)}`], ["End NAV", `₹${nav(r.navs[1])} on ${day(to)}`]],
       method: "stress",
     }),
   };
@@ -126,7 +121,7 @@ export function stressEvidence(data: RiskData, i: number): Evidence {
 export function binEvidence(data: RiskData, i: number): Evidence {
   const { bins, months } = data.histogram;
   const b = bins[i];
-  const dp = data.meta.assetClass === "debt" ? 2 : 0;
+  const dp = 0;
   // Counted in the same way as the bars: whole multiples of the bar width.
   const width = b.to - b.from;
   const slot = (v: number) => Math.floor(v / width + 1e-9);

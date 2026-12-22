@@ -6,35 +6,22 @@ import { median } from "@/lib/calculations/peers";
 import { RISK_FREE_RATE, capture, ratios, stdev, drawdown, type Capture, type Drawdown } from "@/lib/calculations/risk";
 import type { FundMeta, Series } from "@/types";
 import { benchmarkSeries, fundsIn, getFund, getMarket, navSeries } from "../load";
-import { benchmarkMonthly, endWeights, fundMonthly, trim, trimSeries } from "../monthly";
-
-/** Falls and rate rises built into the sample market. */
-const EVENTS = [
-  { name: "2018 sell-off", from: "2018-08-31", to: "2018-10-26" },
-  { name: "Early 2020 crash", from: "2020-02-19", to: "2020-04-17" },
-  { name: "2022 slump", from: "2022-01-17", to: "2022-06-17" },
-  { name: "2024–25 slide", from: "2024-09-30", to: "2025-03-04" },
-];
-
-/** Bond funds lose money when interest rates rise, not when shares fall. */
-const DEBT_EVENTS = [
-  { name: "Early 2020 crash", from: "2020-02-19", to: "2020-04-17" },
-  { name: "2021–22 rate rise", from: "2021-09-30", to: "2022-06-17" },
-  { name: "Early 2022, worst part", from: "2021-10-14", to: "2022-03-21" },
-];
+import { from, fundMonthly, pairedMonthly, trim, trimSeries } from "../monthly";
+import { lightFall } from "../overview";
 
 export interface StressRow {
   name: string;
   detail: string;
   fund: number | null;
-  benchmark: number;
+  /** null when the index began after the event. */
+  benchmark: number | null;
   median: number | null;
   modelled?: boolean;
   /** Fund NAV on both dates, for past events. */
   navs?: [start: number, end: number];
   /** Each fund's return in the event. */
   peers: { id: string; name: string; value: number }[];
-  /** Estimates only: beta or duration, of the fund and of its index. */
+  /** Estimates only: beta of the fund and of its index. */
   sensitivity?: [fund: number, benchmark: number];
 }
 
@@ -79,44 +66,71 @@ export interface RiskData {
   histogram: { bins: Bin[]; months: number; worst: number; best: number; skew: number };
   capture: Record<"36" | "all", Capture | null>;
   tail: Record<"day" | "month", Tail>;
+  /** Months that the fund and its index have in common. */
+  paired: number;
   stress: StressRow[];
-  stressNote: string;
 }
 
-const between = (s: Series, from: string, to: string): number | null => {
-  const a = indexOnOrBefore(s.dates, from);
+const between = (s: Series, start: string, to: string): number | null => {
+  const a = indexOnOrBefore(s.dates, start);
   return a < 0 ? null : s.values[indexOnOrBefore(s.dates, to)] / s.values[a] - 1;
 };
 
-/** Uses 36 months, or 12 for a fund too young for that. */
-function riskNow(id: string, own: Series, benchmark: number[]): RiskNow | null {
-  const months = [36, 12].find((n) => own.values.length >= n);
+/** Uses 36 months, or 12 when the fund or its index is too young for that. */
+function riskNow(id: string): RiskNow | null {
+  const own = pairedMonthly(id);
+  const months = [36, 12].find((n) => own.dates.length >= n);
   if (!months) return null;
-  const b = benchmark.slice(-months);
+  const f = own.fund.slice(-months);
+  const b = own.index.slice(-months);
+  const dates = own.dates.slice(-months);
   const index = ratios(b, RISK_FREE_RATE);
   const funds = fundsIn(getFund(id).meta.category).flatMap((p) => {
-    const f = fundMonthly(p.id).values.slice(-months);
-    if (f.length < months) return [];
-    const r = ratios(f, RISK_FREE_RATE);
-    return [{ id: p.id, name: p.name, cagr: r.cagr, volatility: r.volatility, sharpe: r.sharpe, alpha: alpha(f, b, RISK_FREE_RATE), beta: beta(f, b), trackingError: trackingError(f, b) }];
+    const x = pairedMonthly(p.id).fund.slice(-months);
+    if (x.length < months) return [];
+    const r = ratios(x, RISK_FREE_RATE);
+    return [{ id: p.id, name: p.name, cagr: r.cagr, volatility: r.volatility, sharpe: r.sharpe, alpha: alpha(x, b, RISK_FREE_RATE), beta: beta(x, b), trackingError: trackingError(x, b) }];
   });
-  const f = own.values.slice(-months);
-  const dates = own.dates.slice(-months);
   return { months, from: dates[0], to: dates[months - 1], funds, benchmark: { cagr: index.cagr, volatility: index.volatility, sharpe: index.sharpe }, correlation: (beta(f, b) * stdev(b)) / stdev(f) };
 }
 
-export function riskData(id: string): RiskData {
-  const { meta, months } = getFund(id);
-  const market = getMarket();
+/** The crash used for the estimate: about what Indian shares lost in 2008. */
+const SHOCK = -0.55;
+
+function stressRows(id: string): StressRow[] {
+  const { meta } = getFund(id);
   const nav = navSeries(id);
-  const full = benchmarkSeries(meta.category);
-  const benchmark: Series = { dates: nav.dates, values: full.values.slice(-nav.dates.length) };
+  const index = benchmarkSeries(meta.category);
+  const peers = fundsIn(meta.category).map((p) => ({ id: p.id, name: p.name, nav: navSeries(p.id) }));
+  const rows: StressRow[] = getMarket().events.map((e) => {
+    const all = peers.flatMap((p) => {
+      const value = between(p.nav, e.from, e.to);
+      return value === null ? [] : [{ id: p.id, name: p.name, value }];
+    });
+    const start = indexOnOrBefore(nav.dates, e.from);
+    return {
+      name: e.name, detail: `${e.from}|${e.to}`, peers: all, fund: between(nav, e.from, e.to), benchmark: between(index, e.from, e.to),
+      median: all.length ? median(all.map((p) => p.value)) : null,
+      navs: start < 0 ? undefined : [nav.values[start], nav.values[indexOnOrBefore(nav.dates, e.to)]],
+    };
+  });
+  const { fund, index: b } = pairedMonthly(id);
+  if (fund.length >= 12) {
+    const own = beta(fund.slice(-36), b.slice(-36));
+    rows.push({ name: "If the index fell 55%", detail: "", fund: Math.max(-1, own * SHOCK), benchmark: SHOCK, median: null, modelled: true, peers: [], sensitivity: [own, 1] });
+  }
+  return rows;
+}
+
+export function riskData(id: string): RiskData {
+  const { meta } = getFund(id);
+  const nav = navSeries(id);
+  const benchmark = from(benchmarkSeries(meta.category), nav.dates[0]);
   const f = fundMonthly(id);
-  const b = benchmarkMonthly(meta.category, f.values.length);
-  const debt = meta.assetClass === "debt";
+  const both = pairedMonthly(id);
 
   const roll = (window: number) => {
-    const r = rollingRisk(f, b, window, RISK_FREE_RATE);
+    const r = rollingRisk({ dates: both.dates, values: both.fund }, both.index, window, RISK_FREE_RATE);
     if (!r) return null;
     return Object.fromEntries(Object.entries(r).map(([k, v]) => [k, k === "dates" ? v : trim(v as number[])])) as unknown as RollingRisk;
   };
@@ -128,46 +142,19 @@ export function riskData(id: string): RiskData {
     };
   };
 
-  const peers = fundsIn(meta.category).map((p) => ({ id: p.id, name: p.name, nav: navSeries(p.id) }));
-  const stress: StressRow[] = (debt ? DEBT_EVENTS : EVENTS).map((e) => {
-    const all = peers.flatMap((p) => {
-      const value = between(p.nav, e.from, e.to);
-      return value === null ? [] : [{ id: p.id, name: p.name, value }];
-    });
-    const values = all.map((p) => p.value);
-    const start = indexOnOrBefore(nav.dates, e.from);
-    return { peers: all, navs: start < 0 ? undefined : [nav.values[start], nav.values[indexOnOrBefore(nav.dates, e.to)]], name: e.name, detail: `${e.from}|${e.to}`, fund: between(nav, e.from, e.to), benchmark: between(full, e.from, e.to)!, median: values.length ? median(values) : null };
-  });
-
-  let stressNote: string;
-  const last = market.monthEnds.length - 1;
-  if (debt) {
-    const duration = (h: [number, number][]) => h.reduce((s, [i, w]) => s + w * market.securities[i].duration!, 0);
-    const own = duration(endWeights(months[months.length - 1].holdings, last).holdings);
-    const index = duration(endWeights(market.benchmarkWeights[meta.category][last], last).holdings);
-    stress.push({ name: "If rates jumped 2 points", detail: "", fund: -own * 0.02, benchmark: -index * 0.02, median: null, modelled: true, peers: [], sensitivity: [own, index] });
-    stressNote = `The last row is an estimate, not history: duration of ${own.toFixed(1)} years × 2 points, before interest earned.`;
-  } else {
-    const window = Math.min(36, f.values.length);
-    const sensitivity = beta(f.values.slice(-window), b.slice(-window));
-    stress.push({ name: "2008-size crash", detail: "", fund: Math.max(-1, sensitivity * -0.55), benchmark: -0.55, median: null, modelled: true, peers: [], sensitivity: [sensitivity, 1] });
-    stressNote = `The last row is an estimate, not history: a 55% index fall × the fund’s recent beta of ${sensitivity.toFixed(2)}.`;
-  }
-
-  const dd = drawdown(nav);
   return {
     meta,
     benchmarkName: categoryById(meta.category).benchmarkName,
-    drawdown: { ...dd, series: trimSeries(dd.series, 4) },
+    drawdown: lightFall(drawdown(nav)),
     benchmarkDrawdown: trimSeries(drawdown(benchmark).series, 4),
-    now: riskNow(id, f, b),
+    now: riskNow(id),
     monthly: trimSeries(f, 6),
     falls: worstFalls(nav, 5),
     rolling: { "12": roll(12), "36": roll(36) },
-    histogram: { bins: histogram(f.values, debt ? 0.0025 : 0.02), months: f.values.length, worst: Math.min(...f.values), best: Math.max(...f.values), skew: skewness(f.values) },
-    capture: { "36": capture(nav, benchmark), all: capture(nav, benchmark, f.values.length) },
+    histogram: { bins: histogram(f.values, 0.02), months: f.values.length, worst: Math.min(...f.values), best: Math.max(...f.values), skew: skewness(f.values) },
+    capture: { "36": capture(nav, benchmark), all: both.dates.length > 36 ? capture(nav, benchmark, both.dates.length) : null },
+    paired: both.dates.length,
     tail: { day: tail(1), month: tail(21) },
-    stress,
-    stressNote,
+    stress: stressRows(id),
   };
 }

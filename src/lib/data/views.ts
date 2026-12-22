@@ -1,12 +1,10 @@
 import "server-only";
 import { categoryById } from "@/config/universe";
-import { attribution, type Attribution } from "@/lib/calculations/attribution";
 import { median, rankPeers, type Quartile } from "@/lib/calculations/peers";
 import { PERIODS, periodReturn, rollingReturns, type PeriodId } from "@/lib/calculations/returns";
-import { RISK_MONTHS, sharpe, volatility } from "@/lib/calculations/risk";
+import { RISK_MONTHS, capture, sharpe, volatility } from "@/lib/calculations/risk";
 import type { CategoryId, FundMeta, Series } from "@/types";
-import { benchmarkSeries, fundsIn, getFund, getMarket, navSeries } from "./load";
-import { attributionMonths } from "./monthly";
+import { benchmarkSeries, fundsIn, navSeries } from "./load";
 
 /** Data shaped for the screens. Everything here runs once, at build time. */
 
@@ -19,29 +17,34 @@ export interface BoardCell {
   startNav: number;
   endNav: number;
 }
+export type Cells = Record<PeriodId, BoardCell | null>;
 export interface BoardRow {
   fund: FundMeta;
-  cells: Record<PeriodId, BoardCell | null>;
+  cells: Cells;
 }
-/** Dates used for each period, and the index return over them. */
-export type PeriodInfo = Record<PeriodId, { from: string; to: string; benchmark: number }>;
+/** Dates used for each period, and the index return over them; null when the index is younger. */
+export type PeriodInfo = Record<PeriodId, { from: string; to: string; benchmark: number | null }>;
 export interface RiskPoint {
   id: string;
   name: string;
   ret: number;
   vol: number;
   sharpe: number;
-  aum: number;
+  aum: number | null;
   quartile: Quartile;
 }
+/** Everything about one category that its funds share. The browser loads it once. */
 export interface CategoryView {
   id: CategoryId;
+  benchmarkName: string;
   rows: BoardRow[];
   periods: PeriodInfo;
   risk: RiskPoint[];
+  captures: { id: string; name: string; up: number; down: number }[];
 }
 
 const views = new Map<CategoryId, CategoryView>();
+const short = (v: number) => Number(v.toFixed(6));
 
 export function categoryView(id: CategoryId): CategoryView {
   const cached = views.get(id);
@@ -49,16 +52,17 @@ export function categoryView(id: CategoryId): CategoryView {
   const funds = fundsIn(id);
   const navs = funds.map((f) => navSeries(f.id));
   const benchmark = benchmarkSeries(id);
-  const rows: BoardRow[] = funds.map((fund) => ({ fund, cells: {} as BoardRow["cells"] }));
-  const periods = {} as CategoryView["periods"];
+  const rows: BoardRow[] = funds.map((fund) => ({ fund, cells: {} as Cells }));
+  const periods = {} as PeriodInfo;
 
   for (const p of PERIODS) {
     const returns = navs.map((s) => periodReturn(s, p.months));
     const values = returns.map((r) => r?.value ?? null);
-    const b = periodReturn(benchmark, p.months)!;
-    periods[p.id] = { from: b.from, to: b.to, benchmark: b.value };
+    const index = periodReturn(benchmark, p.months);
+    const dates = index ?? returns.find((r) => r);
+    periods[p.id] = { from: dates?.from ?? "", to: dates?.to ?? "", benchmark: index?.value ?? null };
     rankPeers(values).forEach((r, i) => {
-      rows[i].cells[p.id] = r && { value: values[i]!, ...r, startNav: returns[i]!.startValue, endNav: returns[i]!.endValue };
+      rows[i].cells[p.id] = r && { value: short(values[i]!), ...r, gapToMedian: short(r.gapToMedian), startNav: returns[i]!.startValue, endNav: returns[i]!.endValue };
     });
   }
 
@@ -68,27 +72,16 @@ export function categoryView(id: CategoryId): CategoryView {
     const ratio = sharpe(navs[i]);
     const cell = rows[i].cells["3Y"];
     if (vol === null || !ret || ratio === null || !cell) return [];
-    return [{ id: f.id, name: f.name, ret: ret.value, vol, sharpe: ratio, aum: f.aum, quartile: cell.quartile }];
+    return [{ id: f.id, name: f.name, ret: short(ret.value), vol: short(vol), sharpe: short(ratio), aum: f.aum, quartile: cell.quartile }];
+  });
+  const captures = funds.flatMap((f, i) => {
+    const c = capture(navs[i], benchmark);
+    return c ? [{ id: f.id, name: f.name, up: short(c.up), down: short(c.down) }] : [];
   });
 
-  const view = { id, rows, periods, risk };
+  const view = { id, benchmarkName: categoryById(id).benchmarkName, rows, periods, risk, captures };
   views.set(id, view);
   return view;
-}
-
-/** What the evidence panel needs to explain any return in a category. */
-export interface PeerReturns {
-  benchmarkName: string;
-  periods: PeriodInfo;
-  funds: { id: string; name: string; ter: number; cells: BoardRow["cells"] }[];
-}
-export function peerReturns(id: CategoryId): PeerReturns {
-  const view = categoryView(id);
-  return {
-    benchmarkName: categoryById(id).benchmarkName,
-    periods: view.periods,
-    funds: view.rows.map(({ fund, cells }) => ({ id: fund.id, name: fund.name, ter: fund.ter, cells })),
-  };
 }
 
 const medians = new Map<string, Series>();
@@ -99,20 +92,16 @@ export function medianRolling(category: CategoryId, months: number, step: number
   if (!medians.has(key)) {
     const byDate = new Map<string, number[]>();
     for (const f of fundsIn(category)) {
-      const s = navSeries(f.id);
-      // Align every fund to the same sampling days, counted back from the last date.
-      const r = rollingReturns(s, months, step);
-      r.dates.forEach((d, i) => byDate.set(d, [...(byDate.get(d) ?? []), r.values[i]]));
+      // Every fund is sampled on the same days, counted back from the last date.
+      const r = rollingReturns(navSeries(f.id), months, step);
+      r.dates.forEach((d, i) => {
+        const list = byDate.get(d);
+        if (list) list.push(r.values[i]);
+        else byDate.set(d, [r.values[i]]);
+      });
     }
     const dates = [...byDate.keys()].sort();
     medians.set(key, { dates, values: dates.map((d) => median(byDate.get(d)!)) });
   }
   return medians.get(key)!;
-}
-
-/** Attribution over the last `months` full months; null when the fund is younger. */
-export function fundAttribution(id: string, months: number): Attribution | null {
-  const market = getMarket();
-  if (getFund(id).months.length < months) return null;
-  return attribution(attributionMonths(id, months), market.securityReturns, market.securities);
 }

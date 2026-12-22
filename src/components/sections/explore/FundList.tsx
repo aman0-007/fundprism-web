@@ -3,23 +3,28 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { categoryById } from "@/config/universe";
-import { crore, day, num } from "@/lib/format";
+import { crore, given, num } from "@/lib/format";
 import type { FundMeta } from "@/types";
+
+/** Rows shown before the reader asks for all of them. */
+const FIRST = 40;
 
 type SortKey = "name" | "aum" | "ter";
 
 export function FundList({ funds }: { funds: FundMeta[] }) {
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<SortKey>("name");
+  const [sort, setSort] = useState<SortKey>("aum");
+
+  const [all, setAll] = useState(false);
 
   const shown = useMemo(() => {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);
     return funds
       .filter((f) => {
-        const text = `${f.name} ${f.manager} ${categoryById(f.category).name}`.toLowerCase();
+        const text = `${f.name} ${f.amcName} ${categoryById(f.category).name}`.toLowerCase();
         return words.every((w) => text.includes(w));
       })
-      .sort((a, b) => (sort === "name" ? a.name.localeCompare(b.name) : sort === "aum" ? b.aum - a.aum : a.ter - b.ter));
+      .sort((a, b) => (sort === "name" ? a.name.localeCompare(b.name) : sort === "aum" ? (b.aum ?? 0) - (a.aum ?? 0) : (a.ter ?? 99) - (b.ter ?? 99)));
   }, [funds, query, sort]);
 
   return (
@@ -27,7 +32,7 @@ export function FundList({ funds }: { funds: FundMeta[] }) {
       <h2 className="text-2xl">Find a fund</h2>
       <div className="mt-5 flex flex-wrap items-end gap-4">
         <label className="min-w-0 flex-1 basis-64 text-sm font-medium sm:max-w-md">
-          Fund, category or manager
+          Fund, category or fund house
           <input
             type="search"
             value={query}
@@ -57,16 +62,19 @@ export function FundList({ funds }: { funds: FundMeta[] }) {
         </p>
       ) : (
         <ul className="card mt-6 px-5">
-          {shown.map((f) => (
+          {(all ? shown : shown.slice(0, FIRST)).map((f) => (
             <li key={f.id} className="grid grid-cols-2 gap-x-4 gap-y-1 border-b border-line py-3.5 text-sm last:border-0 md:grid-cols-[1.7fr_1fr_1fr_0.8fr_1.6fr] md:items-baseline">
               <Link href={`/funds/${f.id}/`} className="col-span-2 text-base font-semibold hover:text-brand hover:underline hover:underline-offset-4 md:col-span-1">{f.name}</Link>
               <span>{categoryById(f.category).name}</span>
-              <span className="text-right">{crore(f.aum)}</span>
-              <span className="md:text-right">{num(f.ter)}% a year</span>
-              <span className="text-right text-muted md:pl-6 md:text-left">{f.manager}, since {day(f.managerSince).split(" ")[2]}</span>
+              <span className="text-right">{given(f.aum, crore)}</span>
+              <span className="md:text-right">{given(f.ter, (v) => `${num(v)}% a year`)}</span>
+              <span className="text-right text-muted md:pl-6 md:text-left">{f.amcName}</span>
             </li>
           ))}
         </ul>
+      )}
+      {!all && shown.length > FIRST && (
+        <button type="button" onClick={() => setAll(true)} className="mt-4 min-h-11 rounded-card border border-field bg-paper px-5 font-semibold hover:border-brand hover:text-brand">Show all {shown.length} funds</button>
       )}
     </section>
   );

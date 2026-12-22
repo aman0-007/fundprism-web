@@ -4,19 +4,20 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { CopyLink } from "@/components/ui/CopyLink";
 import { FundSelect } from "@/components/ui/FundSelect";
+import { Loading } from "@/components/ui/Loading";
 import { NumberField } from "@/components/ui/NumberField";
 import { Segmented } from "@/components/ui/Segmented";
 import { fundHref } from "@/config/navigation";
-import { CATEGORIES, categoryById } from "@/config/universe";
-import { addMonths, indexOnOrBefore } from "@/lib/calculations/dates";
-import { useFiles, type LabFund, type LabMarket } from "@/lib/data/client";
+import { CATEGORIES, EXAMPLE_FUND, INDEXES, categoryById } from "@/config/universe";
+import { addMonths, indexOnOrBefore, isMonthOpen } from "@/lib/calculations/dates";
+import { FILES, useFiles, type MarketFile, type NavFile } from "@/lib/data/client";
 import { day } from "@/lib/format";
 import type { FundMeta, Series } from "@/types";
 import { CALCS, DEFAULTS, type CalcId, type InputId, type Inputs } from "./calculations";
-import { RESULTS, defaultShock, type LabData } from "./results";
+import { RESULTS, type LabData } from "./results";
 import { Unavailable } from "./Result";
 
-type Fund = Pick<FundMeta, "id" | "name" | "category" | "assetClass">;
+type Fund = Pick<FundMeta, "id" | "name" | "category">;
 interface Props {
   funds: Fund[];
   firstDate: string;
@@ -24,7 +25,7 @@ interface Props {
 }
 interface Choice {
   fund: string;
-  /** "index" for the fund's own index, "index:<category>" or a fund id. */
+  /** "index" for the fund's own index, "index:<code>" or a fund id. */
   versus: string;
   calc: CalcId;
   from: string;
@@ -49,7 +50,7 @@ function fromAddress(search: string, start: Choice, funds: Fund[], firstDate: st
   between("monthly", 100, 1e7);
   between("stepUp", 0, 50);
   between("rf", 0, 20);
-  between("shock", 0, 90);
+  between("shock", 5, 90);
   for (const [key, allowed] of [["window", "1 3 5"], ["confidence", "90 95 99"], ["horizon", "1 5 21"]] as const) {
     const v = q.get(key);
     if (v && allowed.split(" ").includes(v)) inputs[key] = v;
@@ -57,7 +58,7 @@ function fromAddress(search: string, start: Choice, funds: Fund[], firstDate: st
   const inRange = (d: string | null, fallback: string) => (isDate(d) && d >= firstDate && d <= start.to ? d : fallback);
   return {
     fund: known(q.get("fund")) ? q.get("fund")! : start.fund,
-    versus: known(versus) || (versus?.startsWith("index:") && CATEGORIES.some((c) => `index:${c.id}` === versus)) ? versus! : "index",
+    versus: known(versus) || (versus?.startsWith("index:") && INDEXES.some((x) => `index:${x.code}` === versus)) ? versus! : "index",
     calc: CALCS.find((c) => c.id === q.get("calc"))?.id ?? start.calc,
     from: inRange(q.get("from"), start.from),
     to: inRange(q.get("to"), start.to),
@@ -66,10 +67,9 @@ function fromAddress(search: string, start: Choice, funds: Fund[], firstDate: st
 }
 
 export function LabView({ funds, firstDate, asOf }: Props) {
-  const start: Choice = { fund: "satpura-flexi-cap", versus: "index", calc: "sip", from: addMonths(asOf, -60), to: asOf, inputs: DEFAULTS };
+  const start: Choice = { fund: EXAMPLE_FUND.id, versus: "index", calc: "sip", from: addMonths(asOf, -60), to: asOf, inputs: DEFAULTS };
   const [choice, setChoice] = useState(start);
   const [ready, setReady] = useState(false);
-  const [attempt, setAttempt] = useState(0);
   const set = (part: Partial<Choice>) => setChoice((c) => ({ ...c, ...part }));
   const setInput = (part: Partial<Inputs>) => setChoice((c) => ({ ...c, inputs: { ...c.inputs, ...part } }));
 
@@ -79,7 +79,6 @@ export function LabView({ funds, firstDate, asOf }: Props) {
   }, [funds, firstDate]);
 
   const fund = funds.find((f) => f.id === choice.fund)!;
-  const debt = fund.assetClass === "debt";
   const calc = CALCS.find((c) => c.id === choice.calc)!;
 
   // Keep the address in step, so the page can be bookmarked or shared.
@@ -91,21 +90,24 @@ export function LabView({ funds, firstDate, asOf }: Props) {
   }, [choice, ready, calc]);
 
   const otherFund = choice.versus.startsWith("index") ? null : choice.versus;
-  const files = useFiles<LabMarket | LabFund>(["/data/lab/market.json", `/data/lab/${choice.fund}.json`, ...(otherFund ? [`/data/lab/${otherFund}.json`] : [])], attempt);
+  const files = useFiles<MarketFile | NavFile>([FILES.market, FILES.fund(choice.fund, "nav"), ...(otherFund ? [FILES.fund(otherFund, "nav")] : [])]);
 
   const { data, problem, started } = useMemo((): { data: LabData | null; problem: string | null; started: string | null } => {
     if (files.status !== "ready") return { data: null, problem: null, started: null };
-    const [market, own, other] = files.data as [LabMarket, LabFund, LabFund | undefined];
-    const indexId = choice.versus === "index" ? fund.category : (choice.versus.replace("index:", "") as Fund["category"]);
-    const first = Math.max(own.startIndex, other?.startIndex ?? 0);
+    const [market, own, other] = files.data as [MarketFile, NavFile, NavFile | undefined];
+    const code = choice.versus === "index" ? categoryById(fund.category).benchmark : choice.versus.replace("index:", "");
+    const index = market.benchmarks[code];
+    const versus: [number[], number] = other ? [other.nav, other.startIndex] : [index.values, index.startIndex];
+    const first = Math.max(own.startIndex, versus[1]);
     const a = Math.max(first, indexOnOrBefore(market.dates, choice.from));
     const b = indexOnOrBefore(market.dates, choice.to);
     if (b - a < 21) return { data: null, started: null, problem: `Choose an end date at least a month after ${day(market.dates[a])}.` };
     const cut = (values: number[], startIndex: number, end = b): Series => ({ dates: market.dates.slice(a, end + 1), values: values.slice(a - startIndex, end + 1 - startIndex) });
     // Step back to the last month-end when the end date falls inside a month.
     let full = b;
-    while (full > a && full + 1 < market.dates.length && market.dates[full].slice(0, 7) === market.dates[full + 1].slice(0, 7)) full--;
-    const versus: [number[], number] = other ? [other.nav, other.startIndex] : [market.benchmarks[indexId], 0];
+    const month = market.dates[b].slice(0, 7);
+    const cutShort = b + 1 < market.dates.length ? market.dates[b + 1].startsWith(month) : isMonthOpen(market.dates[b]);
+    while (cutShort && full > a && market.dates[full].startsWith(month)) full--;
     return {
       problem: null,
       started: first > indexOnOrBefore(market.dates, choice.from) ? market.dates[first] : null,
@@ -115,12 +117,10 @@ export function LabView({ funds, firstDate, asOf }: Props) {
         fundMonths: cut(own.nav, own.startIndex, full),
         otherMonths: cut(...versus, full),
         fundName: fund.name,
-        otherName: otherFund ? funds.find((f) => f.id === otherFund)!.name : categoryById(indexId).benchmarkName,
-        duration: own.duration,
-        debt,
+        otherName: otherFund ? funds.find((f) => f.id === otherFund)!.name : INDEXES.find((x) => x.code === code)!.name,
       },
     };
-  }, [files, choice.from, choice.to, choice.versus, fund, otherFund, funds, debt]);
+  }, [files, choice.from, choice.to, choice.versus, fund, otherFund, funds]);
 
   const View = RESULTS[choice.calc];
   const span = [12, 36, 60, 120].find((m) => choice.to === asOf && choice.from === addMonths(asOf, -m));
@@ -135,14 +135,13 @@ export function LabView({ funds, firstDate, asOf }: Props) {
     horizon: <Pick label="Length of time" options={[["1", "One day"], ["5", "One week"], ["21", "One month"]]} value={choice.inputs.horizon} onChange={(horizon) => setInput({ horizon })} />,
     shock: (
       <NumberField
-        key={String(debt)}
-        label={debt ? "Rise in interest rates" : "Fall in the comparison"}
-        unit={debt ? "points" : "%"}
-        value={choice.inputs.shock || defaultShock(debt)}
+        label="Fall in the comparison"
+        unit="%"
+        value={choice.inputs.shock}
         onChange={(shock) => setInput({ shock })}
-        min={debt ? 0.25 : 5}
-        max={debt ? 10 : 90}
-        step={debt ? 0.25 : 5}
+        min={5}
+        max={90}
+        step={5}
       />
     ),
   };
@@ -153,15 +152,14 @@ export function LabView({ funds, firstDate, asOf }: Props) {
         <FundSelect
           funds={funds}
           value={choice.fund}
-          // A shock typed for shares makes no sense for bonds, and the other way round.
-          onChange={(id) => setChoice((c) => ({ ...c, fund: id, versus: c.versus === id ? "index" : c.versus, inputs: funds.find((f) => f.id === id)!.assetClass === fund.assetClass ? c.inputs : { ...c.inputs, shock: 0 } }))}
+          onChange={(id) => setChoice((c) => ({ ...c, fund: id, versus: c.versus === id ? "index" : c.versus }))}
         />
         <label className="block text-sm font-medium">
           Compare with
           <select value={choice.versus} onChange={(e) => set({ versus: e.target.value })} className={field}>
-            <option value="index">Its own index</option>
+            <option value="index">Its own index, {categoryById(fund.category).benchmarkName}</option>
             <optgroup label="Another index">
-              {CATEGORIES.filter((c) => c.id !== fund.category).map((c) => <option key={c.id} value={`index:${c.id}`}>{c.benchmarkName}</option>)}
+              {INDEXES.filter((x) => x.code !== categoryById(fund.category).benchmark).map((x) => <option key={x.code} value={`index:${x.code}`}>{x.name}</option>)}
             </optgroup>
             {CATEGORIES.map((c) => (
               <optgroup key={c.id} label={c.name}>
@@ -199,16 +197,10 @@ export function LabView({ funds, firstDate, asOf }: Props) {
           <p className="mt-2 text-muted">
             <Link href={fundHref(choice.fund, "overview")} className="font-medium text-ink underline underline-offset-4 hover:text-brand">{fund.name}</Link>
             {data && ` against ${data.otherName}, ${day(data.fund.dates[0])} to ${day(data.fund.dates.at(-1)!)}.`}
-            {started && ` One of them launched on ${day(started)}, so the calculation starts there.`}
+            {started && ` One of them has no prices before ${day(started)}, so the calculation starts there.`}
           </p>
         </div>
-        {files.status === "loading" && <p className="py-20 text-center text-muted">Loading fund prices</p>}
-        {files.status === "failed" && (
-          <Unavailable>
-            The fund prices did not load. Check your connection, then{" "}
-            <button type="button" onClick={() => setAttempt(attempt + 1)} className="font-semibold text-brand underline underline-offset-4">try again</button>.
-          </Unavailable>
-        )}
+        {files.status !== "ready" && <Loading files={files} what="fund prices" />}
         {problem && <Unavailable>{problem}</Unavailable>}
         {data && <View data={data} inputs={choice.inputs} />}
       </div>

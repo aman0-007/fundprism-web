@@ -143,3 +143,21 @@ export function skewness(x: number[]): number {
   const s = Math.sqrt(x.reduce((a, b) => a + (b - m) ** 2, 0) / n);
   return x.reduce((a, b) => a + ((b - m) / s) ** 3, 0) / n;
 }
+
+export interface GapSplit {
+  fund: number;
+  index: number;
+  riskFree: number;
+  beta: number;
+  /** Part of the gap that comes from holding more or less market risk than the index. */
+  marketRisk: number;
+  /** The rest: Jensen's alpha. */
+  alpha: number;
+}
+
+/** Splits the yearly gap between a fund and its index in two. The parts add up exactly. */
+export function splitGap(fund: number[], benchmark: number[], rf: number): GapSplit {
+  const index = yearly(benchmark);
+  const b = beta(fund, benchmark);
+  return { fund: yearly(fund), index, riskFree: rf, beta: b, marketRisk: (b - 1) * (index - rf), alpha: alpha(fund, benchmark, rf) };
+}

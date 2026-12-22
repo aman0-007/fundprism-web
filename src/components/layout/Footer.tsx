@@ -18,12 +18,12 @@ export function Footer() {
         </div>
         <div className="max-w-prose space-y-3 text-sm text-muted">
           <p>
-            Every fund, fund house, company, person and price on this site is invented. The data exists to show how the
-            analysis works and says nothing about any real investment.
+            Prices, assets and expense ratios are published by AMFI. Holdings come from the funds’ monthly lists. They
+            can contain errors, so check anything important with the fund house.
           </p>
-          <p><Link href="/methods/#data" className="underline underline-offset-4 hover:text-ink">How the sample data was made</Link></p>
+          <p><Link href="/methods/#data" className="underline underline-offset-4 hover:text-ink">Where the data comes from</Link></p>
           <p>
-            FundPrism explains performance. It does not recommend funds or give investment advice. Mutual fund
+            FundPrism explains performance. It does not recommend funds or give investment advice, and past returns say little about future ones. Mutual fund
             investments are subject to market risks; read all scheme related documents carefully.
           </p>
         </div>

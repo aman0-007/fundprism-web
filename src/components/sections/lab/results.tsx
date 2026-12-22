@@ -23,9 +23,6 @@ export interface LabData {
   otherMonths: Series;
   fundName: string;
   otherName: string;
-  /** Years; bond funds only. */
-  duration: number | null;
-  debt: boolean;
 }
 type Props = { data: LabData; inputs: Inputs };
 
@@ -148,7 +145,7 @@ function Rolling({ data, inputs }: Props) {
         { formula: "Repeat for a window ending every fifth trading day", filled: `${v.length} windows between ${day(r.a.dates[0])} and ${day(r.a.dates[last])}` },
       ]}
     >
-      <LineChart lines={lines} format={pct} axisFormat={data.debt ? pct : whole} zeroLine={!data.debt} height={380} label={`Rolling ${years}-year returns`} />
+      <LineChart lines={lines} format={pct} axisFormat={whole} zeroLine height={380} label={`Rolling ${years}-year returns`} />
     </Result>
   );
 }
@@ -273,7 +270,7 @@ function Deepest({ data, inputs }: Props) {
       ]}
       note="The data table lists the five deepest falls. The shaded stretch is the worst one."
     >
-      <LineChart lines={lines} format={pct} axisFormat={data.debt ? pct : whole} max={0} highlight={highlight} height={380} label="Fall from previous peak over time" />
+      <LineChart lines={lines} format={pct} axisFormat={whole} max={0} highlight={highlight} height={380} label="Fall from previous peak over time" />
     </Result>
   );
 }
@@ -322,12 +319,12 @@ function AtRisk({ data, inputs }: Props) {
   const level = Number(inputs.confidence) / 100;
   const r = useMemo(() => {
     const returns = horizonReturns(data.fund.values, days);
-    return returns.length < 100 ? null : { returns, tail: tailLoss(returns, level), other: tailLoss(horizonReturns(data.other.values, days), level), bins: histogram(returns, data.debt ? (days === 1 ? 0.001 : 0.0025) : days === 1 ? 0.005 : 0.02) };
+    return returns.length < 100 ? null : { returns, tail: tailLoss(returns, level), other: tailLoss(horizonReturns(data.other.values, days), level), bins: histogram(returns, days === 1 ? 0.005 : 0.02) };
   }, [data, days, level]);
   if (!r) return <Unavailable>This needs at least 100 past stretches to be meaningful. Choose an earlier start date.</Unavailable>;
   const { tail } = r;
   const span = { 1: "day", 5: "week", 21: "month" }[days]!;
-  const dp = data.debt || days === 1 ? 2 : 0;
+  const dp = days === 1 ? 2 : 0;
   const cut = -tail.var;
   const count = (v: number) => `${v} times`;
   const odds = level === 0.99 ? "99 of 100" : level === 0.95 ? "19 of 20" : "9 of 10";
@@ -367,36 +364,30 @@ function AtRisk({ data, inputs }: Props) {
   );
 }
 
-/** Suggested shock when none has been typed: 30% for shares, 2 points for bonds. */
-export const defaultShock = (debt: boolean) => (debt ? 2 : 30);
-
 function Stress({ data, inputs }: Props) {
   const m = useMonthly(data);
-  const shock = inputs.shock || defaultShock(data.debt);
-  if (!data.debt && m.a.length < 12) return <NeedMonths n={12} />;
-  const be = data.debt ? null : beta(m.a, m.b);
-  const loss = (s: number) => Math.max(-1, data.debt ? (-data.duration! * s) / 100 : (-be! * s) / 100);
+  if (m.a.length < 12) return <NeedMonths n={12} />;
+  const { shock } = inputs;
+  const be = beta(m.a, m.b);
+  const loss = (s: number) => Math.max(-1, (-be * s) / 100);
   const hit = loss(shock);
-  const steps = data.debt ? [0.5, 1, 1.5, 2, 3] : [10, 20, 30, 40, 55];
-  const all = [...new Set([...steps, shock])].sort((a, b) => a - b);
-  const name = (s: number) => (data.debt ? `+${s} pts` : `−${s}%`);
+  const all = [...new Set([10, 20, 30, 40, 55, shock])].sort((a, b) => a - b);
+  const name = (s: number) => `−${s}%`;
   const left = inputs.amount * (1 + hit);
   return (
     <Result
-      title={data.debt ? "Estimated effect of a rise in interest rates" : `Estimated effect of a fall in ${data.otherName}`}
-      reading={`If ${data.debt ? `rates rose ${shock} points` : `${data.otherName} fell ${shock}%`}, ${rupees(inputs.amount)} would become about ${rupees(left)}.`}
+      title={`Estimated effect of a fall in ${data.otherName}`}
+      reading={`If ${data.otherName} fell ${shock}%, ${rupees(inputs.amount)} would become about ${rupees(left)}.`}
       facts={[
         { label: "Estimated change", value: pct(hit) },
         { label: "Money lost", value: rupees(inputs.amount - left) },
-        data.debt ? { label: "Duration", value: `${num(data.duration!)} years`, note: "Sensitivity to rates" } : { label: "Beta used", value: num(be!), note: `From ${m.a.length} months` },
+        { label: "Beta used", value: num(be), note: `From ${m.a.length} months` },
         { label: "Rise needed to recover", value: hit > -1 ? pct(1 / (1 + hit) - 1) : "Not possible" },
       ]}
-      table={{ head: [data.debt ? "Rate rise" : "Market fall", "Fund estimate", `On ${rupees(inputs.amount)}`], rows: all.map((s) => [name(s), two(loss(s)), rupees(inputs.amount * (1 + loss(s)))]) }}
+      table={{ head: ["Market fall", "Fund estimate", `On ${rupees(inputs.amount)}`], rows: all.map((s) => [name(s), two(loss(s)), rupees(inputs.amount * (1 + loss(s)))]) }}
       working={[
-        data.debt
-          ? { formula: "Change = −duration × rise in rates", filled: `−${num(data.duration!)} × ${shock} points = ${two(hit)}, before any interest earned.` }
-          : { formula: "Change = beta × market fall", filled: `${num(be!)} × −${shock}% = ${two(hit)}` },
-        { formula: "This is an estimate, not a forecast", filled: data.debt ? "It assumes every rate rises equally and at once. It leaves out defaults." : "It assumes the fund keeps moving with the market as it did between your dates. In real crashes funds often move together more than usual." },
+        { formula: "Change = beta × market fall", filled: `${num(be)} × −${shock}% = ${two(hit)}` },
+        { formula: "This is an estimate, not a forecast", filled: "It assumes the fund keeps moving with the market as it did between your dates. In real crashes funds often move together more than usual." },
       ]}
       note="Modelled, not history."
     >
@@ -404,7 +395,7 @@ function Stress({ data, inputs }: Props) {
         categories={all.map(name)}
         series={[{ name: "Fund estimate", color: COLORS.fund, negativeColor: COLORS.below, values: all.map(loss) }]}
         format={pct}
-        axisFormat={data.debt ? pct : whole}
+        axisFormat={whole}
         showValues
         height={320}
         label="Estimated fund change for shocks of different sizes"

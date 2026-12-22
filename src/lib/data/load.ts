@@ -1,28 +1,33 @@
 import "server-only";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import type { CategoryId, FundData, FundMeta, Market, Series } from "@/types";
+import { categoryById } from "@/config/universe";
+import type { CategoryId, FundData, FundMeta, Industry, Market, Series } from "@/types";
 
-/** Reads the generated JSON while the site is being built. */
+/** Reads the files written by `npm run data`, while the site is being built. */
 const cache = new Map<string, unknown>();
-function read<T>(file: string): T {
-  if (!cache.has(file)) {
-    cache.set(file, JSON.parse(readFileSync(path.join(process.cwd(), "public/data", file), "utf8")));
-  }
-  return cache.get(file) as T;
+function once<T>(key: string, make: () => T): T {
+  if (!cache.has(key)) cache.set(key, make());
+  return cache.get(key) as T;
 }
+const read = <T>(file: string): T => once(file, () => JSON.parse(readFileSync(path.join(process.cwd(), "data", file), "utf8")));
 
 export const getMarket = () => read<Market>("market.json");
 export const getFunds = () => read<FundMeta[]>("funds.json");
 export const getFund = (id: string) => read<FundData>(`funds/${id}.json`);
+export const getIndustry = () => read<Industry>("industry.json");
 export const fundsIn = (category: CategoryId) => getFunds().filter((f) => f.category === category);
 
-export function navSeries(id: string): Series {
-  const f = getFund(id);
-  return { dates: getMarket().dates.slice(f.startIndex), values: f.nav };
-}
+export const navSeries = (id: string) =>
+  once(`nav:${id}`, (): Series => {
+    const f = getFund(id);
+    return { dates: getMarket().dates.slice(f.startIndex), values: f.nav };
+  });
 
-export function benchmarkSeries(category: CategoryId): Series {
-  const m = getMarket();
-  return { dates: m.dates, values: m.benchmarks[category] };
-}
+/** The category's index, from the first day it has a price. That can be later than the fund's. */
+export const benchmarkSeries = (category: CategoryId) =>
+  once(`index:${categoryById(category).benchmark}`, (): Series => {
+    const m = getMarket();
+    const b = m.benchmarks[categoryById(category).benchmark];
+    return { dates: m.dates.slice(b.startIndex), values: b.values };
+  });

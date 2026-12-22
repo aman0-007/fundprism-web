@@ -12,7 +12,7 @@ export interface Inputs {
   shock: number;
 }
 
-export const DEFAULTS: Inputs = { amount: 100_000, monthly: 10_000, stepUp: 0, rf: 6.5, window: "3", confidence: "95", horizon: "21", shock: 0 };
+export const DEFAULTS: Inputs = { amount: 100_000, monthly: 10_000, stepUp: 0, rf: 6.5, window: "3", confidence: "95", horizon: "21", shock: 30 };
 
 /** The calculations on offer, the question each answers and the inputs it uses. */
 export const CALCS: { id: CalcId; name: string; question: string; inputs: InputId[] }[] = [

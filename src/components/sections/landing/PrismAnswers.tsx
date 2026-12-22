@@ -2,17 +2,20 @@
 
 import Link from "next/link";
 import { useState, type FocusEvent, type PointerEvent } from "react";
+import { fundHref, type FundTab } from "@/config/navigation";
+import { EXAMPLE_FUND } from "@/config/universe";
 import { isFaded, place, RAYS, ROW } from "./prism";
 import motion from "./prism.module.css";
 import { PrismArt } from "./PrismArt";
 
+const example = (tab: FundTab) => fundHref(EXAMPLE_FUND.id, tab);
 /** What a visitor can find out, in the order the rays leave the prism. */
 const ANSWERS = [
   { title: "Where it ranks", text: "Against similar funds only", href: "/explore/" },
-  { title: "How steady it is", text: "Every period, not one good year", href: "/funds/satpura-flexi-cap/" },
-  { title: "How far it can fall", text: "The worst drops, and the way back", href: "/funds/satpura-flexi-cap/risk/" },
-  { title: "Why it won or lost", text: "Sectors, stock picks and costs", href: "/funds/satpura-flexi-cap/attribution/" },
-  { title: "What it costs you", text: "Fees next to every similar fund", href: "/funds/satpura-flexi-cap/flows/" },
+  { title: "How steady it is", text: "Every period, not one good year", href: example("overview") },
+  { title: "How far it can fall", text: "The worst drops, and the way back", href: example("risk") },
+  { title: "Why it won or lost", text: "The market, its style, or the manager", href: example("drivers") },
+  { title: "What it costs you", text: "Fees next to every similar fund", href: example("flows") },
 ];
 
 /** The prism and its five answers. Pointing at a ray or its answer fades the other four. */

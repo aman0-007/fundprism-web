@@ -2,7 +2,7 @@ import { COLORS, QUARTILE, sequentialColor } from "@/config/theme";
 import type { Quartile } from "@/lib/calculations/peers";
 import { pct } from "@/lib/format";
 
-/** Small still pictures for the landing page, drawn from the site's own sample data. */
+/** Small still pictures for the landing page, drawn from the site's own data. */
 
 const W = 320;
 const H = 150;
@@ -48,7 +48,7 @@ export function LinePreview({ main, other, label }: { main: number[]; other?: nu
 export function FallPreview({ values }: { values: number[] }) {
   const p = paths([values]);
   return (
-    <Frame label="A fund's falls from its highest point over ten years">
+    <Frame label="A fund's falls from its highest point">
       <Gridlines />
       <path d={`${p.d[0]} L${W - PAD} ${p.y(0)} L${PAD} ${p.y(0)} Z`} fill={COLORS.below} opacity="0.12" />
       <path d={p.d[0]} fill="none" stroke={COLORS.below} strokeWidth="2.25" strokeLinejoin="round" />
@@ -64,8 +64,9 @@ export function BridgePreview({ index, parts, fund }: { index: number; parts: nu
     level += v;
   }
   steps.push({ from: 0, to: fund, color: COLORS.ink });
-  const top = Math.max(...steps.flatMap((s) => [s.from, s.to]));
-  const y = (v: number) => H - PAD - (v / top) * (H - 2 * PAD);
+  const levels = steps.flatMap((s) => [s.from, s.to]);
+  const [lo, hi] = [Math.min(...levels), Math.max(...levels)];
+  const y = (v: number) => H - PAD - ((v - lo) / (hi - lo)) * (H - 2 * PAD);
   const w = (W - 2 * PAD) / steps.length;
   return (
     <Frame label="Steps from the index return to the fund return">

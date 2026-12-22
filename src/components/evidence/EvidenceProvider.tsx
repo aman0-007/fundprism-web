@@ -93,7 +93,7 @@ function Panel({ e, close }: { e: Evidence; close: () => void }) {
           <Link href={`/methods/#${e.method}`} className="font-medium text-brand underline underline-offset-4">Read the method</Link>
           {e.fundId && <Link href={fundHref(e.fundId, "overview")} onClick={close} className="font-medium text-brand underline underline-offset-4">Open this fund</Link>}
         </p>
-        <p className="text-sm text-muted">Sample data. Figures are rounded, so the last digit can differ by one.</p>
+        <p className="text-sm text-muted">Figures are rounded, so the last digit can differ by one.</p>
       </div>
     </div>
   );

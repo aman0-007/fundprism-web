@@ -49,7 +49,7 @@ export function ChartCard({ title, reading, controls, legend, table, note, metho
         {showTable && table ? <DataTable table={table} title={title} /> : children}
       </div>
       <div className="mt-4 flex items-center justify-between gap-4 border-t border-line pt-3 text-sm text-muted">
-        <p className="min-w-0">Sample data. {note} {method && <Link href={`/methods/#${method}`} className="whitespace-nowrap underline underline-offset-4 hover:text-ink">How this is calculated</Link>}</p>
+        <p className="min-w-0">{note} {method && <Link href={`/methods/#${method}`} className="whitespace-nowrap underline underline-offset-4 hover:text-ink">How this is calculated</Link>}</p>
         {table && (
           <button type="button" onClick={() => setShowTable(!showTable)} className="min-h-9 shrink-0 rounded-card border border-line px-3 font-medium text-ink hover:border-brand hover:text-brand">
             {showTable ? "View chart" : "View data"}

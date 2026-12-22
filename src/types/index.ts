@@ -1,83 +1,126 @@
 import type { RiskLevel } from "@/config/riskometer";
 
-export type CategoryId = "large-cap" | "flexi-cap" | "small-cap" | "corporate-bond";
-export type AssetClass = "equity" | "debt";
+export type CategoryId =
+  | "large-cap" | "large-mid-cap" | "mid-cap" | "small-cap" | "multi-cap"
+  | "flexi-cap" | "focused" | "value" | "contra" | "elss";
 
 export interface Category {
   id: CategoryId;
   name: string;
-  assetClass: AssetClass;
-  benchmarkId: CategoryId;
+  /** The category's name in the API. */
+  sebi: string;
+  /** Index the category is measured against, by its code in the API. */
+  benchmark: string;
   benchmarkName: string;
 }
 
-export interface Amc {
-  id: string;
-  name: string;
-}
-
-/** One line of the fund list. Small enough to load for every fund at once. */
+/** One line of the fund list. Figures nobody has published are null. */
 export interface FundMeta {
   id: string;
+  /** AMFI scheme code of the direct, growth plan. */
+  code: number;
   name: string;
-  amcId: string;
   amcName: string;
   category: CategoryId;
-  assetClass: AssetClass;
-  launchDate: string;
-  manager: string;
-  managerSince: string;
-  aum: number; // ₹ crore, latest month-end
-  ter: number; // % a year, latest month-end
-  riskometer: RiskLevel;
-  exitLoad: string;
-  minSip: number;
+  /** First day with a price in our data. Direct plans began in January 2013. */
+  since: string;
+  /** ₹ crore, average over the latest quarter, all plans of the fund. */
+  aum: number | null;
+  /** % a year. */
+  ter: number | null;
+  riskometer: RiskLevel | null;
+  exitLoad: string | null;
+  minSip: number | null;
+  lockIn: number | null;
 }
 
-/** [security index, weight at the start of the month as a fraction] */
+/** [position in Market.securities, weight as a fraction of the fund] */
 export type Holding = [number, number];
 
-export interface MonthRecord {
-  month: string; // month-end date
+export type CapSize = "large" | "mid" | "small";
+
+export interface Security {
+  name: string;
+  /** "other" covers foreign shares, trusts and fund units. */
+  kind: "equity" | "other";
+  cap: CapSize | null;
+  sector: string | null;
+}
+
+export interface Quarter {
+  /** Last day of the quarter. */
+  end: string;
   aum: number;
-  netFlow: number;
-  ter: number;
-  turnover: number; // trailing 12 months, %
-  cash: number; // weight at the start of the month
+  /** Estimated money from investors; null when it could not be worked out. */
+  flow: number | null;
+}
+
+export interface Portfolio {
+  asOf: string;
   holdings: Holding[];
+  /** Weights of what is not listed in `holdings`. */
+  debt: number;
+  cash: number;
+}
+
+export interface FactorExposure {
+  asOf: string;
+  months: number;
+  /** Share of the fund's monthly moves that the factors explain, 0 to 1. */
+  explained: number;
+  alpha: number;
+  factors: { id: string; beta: number; t: number }[];
 }
 
 export interface FundData {
   meta: FundMeta;
-  /** Index into Market.dates where this fund's NAV history starts. */
+  /** Position in Market.dates where this fund's prices start. */
   startIndex: number;
   nav: number[];
-  months: MonthRecord[];
+  quarters: Quarter[];
+  /** Expense ratio at each month-end, with the median of the category. */
+  ter: { dates: string[]; fund: number[]; median: (number | null)[] };
+  portfolio: Portfolio | null;
+  factors: FactorExposure | null;
 }
 
-export interface Security {
+/** Values start at `startIndex` in Market.dates and run to the last date. */
+export interface IndexHistory {
+  startIndex: number;
+  values: number[];
+}
+
+export interface MarketEvent {
   name: string;
-  assetClass: AssetClass;
-  sector: string;
-  cap?: "large" | "mid" | "small";
-  style?: "value" | "blend" | "growth";
-  pe?: number;
-  pb?: number;
-  rating?: "Sovereign" | "AAA" | "AA+" | "AA";
-  duration?: number; // years
-  yield?: number; // %
+  from: string;
+  to: string;
 }
 
 export interface Market {
   asOf: string;
+  /** Every trading day, oldest first. */
   dates: string[];
-  monthEnds: string[];
-  benchmarks: Record<CategoryId, number[]>;
+  benchmarks: Record<string, IndexHistory>;
   securities: Security[];
-  /** securityReturns[security][month], as a fraction */
-  securityReturns: number[][];
-  /** benchmarkWeights[category][month] = holdings at the start of that month */
-  benchmarkWeights: Record<CategoryId, Holding[][]>;
+  /** Latest index weights; an index without them is left out. */
+  constituents: Record<string, Holding[]>;
+  events: MarketEvent[];
+}
+
+/** Quarterly assets and flows of a fund house or a category. */
+export interface AssetGroup {
+  name: string;
+  /** Zero before it began. */
+  aum: number[];
+  /** Estimated money from investors, and the effect of prices; null when not known. */
+  flow: (number | null)[];
+  market: (number | null)[];
+}
+export interface Industry {
+  quarters: string[];
+  categories: AssetGroup[];
+  /** Fund houses over everything ("all") and inside each category. */
+  houses: Record<string, AssetGroup[]>;
 }
 
 export interface Series {

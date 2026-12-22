@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
-import type { Security, Series } from "@/types";
-import { attribution, contributions } from "./attribution";
-import { addMonths, indexOnOrBefore } from "./dates";
-import { alpha, beta, histogram, rollingRisk, skewness, tailLoss, trackingError, worstFalls } from "./market-risk";
+import type { AssetGroup, Series } from "@/types";
+import { addMonths, indexOnOrBefore, isMonthOpen } from "./dates";
+import { alpha, beta, histogram, rollingRisk, skewness, splitGap, tailLoss, trackingError, worstFalls } from "./market-risk";
 import { calendarYears, movingAverage, sip, xirr } from "./performance";
 import { rankPeers, quartileBands, quartileOf, splitAtLevel } from "./peers";
 import { monthlyReturns, periodReturn, rollingReturns } from "./returns";
 import { correlation, overlap } from "./compare";
-import { assetChange, houseShares, type FundAssets } from "./industry";
+import { assetChange, familyOf, houseShares } from "./industry";
 import { capture, drawdown, ratios, sharpe, volatility } from "./risk";
 
 /** Month-end series starting 31 Jan 2020 at 100. */
@@ -105,58 +104,6 @@ describe("peers", () => {
   });
 });
 
-describe("attribution", () => {
-  const securities: Security[] = [
-    { name: "A1", assetClass: "equity", sector: "A" },
-    { name: "A2", assetClass: "equity", sector: "A" },
-    { name: "B1", assetClass: "equity", sector: "B" },
-  ];
-  it("matches a hand-worked month", () => {
-    // Benchmark: A 50% at 10%, B 50% at 0% → 5%. Fund: A 80% in A1 at 12%, B 20% at 0%.
-    const returns = [[0.12], [0.08], [0]];
-    const a = attribution(
-      [{ fund: [[0, 0.8], [2, 0.2]], benchmark: [[0, 0.25], [1, 0.25], [2, 0.5]], month: 0, fundReturn: 0.095 }],
-      returns,
-      securities,
-    );
-    expect(a.benchmark).toBeCloseTo(0.05, 10);
-    expect(a.allocation).toBeCloseTo(0.3 * 0.05 + -0.3 * -0.05, 10);
-    expect(a.selection).toBeCloseTo(0.5 * 0.02, 10);
-    expect(a.interaction).toBeCloseTo(0.3 * 0.02, 10);
-    expect(a.residual).toBeCloseTo(-0.001, 10);
-    // The inputs kept for the evidence panel give the same effects back.
-    const s = a.sectors.find((x) => x.sector === "A")!;
-    const k = s.biggest;
-    expect(s).toMatchObject({ fundWeight: 0.8, benchmarkWeight: 0.5 });
-    expect((k.fundWeight - k.benchmarkWeight) * (k.benchmarkReturn - k.market)).toBeCloseTo(s.allocation, 12);
-    expect(k.fundWeight * (k.fundReturn - k.benchmarkReturn)).toBeCloseTo(s.selection + s.interaction, 12);
-  });
-  it("adds up exactly when linked over many months", () => {
-    const returns = [[0.12, -0.05, 0.02], [0.08, 0.01, -0.03], [0, 0.04, 0.06]];
-    const months = [0, 1, 2].map((month) => ({
-      fund: [[0, 0.7], [2, 0.25]] as [number, number][],
-      benchmark: [[0, 0.3], [1, 0.3], [2, 0.4]] as [number, number][],
-      month,
-      fundReturn: 0.7 * returns[0][month] + 0.25 * returns[2][month] - 0.001,
-    }));
-    const a = attribution(months, returns, securities);
-    expect(a.benchmark + a.allocation + a.selection + a.interaction + a.residual).toBeCloseTo(a.fund, 12);
-    const sum = (k: "allocation" | "selection" | "interaction") => a.sectors.reduce((t, x) => t + x[k], 0);
-    expect(sum("allocation")).toBeCloseTo(a.allocation, 12);
-    expect(sum("selection")).toBeCloseTo(a.selection, 12);
-    // Holdings explain the whole return except the 0.1% monthly cost.
-    const c = contributions(months, returns);
-    for (const x of c) expect(x.biggest.growth * x.biggest.weight * x.biggest.ownReturn).toBeCloseTo(x.biggest.value, 12);
-    let value = 1;
-    let costs = 0;
-    for (const m of months) {
-      costs += value * 0.001;
-      value *= 1 + m.fundReturn;
-    }
-    expect(c.reduce((t, x) => t + x.value, 0) - costs).toBeCloseTo(a.fund, 12);
-  });
-});
-
 describe("performance", () => {
   it("averages the last n values", () => {
     const m = movingAverage({ dates: ["a", "b", "c", "d"], values: [1, 2, 3, 6] }, 2);
@@ -245,12 +192,43 @@ describe("compare", () => {
 });
 
 describe("industry", () => {
-  const f = (id: string, aum: number[], flow: number[]): FundAssets => ({ id, name: id, amcId: id, amcName: id, category: "large-cap", aum, flow });
-  const funds = [f("a", [100, 150], [0, 30]), f("b", [100, 50], [0, -20])];
+  const g = (name: string, aum: number[], flow: (number | null)[], market: (number | null)[]): AssetGroup => ({ name, aum, flow, market });
+  const groups = [g("a", [100, 150], [null, 30], [null, 20]), g("b", [100, 50], [null, -20], [null, -30])];
   it("tracks market share and explains the change in assets", () => {
-    const s = houseShares(funds, 1);
-    expect(s[0]).toMatchObject({ amcId: "a", share: 0.75, change: 0.25, flow: 30 });
+    const s = houseShares(groups, 1);
+    expect(s[0]).toMatchObject({ name: "a", share: 0.75, change: 0.25, flow: 30 });
     expect(s.reduce((t, x) => t + x.change, 0)).toBeCloseTo(0, 12);
-    expect(assetChange(funds, 1)).toEqual({ opening: 200, closing: 200, flow: 10, market: -10 });
+    expect(assetChange(groups, 1)).toEqual({ opening: 200, closing: 200, flow: 10, market: -10, unsplit: 0 });
+  });
+  it("keeps unknown flows apart instead of counting them as zero", () => {
+    expect(assetChange([groups[0], g("new", [0, 40], [null, null], [null, null])], 1)).toEqual({ opening: 100, closing: 190, flow: 30, market: 20, unsplit: 40 });
+    expect(houseShares([g("new", [0, 40], [null, null], [null, null])], 1)[0].flow).toBeNull();
+  });
+  it("sorts the API's categories into families", () => {
+    const expected = { "Mid Cap Fund": "Share funds", ELSS: "Share funds", "Dividend Yield Fund": "Share funds", "Sectoral/Thematic Fund": "Share funds", "Index Fund - Equity": "Index funds and ETFs", "Gold ETF": "Index funds and ETFs", "FoF Overseas": "Index funds and ETFs", "Arbitrage Fund": "Mixed funds", "Dynamic Asset Allocation / Balanced Advantage Fund": "Mixed funds", "Banking and PSU Fund": "Debt funds", "Gilt Fund with 10 year Constant Duration": "Debt funds", "Liquid Fund": "Debt funds", "Retirement Fund": "Other", "Children's Fund": "Other" };
+    for (const [name, family] of Object.entries(expected)) expect(familyOf(name)).toBe(family);
+  });
+});
+
+describe("return drivers", () => {
+  it("splits the gap to the index into parts that add up", () => {
+    const index = [0.02, -0.01, 0.03, 0.01, -0.02, 0.04, 0.01, 0, 0.02, -0.03, 0.02, 0.01];
+    const fund = index.map((r, i) => 0.8 * r + (i % 2 ? 0.002 : 0.001));
+    const s = splitGap(fund, index, 0.065);
+    expect(s.beta).toBeCloseTo(0.8, 1);
+    expect(s.index + s.marketRisk + s.alpha).toBeCloseTo(s.fund, 12);
+  });
+});
+
+describe("months that are not over", () => {
+  it("knows when a month still has trading days to come", () => {
+    expect(isMonthOpen("2026-12-21")).toBe(true);
+    expect(isMonthOpen("2026-10-30")).toBe(false); // the 31st is a Saturday
+    expect(isMonthOpen("2026-11-30")).toBe(false);
+  });
+  it("leaves the running month out of monthly returns and marks the year as unfinished", () => {
+    const s = { dates: ["2025-12-31", "2026-10-30", "2026-11-30", "2026-12-21"], values: [100, 110, 121, 130] };
+    expect(monthlyReturns(s).dates).toEqual(["2026-10-30", "2026-11-30"]);
+    expect(calendarYears(s)[0]).toMatchObject({ year: 2026, partial: true, endValue: 130 });
   });
 });
