@@ -1,4 +1,5 @@
 import "server-only";
+import { categoryById } from "@/config/universe";
 import { attribution, type Attribution } from "@/lib/calculations/attribution";
 import { median, rankPeers, type Quartile } from "@/lib/calculations/peers";
 import { PERIODS, periodReturn, rollingReturns, type PeriodId } from "@/lib/calculations/returns";
@@ -15,11 +16,15 @@ export interface BoardCell {
   count: number;
   quartile: Quartile;
   gapToMedian: number;
+  startNav: number;
+  endNav: number;
 }
 export interface BoardRow {
   fund: FundMeta;
   cells: Record<PeriodId, BoardCell | null>;
 }
+/** Dates used for each period, and the index return over them. */
+export type PeriodInfo = Record<PeriodId, { from: string; to: string; benchmark: number }>;
 export interface RiskPoint {
   id: string;
   name: string;
@@ -32,7 +37,7 @@ export interface RiskPoint {
 export interface CategoryView {
   id: CategoryId;
   rows: BoardRow[];
-  periods: Record<PeriodId, { from: string; to: string }>;
+  periods: PeriodInfo;
   risk: RiskPoint[];
 }
 
@@ -48,11 +53,12 @@ export function categoryView(id: CategoryId): CategoryView {
   const periods = {} as CategoryView["periods"];
 
   for (const p of PERIODS) {
-    const values = navs.map((s) => periodReturn(s, p.months)?.value ?? null);
+    const returns = navs.map((s) => periodReturn(s, p.months));
+    const values = returns.map((r) => r?.value ?? null);
     const b = periodReturn(benchmark, p.months)!;
-    periods[p.id] = { from: b.from, to: b.to };
+    periods[p.id] = { from: b.from, to: b.to, benchmark: b.value };
     rankPeers(values).forEach((r, i) => {
-      rows[i].cells[p.id] = r && { value: values[i]!, ...r };
+      rows[i].cells[p.id] = r && { value: values[i]!, ...r, startNav: returns[i]!.startValue, endNav: returns[i]!.endValue };
     });
   }
 
@@ -68,6 +74,21 @@ export function categoryView(id: CategoryId): CategoryView {
   const view = { id, rows, periods, risk };
   views.set(id, view);
   return view;
+}
+
+/** What the evidence panel needs to explain any return in a category. */
+export interface PeerReturns {
+  benchmarkName: string;
+  periods: PeriodInfo;
+  funds: { id: string; name: string; ter: number; cells: BoardRow["cells"] }[];
+}
+export function peerReturns(id: CategoryId): PeerReturns {
+  const view = categoryView(id);
+  return {
+    benchmarkName: categoryById(id).benchmarkName,
+    periods: view.periods,
+    funds: view.rows.map(({ fund, cells }) => ({ id: fund.id, name: fund.name, ter: fund.ter, cells })),
+  };
 }
 
 const medians = new Map<string, Series>();

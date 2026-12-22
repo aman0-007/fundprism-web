@@ -22,7 +22,7 @@ export function ExploreView({ views }: { views: CategoryView[] }) {
       <div className="mt-8">
         <Segmented label="Category" options={CATEGORIES} value={category} onChange={setCategory} />
       </div>
-      {/* The key resets sorting and any open cell when the category changes. */}
+      {/* The key resets sorting when the category changes. */}
       <QuartileBoard key={category} view={view} />
 
       <div className="mt-8">

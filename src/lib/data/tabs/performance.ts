@@ -7,11 +7,12 @@ import { PERIODS, periodReturn } from "@/lib/calculations/returns";
 import type { CategoryId, FundMeta, Series } from "@/types";
 import { benchmarkSeries, fundsIn, getFund, navSeries } from "../load";
 import { benchmarkMonthly, fundMonthly, trim } from "../monthly";
-import { categoryView } from "../views";
+import { categoryView, peerReturns, type PeerReturns } from "../views";
 
 export interface PerformanceData {
   meta: FundMeta;
   benchmarkName: string;
+  peers: PeerReturns;
   nav: Series;
   /** Benchmark on the same dates as `nav`. */
   benchmark: number[];
@@ -58,6 +59,7 @@ export function performanceData(id: string): PerformanceData {
   return {
     meta,
     benchmarkName: categoryById(meta.category).benchmarkName,
+    peers: peerReturns(meta.category),
     nav: { dates: nav.dates, values: trim(nav.values, 3) },
     benchmark: trim(full.values.slice(-nav.dates.length), 2),
     trailing: PERIODS.map((p) => ({

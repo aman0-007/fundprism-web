@@ -9,13 +9,16 @@ export interface HeatRow {
 }
 
 /** Years down, months across. Colour strength follows the size of the number. */
-export function MonthHeatmap({ rows, limit, totalName, dp = 1 }: { rows: HeatRow[]; limit: number; totalName: string; dp?: number }) {
-  const cell = (v: number | null, max: number, key: string | number, name: string) => {
+export function MonthHeatmap({ rows, limit, totalName, dp = 1, onSelect }: { rows: HeatRow[]; limit: number; totalName: string; dp?: number; onSelect: (year: number, month: number) => void }) {
+  const cell = (v: number | null, max: number, year: number, key: number) => {
+    const name = `${MONTHS[key]} ${year}`;
     if (v === null) return <td key={key} className="bg-mist"><span className="sr-only">No data</span></td>;
     const c = heatColor(v / max);
     return (
-      <td key={key} title={`${name}: ${num(v * 100, 2)}%`} className="h-9 rounded-[3px] text-center" style={{ background: c.fill, color: c.text }}>
-        {num(v * 100, dp)}
+      <td key={key} title={`${name}: ${num(v * 100, 2)}%`} className="p-0">
+        <button type="button" aria-haspopup="dialog" aria-label={`${name}: ${num(v * 100, 2)}%`} onClick={() => onSelect(year, key)} className="h-9 w-full rounded-[3px] text-center hover:outline-2 hover:outline-ink" style={{ background: c.fill, color: c.text }}>
+          {num(v * 100, dp)}
+        </button>
       </td>
     );
   };
@@ -33,7 +36,7 @@ export function MonthHeatmap({ rows, limit, totalName, dp = 1 }: { rows: HeatRow
           {rows.map((r) => (
             <tr key={r.year}>
               <th scope="row" className="sticky left-0 z-10 bg-paper text-left font-medium">{r.year}</th>
-              {r.months.map((v, i) => cell(v, limit, i, `${MONTHS[i]} ${r.year}`))}
+              {r.months.map((v, i) => cell(v, limit, r.year, i))}
               {r.total === null ? <td className="bg-mist" /> : (
                 <td className="text-center font-bold">{num(r.total * 100, dp)}</td>
               )}

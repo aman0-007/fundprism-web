@@ -7,6 +7,7 @@ import { CaptureChart, type CapturePoint } from "@/components/charts/CaptureChar
 import { ChartCard } from "@/components/charts/ChartCard";
 import { LineChart } from "@/components/charts/LineChart";
 import { MatrixHeatmap } from "@/components/charts/MatrixHeatmap";
+import { EvidenceButton, useEvidence } from "@/components/evidence/EvidenceProvider";
 import { CopyLink } from "@/components/ui/CopyLink";
 import { Segmented } from "@/components/ui/Segmented";
 import { fundHref } from "@/config/navigation";
@@ -16,7 +17,8 @@ import { correlation, overlap } from "@/lib/calculations/compare";
 import { PERIODS, growthOf, lastMonths } from "@/lib/calculations/returns";
 import { useFiles, type LabFund, type LabMarket } from "@/lib/data/client";
 import type { CompareData, CompareFund } from "@/lib/data/compare";
-import { crore, day, num, pct, rupees } from "@/lib/format";
+import { returnEvidence, type Evidence } from "@/lib/evidence";
+import { crore, day, num, pct, points, rupees } from "@/lib/format";
 
 /** A chosen fund and the colour slot it keeps for as long as it is on the page. */
 export interface Picked {
@@ -73,7 +75,7 @@ export function CompareView({ data }: { data: CompareData }) {
       ) : (
         <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-5">
           <Growth picked={picked} />
-          <Summary picked={picked} />
+          <Summary picked={picked} data={data} />
           <Years picked={picked} />
           <Correlation picked={picked} data={data} />
           <Overlap picked={picked} data={data} />
@@ -124,7 +126,7 @@ function Growth({ picked }: { picked: Picked[] }) {
   );
 }
 
-function Summary({ picked }: { picked: Picked[] }) {
+function Summary({ picked, data }: { picked: Picked[]; data: CompareData }) {
   const mixed = new Set(picked.map((p) => p.fund.meta.category)).size > 1;
   const facts: [string, (f: CompareFund) => string][] = [
     ["Category", (f) => categoryById(f.meta.category).name],
@@ -139,7 +141,7 @@ function Summary({ picked }: { picked: Picked[] }) {
     <section className="rounded-card border border-line p-4 sm:p-5">
       <h3 className="text-lg">Side by side</h3>
       <p className="mt-1 max-w-prose text-sm text-muted">
-        Returns over one year are yearly averages. {mixed ? "These funds are in different categories, so compare the quartiles, not only the returns: each is ranked in its own category." : "Each quartile is the fund’s place in the category."}
+        Returns over one year are yearly averages. {mixed ? "These funds are in different categories, so compare the quartiles, not only the returns: each is ranked in its own category." : "Each quartile is the fund’s place in the category."} Select a return to see where it came from.
       </p>
       <div className="relative mt-4 overflow-x-auto" tabIndex={0} role="region" aria-label="Side by side table, scrolls sideways">
         <table className="w-full min-w-[42rem] text-sm">
@@ -162,7 +164,7 @@ function Summary({ picked }: { picked: Picked[] }) {
                   const c = fund.cells[period.id];
                   return (
                     <td key={fund.meta.id} className="px-3 py-2">
-                      {c ? <><span className="inline-block w-14 font-semibold">{pct(c.value)}</span><span className="rounded-[3px] px-1.5 py-0.5 text-xs font-bold" style={{ background: QUARTILE[c.quartile].fill, color: QUARTILE[c.quartile].text }}>Q{c.quartile}</span></> : <span className="text-muted">Too new</span>}
+                      {c ? <><span className="inline-block w-14 font-semibold"><EvidenceButton label={`${fund.meta.name}, ${period.id} return ${pct(c.value)}`} evidence={() => returnEvidence(data.peers[fund.meta.category], fund.meta.id, period.id)}>{pct(c.value)}</EvidenceButton></span><span className="rounded-[3px] px-1.5 py-0.5 text-xs font-bold" style={{ background: QUARTILE[c.quartile].fill, color: QUARTILE[c.quartile].text }}>Q{c.quartile}</span></> : <span className="text-muted">Too new</span>}
                     </td>
                   );
                 })}
@@ -226,7 +228,42 @@ function pairs(funds: CompareFund[], values: number[][]) {
 }
 const pairTable = (list: ReturnType<typeof pairs>, name: string, format: (v: number) => string) => ({ head: ["Pair", name], rows: list.map((p) => [`${p.a} and ${p.b}`, format(p.value)]) });
 
+/** Explains why two funds have the correlation shown. */
+function correlationEvidence(a: CompareFund, b: CompareFund, value: number, months: number): Evidence {
+  const x = a.monthly.slice(-months);
+  const y = b.monthly.slice(-months);
+  const together = x.filter((v, i) => v > 0 === y[i] > 0).length;
+  const gaps = x.map((v, i) => Math.abs(v - y[i]));
+  return {
+    measure: "Correlation", title: `${short(a)} and ${short(b)}`, value: num(value),
+    working: [
+      { formula: "Covariance of monthly returns ÷ (one fund’s standard deviation × the other’s)", filled: `From ${months} pairs of monthly returns = ${num(value)}` },
+      { formula: "What it means", filled: value > 0.8 ? "They rise and fall almost together, so holding both spreads little risk." : value > 0.4 ? "They often move the same way." : value > -0.2 ? "They have little link, so holding both spreads risk." : "They tend to move in opposite ways." },
+    ],
+    facts: [["Months in the same direction", `${together} of ${months}`], ["Average monthly gap", points(gaps.reduce((s, g) => s + g, 0) / months, 2).replace("+", "")], ["Widest monthly gap", points(Math.max(...gaps), 2).replace("+", "")]],
+    method: "correlation",
+  };
+}
+
+/** Lists the shared holdings that add up to an overlap. */
+function overlapEvidence(a: CompareFund, b: CompareFund, value: number, securities: string[]): Evidence {
+  const other = new Map(b.holdings);
+  const shared = a.holdings.flatMap(([i, w]) => (other.has(i) ? [{ name: securities[i], a: w, b: other.get(i)!, min: Math.min(w, other.get(i)!) }] : [])).sort((x, y) => y.min - x.min);
+  const top = shared[0];
+  return {
+    measure: "Shared holdings", title: `${short(a)} and ${short(b)}`, value: pct(value),
+    working: [
+      { formula: "Add up the smaller weight of every holding both funds own", filled: shared.length ? `${shared.slice(0, 3).map((s) => pct(s.min)).join(" + ")}${shared.length > 3 ? ` + ${shared.length - 3} more` : ""} = ${pct(value)}` : "No holding appears in both funds, so the total is 0%." },
+      ...(top ? [{ formula: `Largest: ${top.name}`, filled: `${pct(top.a)} and ${pct(top.b)}, so ${pct(top.min)} counts` }] : []),
+    ],
+    facts: [["Holdings in both", String(shared.length)], [`Held by ${short(a)}`, String(a.holdings.length)], [`Held by ${short(b)}`, String(b.holdings.length)]],
+    list: shared.length ? { heading: `All ${shared.length} shared holdings`, rows: shared.map((s): [string, string] => [s.name, `${pct(s.a)} and ${pct(s.b)}`]) } : undefined,
+    method: "overlap",
+  };
+}
+
 function Correlation({ picked, data }: { picked: Picked[]; data: CompareData }) {
+  const show = useEvidence();
   const { funds, names, control } = useScope(picked, data);
   const { values, months } = useMemo(() => {
     const months = Math.min(36, ...funds.map((f) => f.monthly.length));
@@ -240,14 +277,15 @@ function Correlation({ picked, data }: { picked: Picked[]; data: CompareData }) 
       reading={`Correlation of monthly returns. 1 means they always move together; near 0 means no link. ${low.value < 0.5 ? `${low.a} and ${low.b} spread risk best, at ${num(low.value)}.` : `Every pair is at least ${num(low.value)}, so holding all of them spreads little risk.`}`}
       controls={control}
       table={pairTable(list, "Correlation", (v) => num(v))}
-      note={`Last ${months} months. Closest pair: ${top.a} and ${top.b}, ${num(top.value)}.`}
+      note={`Select a cell for the detail. Last ${months} months. Closest pair: ${top.a} and ${top.b}, ${num(top.value)}.`}
     >
-      <MatrixHeatmap names={names} values={values} format={(v) => num(v)} max={1} label="Correlation table" />
+      <MatrixHeatmap names={names} values={values} format={(v) => num(v)} max={1} label="Correlation table" onSelect={(r, c) => show(correlationEvidence(funds[r], funds[c], values[r][c], months))} />
     </ChartCard>
   );
 }
 
 function Overlap({ picked, data }: { picked: Picked[]; data: CompareData }) {
+  const show = useEvidence();
   const { funds, names, control } = useScope(picked, data);
   const values = useMemo(() => funds.map((a) => funds.map((b) => overlap(a.holdings, b.holdings))), [funds]);
   const list = pairs(funds, values);
@@ -261,9 +299,9 @@ function Overlap({ picked, data }: { picked: Picked[]; data: CompareData }) {
       reading={top.value > 0.005 ? `Share of the portfolio two funds have in common. ${top.a} and ${top.b} overlap most, at ${pct(top.value, 0)}.` : "None of these funds hold anything in common."}
       controls={control}
       table={pairTable(list, "Shared holdings", (v) => pct(v))}
-      note={`Holdings on ${day(data.asOf)}. Adds up the smaller weight of every shared holding.`}
+      note={`Select a cell to see what is shared. Holdings on ${day(data.asOf)}. Adds up the smaller weight of every shared holding.`}
     >
-      <MatrixHeatmap names={names} values={values} format={(v) => pct(v, 0)} max={0.8} label="Overlap table" />
+      <MatrixHeatmap names={names} values={values} format={(v) => pct(v, 0)} max={0.8} label="Overlap table" onSelect={(r, c) => show(overlapEvidence(funds[r], funds[c], values[r][c], data.securities))} />
       {shared.length > 0 && (
         <div className="mt-5 max-w-2xl">
           <h4 className="text-sm font-semibold">Largest shared holdings of the closest pair</h4>

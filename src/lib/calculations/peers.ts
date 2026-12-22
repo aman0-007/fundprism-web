@@ -57,3 +57,25 @@ export function splitAtLevel(dates: string[], values: number[], level: number) {
   });
   return { above, below };
 }
+
+export interface Band {
+  quartile: Quartile;
+  from: number;
+  to: number;
+}
+
+/** Stretches of a value scale held by each quartile. Edges fall halfway between neighbours. */
+export function quartileBands(points: { value: number; quartile: Quartile }[]): Band[] {
+  const sorted = [...points].sort((a, b) => a.value - b.value);
+  const bands: Band[] = [];
+  sorted.forEach((p, i) => {
+    const last = bands[bands.length - 1];
+    if (last && last.quartile === p.quartile) last.to = p.value;
+    else {
+      const edge = i ? (sorted[i - 1].value + p.value) / 2 : p.value;
+      if (last) last.to = edge;
+      bands.push({ quartile: p.quartile, from: edge, to: p.value });
+    }
+  });
+  return bands;
+}

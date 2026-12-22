@@ -6,10 +6,12 @@ import { BarChart } from "@/components/charts/BarChart";
 import { ChartCard } from "@/components/charts/ChartCard";
 import { LineChart } from "@/components/charts/LineChart";
 import { RiskReturnChart } from "@/components/charts/RiskReturnChart";
+import { EvidenceButton, useEvidence } from "@/components/evidence/EvidenceProvider";
 import { Segmented } from "@/components/ui/Segmented";
 import { fundHref } from "@/config/navigation";
 import { COLORS, QUARTILE } from "@/config/theme";
 import type { PeersData } from "@/lib/data/tabs/peers";
+import { returnEvidence, yearEvidence } from "@/lib/evidence";
 import { crore, monthYear, num, pct, points } from "@/lib/format";
 import { NotShown, TabGrid, wide } from "./shared";
 
@@ -65,7 +67,10 @@ function RankOverTime({ data }: { data: PeersData }) {
 }
 
 function YearTable({ data }: { data: PeersData }) {
-  const { labels, rows } = data.years;
+  const show = useEvidence();
+  const { labels, rows, info } = data.years;
+  const explain = (id: string, i: number) =>
+    show(yearEvidence({ benchmarkName: data.peers.benchmarkName, label: labels[i], info: info[i], peers: rows.flatMap((r) => (r.cells[i] ? [{ id: r.id, name: r.name, cell: r.cells[i]! }] : [])) }, id));
   const own = rows.find((r) => r.id === data.meta.id)!;
   return (
     <ChartCard
@@ -73,7 +78,7 @@ function YearTable({ data }: { data: PeersData }) {
       title="Quartile in each calendar year" method="quartile"
       reading={own.counted ? `${data.meta.name} finished in the top half in ${own.topHalf} of ${own.counted} full year${own.counted === 1 ? "" : "s"}. The most consistent funds are listed first.` : `${data.meta.name} has not completed a calendar year yet. The most consistent funds are listed first.`}
       table={{ head: ["Fund", ...labels], rows: rows.map((r) => [r.name, ...r.cells.map((c) => (c ? `Q${c.quartile}, ${pct(c.value)}` : "Not running"))]) }}
-      note="Blank years are before the fund’s first full year."
+      note="Select a year to see where it came from. Blank years are before the fund’s first full year."
     >
       <div className="relative overflow-x-auto" tabIndex={0} role="region" aria-label="Quartile by year, scrolls sideways">
         <table className="w-full min-w-[44rem] table-fixed border-separate border-spacing-0.5 text-sm">
@@ -92,8 +97,10 @@ function YearTable({ data }: { data: PeersData }) {
                     {me ? <span className="block border-l-4 border-ink pl-2">{r.name}</span> : <Link href={fundHref(r.id, "peers")} className="underline underline-offset-4 hover:text-brand">{r.name}</Link>}
                   </th>
                   {r.cells.map((c, i) => c ? (
-                    <td key={labels[i]} title={`${r.name}, ${labels[i]}: ${pct(c.value)}, ranked ${c.rank}`} className="h-10 rounded-[3px] text-center font-semibold" style={{ background: QUARTILE[c.quartile].fill, color: QUARTILE[c.quartile].text }}>
-                      Q{c.quartile}
+                    <td key={labels[i]} title={`${r.name}, ${labels[i]}: ${pct(c.value)}, ranked ${c.rank}`} className="p-0">
+                      <button type="button" aria-haspopup="dialog" aria-label={`${r.name}, ${labels[i]}: Q${c.quartile}, ${pct(c.value)}`} onClick={() => explain(r.id, i)} className="h-10 w-full rounded-[3px] text-center font-semibold hover:outline-2 hover:outline-ink" style={{ background: QUARTILE[c.quartile].fill, color: QUARTILE[c.quartile].text }}>
+                        Q{c.quartile}
+                      </button>
                     </td>
                   ) : <td key={labels[i]} className="bg-mist"><span className="sr-only">Not running</span></td>)}
                 </tr>
@@ -107,6 +114,7 @@ function YearTable({ data }: { data: PeersData }) {
 }
 
 function GapToMedian({ data }: { data: PeersData }) {
+  const show = useEvidence();
   const dp = data.meta.assetClass === "debt" ? 2 : 1;
   const format = (v: number) => points(v, dp);
   return (
@@ -114,13 +122,14 @@ function GapToMedian({ data }: { data: PeersData }) {
       title="Distance from the category median" method="gap"
       reading="A rank can change on a tiny difference. This shows how big the gap really is, in percentage points."
       table={{ head: ["Period", "Gap", "Rank"], rows: data.periods.map((p) => [p.id, p.now ? points(p.now.gapToMedian, 2) : "Too new", p.now ? `${p.now.rank} of ${p.now.count}` : ""]) }}
-      note="A year, for periods over one year."
+      note="A year, for periods over one year. Select a bar to see where it came from."
     >
       <BarChart
         categories={data.periods.map((p) => p.id)}
         series={[{ name: "Fund minus median", color: COLORS.fund, negativeColor: COLORS.median, values: data.periods.map((p) => p.now?.gapToMedian ?? null) }]}
         format={format}
         showValues={false}
+        onSelect={(i) => show(returnEvidence(data.peers, data.meta.id, data.periods[i].id))}
         height={320}
         label="Gap between the fund and the category median over nine periods"
       />
@@ -153,7 +162,7 @@ function Movement({ data }: { data: PeersData }) {
               <tr key={p.id} className="border-b border-line">
                 <th scope="row" className="py-1.5 text-left font-semibold">{p.id}</th>
                 <td className="py-1.5">{p.before ? <>{chip(p.before.quartile)} <span className="ml-1">{p.before.rank} of {p.before.count}</span></> : <span className="text-muted">Not ranked</span>}</td>
-                <td className="py-1.5">{p.now ? <>{chip(p.now.quartile)} <span className="ml-1">{p.now.rank} of {p.now.count}</span></> : <span className="text-muted">Too new</span>}</td>
+                <td className="py-1.5">{p.now ? <>{chip(p.now.quartile)} <EvidenceButton className="ml-1" label={`${p.id}: ranked ${p.now.rank} of ${p.now.count}`} evidence={() => returnEvidence(data.peers, data.meta.id, p.id)}>{p.now.rank} of {p.now.count}</EvidenceButton></> : <span className="text-muted">Too new</span>}</td>
                 <td className="py-1.5 text-right">{change === null ? "" : change === 0 ? <span className="text-muted">Same</span> : change > 0 ? `▲ up ${change}` : `▼ down ${-change}`}</td>
               </tr>
             );

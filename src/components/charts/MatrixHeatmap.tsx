@@ -10,10 +10,11 @@ interface Props {
   /** Value that gets the strongest colour. */
   max: number;
   label: string;
+  onSelect: (row: number, column: number) => void;
 }
 
 /** Every item against every other. The diagonal is each one against itself, so it is left blank. */
-export function MatrixHeatmap({ names, values, format, max, label }: Props) {
+export function MatrixHeatmap({ names, values, format, max, label, onSelect }: Props) {
   return (
     <div className="relative overflow-x-auto" tabIndex={0} role="region" aria-label={`${label}, scrolls sideways`}>
       <table className="w-full table-fixed border-separate border-spacing-0.5 text-sm" style={{ minWidth: `${7 + names.length * 4.6}rem` }}>
@@ -31,8 +32,10 @@ export function MatrixHeatmap({ names, values, format, max, label }: Props) {
                 if (r === c) return <td key={column} className="bg-mist"><span className="sr-only">Same fund</span></td>;
                 const color = sequentialColor(values[r][c] / max);
                 return (
-                  <td key={column} title={`${row} and ${column}: ${format(values[r][c])}`} className="h-12 rounded-[3px] text-center font-semibold" style={{ background: color.fill, color: color.text }}>
-                    {format(values[r][c])}
+                  <td key={column} title={`${row} and ${column}: ${format(values[r][c])}`} className="p-0">
+                    <button type="button" aria-haspopup="dialog" aria-label={`${row} and ${column}: ${format(values[r][c])}`} onClick={() => onSelect(r, c)} className="h-12 w-full rounded-[3px] text-center font-semibold hover:outline-2 hover:outline-ink" style={{ background: color.fill, color: color.text }}>
+                      {format(values[r][c])}
+                    </button>
                   </td>
                 );
               })}

@@ -24,6 +24,8 @@ export interface PeriodReturn {
   value: number;
   from: string;
   to: string;
+  startValue: number;
+  endValue: number;
 }
 
 /** Return for a period ending at `endIndex`; null when there is not enough history. */
@@ -39,6 +41,8 @@ export function periodReturn(
     value: annualise(s.values[endIndex] / s.values[start], months),
     from: s.dates[start],
     to: end,
+    startValue: s.values[start],
+    endValue: s.values[endIndex],
   };
 }
 

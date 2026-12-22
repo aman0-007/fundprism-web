@@ -18,6 +18,10 @@ export interface YearReturn {
   value: number;
   /** True for the current year when it has not finished. */
   partial: boolean;
+  from: string;
+  to: string;
+  startValue: number;
+  endValue: number;
 }
 
 /** Return of every calendar year the series covers from its first day. */
@@ -29,6 +33,10 @@ export function calendarYears(s: Series): YearReturn[] {
     year: Number(s.dates[end].slice(0, 4)),
     value: s.values[end] / s.values[ends[k]] - 1,
     partial: s.dates[end].slice(5, 7) !== "12",
+    from: s.dates[ends[k]],
+    to: s.dates[end],
+    startValue: s.values[ends[k]],
+    endValue: s.values[end],
   }));
 }
 

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { EvidenceProvider } from "@/components/evidence/EvidenceProvider";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import "./globals.css";
@@ -16,9 +17,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-paper focus:p-3">
           Skip to content
         </a>
-        <Header />
-        <main id="main">{children}</main>
-        <Footer />
+        <EvidenceProvider>
+          <Header />
+          <main id="main">{children}</main>
+          <Footer />
+        </EvidenceProvider>
       </body>
     </html>
   );

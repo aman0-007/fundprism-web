@@ -3,10 +3,11 @@ import { capture } from "@/lib/calculations/risk";
 import { calendarYears } from "@/lib/calculations/performance";
 import type { BoardCell } from "@/lib/data/views";
 import type { PeriodId } from "@/lib/calculations/returns";
-import type { FundMeta, Holding } from "@/types";
+import { CATEGORIES } from "@/config/universe";
+import type { CategoryId, FundMeta, Holding } from "@/types";
 import { benchmarkSeries, getFund, getFunds, getMarket, navSeries } from "./load";
 import { endWeights, fundMonthly, trim } from "./monthly";
-import { categoryView } from "./views";
+import { categoryView, peerReturns, type PeerReturns } from "./views";
 
 export interface CompareFund {
   meta: FundMeta;
@@ -23,6 +24,7 @@ export interface CompareFund {
 export interface CompareData {
   funds: CompareFund[];
   securities: string[];
+  peers: Record<CategoryId, PeerReturns>;
   asOf: string;
 }
 
@@ -31,6 +33,7 @@ export function compareData(): CompareData {
   const last = market.monthEnds.length - 1;
   return {
     asOf: market.asOf,
+    peers: Object.fromEntries(CATEGORIES.map((c) => [c.id, peerReturns(c.id)])) as CompareData["peers"],
     securities: market.securities.map((s) => s.name),
     funds: getFunds().map((meta) => {
       const view = categoryView(meta.category);
@@ -41,7 +44,7 @@ export function compareData(): CompareData {
         meta,
         cells: view.rows.find((r) => r.fund.id === meta.id)!.cells,
         monthly: trim(fundMonthly(meta.id).values),
-        years: calendarYears(nav).map((y) => ({ ...y, value: Number(y.value.toFixed(5)) })),
+        years: calendarYears(nav).map((y) => ({ year: y.year, partial: y.partial, value: Number(y.value.toFixed(5)) })),
         holdings: endWeights(getFund(meta.id).months.at(-1)!.holdings, last).holdings.map(([i, w]): Holding => [i, Number(w.toFixed(5))]),
         capture: c && { up: c.up, down: c.down },
         volatility: risk?.vol ?? null,

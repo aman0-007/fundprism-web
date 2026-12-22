@@ -4,11 +4,13 @@ import { useMemo, useState } from "react";
 import { ChartCard } from "@/components/charts/ChartCard";
 import { LineChart } from "@/components/charts/LineChart";
 import { RiskReturnChart } from "@/components/charts/RiskReturnChart";
+import { EvidenceButton } from "@/components/evidence/EvidenceProvider";
 import { Segmented } from "@/components/ui/Segmented";
 import { COLORS } from "@/config/theme";
 import { RISK_FREE_RATE } from "@/lib/calculations/risk";
 import type { OverviewData } from "@/lib/data/overview";
-import { crore, day, num, pct } from "@/lib/format";
+import { rankedEvidence, returnEvidence, type Evidence } from "@/lib/evidence";
+import { crore, day, num, pct, rupees } from "@/lib/format";
 import { CaptureCard, CostCard, DrawdownCard, RiskometerCard } from "./cards";
 
 export function Overview({ data }: { data: OverviewData }) {
@@ -30,18 +32,48 @@ function Summary({ data }: { data: OverviewData }) {
   const { threeYear, oneYear, meta } = data;
   const main = threeYear ?? oneYear;
   const point = data.risk.find((p) => p.id === meta.id);
+  const peersNow = data.risk;
+  const sharpe = () =>
+    point
+      ? rankedEvidence({
+          funds: peersNow.map((p) => ({ id: p.id, name: p.name, value: p.sharpe })), id: meta.id, measure: "Sharpe ratio, last three years", format: (v) => num(v),
+          working: [{ formula: "Sharpe = (return a year − risk-free rate) ÷ volatility", filled: `(${pct(point.ret, 2)} − ${pct(RISK_FREE_RATE, 2)}) ÷ ${pct(point.vol, 2)} = ${num(point.sharpe)}` }],
+          facts: [["Return a year", pct(point.ret, 2)], ["Volatility", pct(point.vol, 2)], ["Based on", "36 monthly returns"]], method: "sharpe",
+        })
+      : null;
+  const cost = () =>
+    rankedEvidence({
+      funds: data.peers.funds.map((f) => ({ id: f.id, name: f.name, value: f.ter })), id: meta.id, measure: "Expense ratio, a year", format: (v) => `${num(v)}%`, lowerIsBetter: true,
+      working: [{ formula: "Taken from the NAV a little each day", filled: `On ₹1,00,000 this is about ${rupees(meta.ter * 1000)} a year` }],
+      facts: [["Ranked", "Cheapest fund first"]], method: "cost",
+    });
+  const fall = (): Evidence => {
+    const d = data.drawdown;
+    return {
+      measure: "Deepest fall from a high", title: meta.name, value: pct(d.max, 2),
+      working: [
+        { formula: "Fall = lowest NAV ÷ highest NAV before it − 1", filled: `${num(data.fallNav.trough, 4)} ÷ ${num(data.fallNav.peak, 4)} − 1 = ${pct(d.max, 2)}` },
+        { formula: "Rise needed to recover = 1 ÷ (1 + fall) − 1", filled: pct(1 / (1 + d.max) - 1, 2) },
+      ],
+      facts: [
+        ["Highest NAV before it", `₹${num(data.fallNav.peak, 4)} on ${day(d.peak)}`], ["Lowest NAV", `₹${num(data.fallNav.trough, 4)} on ${day(d.trough)}`],
+        ["Back to the old high", d.recovered ? day(d.recovered) : "Not yet"], [`${data.benchmarkName}, its own deepest fall`, pct(data.benchmarkDrawdown.max, 2)],
+      ],
+      method: "drawdown",
+    };
+  };
   const stats = [
-    { label: threeYear ? "3Y return a year" : "1Y return", value: pct(main.value), note: `${main.rank} of ${main.count} in category, Q${main.quartile}` },
-    { label: "Deepest fall", value: pct(data.drawdown.max), note: `Index ${pct(data.benchmarkDrawdown.max)}` },
-    { label: "Sharpe ratio, 3Y", value: point ? num(point.sharpe) : "Too new", note: point ? `Risk-free rate ${pct(RISK_FREE_RATE)}` : "Needs three years of history" },
-    { label: "Yearly cost", value: `${num(meta.ter)}%`, note: `Category median ${num(data.terMedian.values.at(-1)!)}%` },
+    { label: threeYear ? "3Y return a year" : "1Y return", value: pct(main.value), note: `${main.rank} of ${main.count} in category, Q${main.quartile}`, evidence: () => returnEvidence(data.peers, meta.id, threeYear ? "3Y" : "1Y") },
+    { label: "Deepest fall", value: pct(data.drawdown.max), note: `Index ${pct(data.benchmarkDrawdown.max)}`, evidence: fall },
+    { label: "Sharpe ratio, 3Y", value: point ? num(point.sharpe) : "Too new", note: point ? `Risk-free rate ${pct(RISK_FREE_RATE)}` : "Needs three years of history", evidence: point ? sharpe : undefined },
+    { label: "Yearly cost", value: `${num(meta.ter)}%`, note: `Category median ${num(data.terMedian.values.at(-1)!)}%`, evidence: cost },
   ];
   return (
     <dl className="grid grid-cols-2 gap-x-6 gap-y-5 xl:col-span-2 xl:grid-cols-4">
       {stats.map((s) => (
         <div key={s.label}>
           <dt className="text-sm text-muted">{s.label}</dt>
-          <dd className="wide text-3xl font-semibold">{s.value}</dd>
+          <dd className="wide text-3xl font-semibold">{s.evidence ? <EvidenceButton evidence={s.evidence}>{s.value}</EvidenceButton> : s.value}</dd>
           <dd className="text-sm text-muted">{s.note}</dd>
         </div>
       ))}

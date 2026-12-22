@@ -6,11 +6,13 @@ import { ChartCard } from "@/components/charts/ChartCard";
 import { LineChart } from "@/components/charts/LineChart";
 import { MedianChart } from "@/components/charts/MedianChart";
 import { MonthHeatmap } from "@/components/charts/MonthHeatmap";
+import { useEvidence } from "@/components/evidence/EvidenceProvider";
 import { Segmented } from "@/components/ui/Segmented";
 import { COLORS } from "@/config/theme";
 import { movingAverage, sip } from "@/lib/calculations/performance";
 import { median } from "@/lib/calculations/peers";
-import { growthOf, lastMonths, rollingReturns } from "@/lib/calculations/returns";
+import { returnEvidence, type Evidence } from "@/lib/evidence";
+import { PERIODS, growthOf, lastMonths, rollingReturns } from "@/lib/calculations/returns";
 import type { PerformanceData } from "@/lib/data/tabs/performance";
 import { MONTHS, day, monthYear, num, pct, points, rupees } from "@/lib/format";
 import { TabGrid, whole, wide } from "./shared";
@@ -77,6 +79,7 @@ function Growth({ data }: { data: PerformanceData }) {
 }
 
 function Trailing({ data }: { data: PerformanceData }) {
+  const show = useEvidence();
   const rows = data.trailing;
   const counted = rows.filter((r) => r.fund !== null);
   const ahead = counted.filter((r) => r.fund! > r.median).length;
@@ -84,7 +87,7 @@ function Trailing({ data }: { data: PerformanceData }) {
     <ChartCard
       className={wide}
       title="Returns up to today" method="return"
-      reading={`Ahead of the category median in ${ahead} of ${counted.length} periods. Periods over one year are yearly averages.`}
+      reading={`Ahead of the category median in ${ahead} of ${counted.length} periods. Periods over one year are yearly averages. Select a bar to see where it came from.`}
       legend={[{ name: data.meta.name, color: COLORS.fund }, { name: "Category median", color: COLORS.median }, { name: data.benchmarkName, color: COLORS.benchmark }]}
       table={{
         head: ["Period", "Fund", "Category median", "Index", "Fund minus median"],
@@ -101,6 +104,7 @@ function Trailing({ data }: { data: PerformanceData }) {
         ]}
         format={pct}
         axisFormat={whole}
+        onSelect={(i) => show(returnEvidence(data.peers, data.meta.id, PERIODS[i].id))}
         label="Returns to date over nine periods for the fund, category median and index"
       />
     </ChartCard>
@@ -171,37 +175,64 @@ function Sip({ data }: { data: PerformanceData }) {
   );
 }
 
+/** Explains one month of the fund, against its index and the fund's other months. */
+function monthEvidence(data: PerformanceData, year: number, month: number, excess: boolean): Evidence {
+  const pick = (rows: PerformanceData["monthly"]) => rows.find((r) => r.year === year)!.months[month]!;
+  const value = pick(data.monthly);
+  const gap = pick(data.excess);
+  const { dates, values } = data.nav;
+  const end = dates.findLastIndex((d) => d.startsWith(`${year}-${String(month + 1).padStart(2, "0")}`));
+  const start = dates.findLastIndex((d) => d < `${year}-${String(month + 1).padStart(2, "0")}-01`);
+  const rows = excess ? data.excess : data.monthly;
+  const all = rows.flatMap((r) => r.months.flatMap((v, m) => (v === null ? [] : [{ name: `${MONTHS[m]} ${r.year}`, value: v, own: r.year === year && m === month }])));
+  const own = excess ? gap : value;
+  const rank = 1 + all.filter((a) => a.value > own).length;
+  const format = excess ? (v: number) => points(v, 2) : (v: number) => pct(v, 2);
+  return {
+    measure: `${excess ? "Gap to the index" : "Return"} in ${MONTHS[month]} ${year}`, title: data.meta.name, value: format(own),
+    strip: { heading: "Against the fund’s other months", points: all, format, note: `Each dot is one month. This was number ${rank} of ${all.length}, best first.` },
+    working: [
+      { formula: "Return = end NAV ÷ start NAV − 1", filled: `${num(values[end], 3)} ÷ ${num(values[start], 3)} − 1 = ${pct(value, 2)}` },
+      { formula: "Gap = fund return − index return", filled: `${pct(value, 2)} − ${pct(value - gap, 2)} = ${points(gap, 2)}` },
+    ],
+    facts: [["Fund", pct(value, 2)], [data.benchmarkName, pct(value - gap, 2)], ["Start NAV", `₹${num(values[start], 3)} on ${day(dates[start])}`], ["End NAV", `₹${num(values[end], 3)} on ${day(dates[end])}`]],
+    method: excess ? "excess" : "return",
+  };
+}
+
 const heatTable = (rows: PerformanceData["monthly"], total: string) => ({
   head: ["Year", ...MONTHS, total],
   rows: rows.map((r) => [String(r.year), ...r.months.map((m) => (m === null ? "" : num(m * 100, 2))), r.total === null ? "" : num(r.total * 100, 2)]),
 });
 
 function MonthTable({ data }: { data: PerformanceData }) {
+  const show = useEvidence();
   const debt = data.meta.assetClass === "debt";
   return (
     <ChartCard
       className={wide}
       title="Return in every month, %" method="return"
-      reading={`${pct(data.losing, 0)} of months ended lower than they began. Blue months rose, orange months fell, and stronger colour means a bigger move.`}
+      reading={`${pct(data.losing, 0)} of months ended lower than they began. Blue months rose, orange months fell, and stronger colour means a bigger move. Select a month to see where it came from.`}
       table={heatTable(data.monthly, "Year total")}
       note="Year totals compound the months shown."
     >
-      <MonthHeatmap rows={data.monthly} limit={debt ? 0.015 : 0.1} dp={debt ? 2 : 1} totalName="Total" />
+      <MonthHeatmap rows={data.monthly} limit={debt ? 0.015 : 0.1} dp={debt ? 2 : 1} totalName="Total" onSelect={(y, m) => show(monthEvidence(data, y, m, false))} />
     </ChartCard>
   );
 }
 
 function ExcessTable({ data }: { data: PerformanceData }) {
+  const show = useEvidence();
   const debt = data.meta.assetClass === "debt";
   return (
     <ChartCard
       className={wide}
       title="Months the manager added or lost value, %" method="excess"
-      reading={`Fund return minus index return. The fund trailed its index in ${pct(data.beaten, 0)} of months.`}
+      reading={`Fund return minus index return. The fund trailed its index in ${pct(data.beaten, 0)} of months. Select a month for the detail.`}
       table={heatTable(data.excess, "Year gap")}
       note="The year gap compares compounded returns, so it is not the sum of the months."
     >
-      <MonthHeatmap rows={data.excess} limit={debt ? 0.003 : 0.025} dp={debt ? 2 : 1} totalName="Gap" />
+      <MonthHeatmap rows={data.excess} limit={debt ? 0.003 : 0.025} dp={debt ? 2 : 1} totalName="Gap" onSelect={(y, m) => show(monthEvidence(data, y, m, true))} />
     </ChartCard>
   );
 }

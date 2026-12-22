@@ -1,10 +1,11 @@
 import "server-only";
 import { rankPeers, type Quartile } from "@/lib/calculations/peers";
+import { calendarYears } from "@/lib/calculations/performance";
 import { monthEndIndexes } from "@/lib/calculations/dates";
 import { PERIODS, periodReturn, type PeriodId } from "@/lib/calculations/returns";
 import type { CategoryId, FundMeta } from "@/types";
-import { fundsIn, getFund, getMarket, navSeries } from "../load";
-import { categoryView, type BoardCell, type RiskPoint } from "../views";
+import { benchmarkSeries, fundsIn, getFund, getMarket, navSeries } from "../load";
+import { categoryView, peerReturns, type BoardCell, type PeerReturns, type RiskPoint } from "../views";
 import { categoryYears } from "./performance";
 
 export interface RankHistory {
@@ -15,10 +16,23 @@ export interface RankHistory {
   count: number[];
   quartiles: Record<Quartile, number>;
 }
+export interface YearCell {
+  value: number;
+  rank: number;
+  quartile: Quartile;
+  startNav: number;
+  endNav: number;
+}
+export interface YearTableData {
+  labels: string[];
+  info: { from: string; to: string; benchmark: number }[];
+  rows: { id: string; name: string; cells: (YearCell | null)[]; topHalf: number; counted: number }[];
+}
 export interface PeersData {
   meta: FundMeta;
   history: Record<"12" | "36" | "60", RankHistory | null>;
-  years: { labels: string[]; rows: { id: string; name: string; cells: ({ value: number; rank: number; quartile: Quartile } | null)[]; topHalf: number; counted: number }[] };
+  peers: PeerReturns;
+  years: YearTableData;
   periods: { id: PeriodId; now: BoardCell | null; before: { rank: number; count: number; quartile: Quartile } | null }[];
   risk: RiskPoint[];
   previousMonth: string;
@@ -69,9 +83,10 @@ export function peersData(id: string): PeersData {
   const all = categoryYears(category);
   const years = all.reduce((a, b) => (b.length > a.length ? b : a));
 
+  const benchmark = new Map(calendarYears(benchmarkSeries(category)).map((y) => [y.year, y.value]));
   const ranked = years.map(({ year }) => {
-    const values = all.map((y) => y.find((x) => x.year === year)?.value ?? null);
-    return rankPeers(values).map((r, i) => r && { value: values[i]!, rank: r.rank, quartile: r.quartile });
+    const found = all.map((y) => y.find((x) => x.year === year));
+    return rankPeers(found.map((y) => y?.value ?? null)).map((r, i): YearCell | null => r && { value: found[i]!.value, rank: r.rank, quartile: r.quartile, startNav: found[i]!.startValue, endNav: found[i]!.endValue });
   });
   const rows = funds.map((f, i) => {
     const cells = ranked.map((year) => year[i]);
@@ -84,8 +99,9 @@ export function peersData(id: string): PeersData {
   const ends = getMarket().monthEnds;
   return {
     meta,
+    peers: peerReturns(category),
     history: { "12": history(id, category, 12), "36": history(id, category, 36), "60": history(id, category, 60) },
-    years: { labels: years.map((y) => (y.partial ? `${y.year} so far` : String(y.year))), rows },
+    years: { labels: years.map((y) => (y.partial ? `${y.year} so far` : String(y.year))), info: years.map((y) => ({ from: y.from, to: y.to, benchmark: benchmark.get(y.year)! })), rows },
     periods: PERIODS.map((p) => ({ id: p.id, now: cells[p.id], before: rankTimeline(category, p.months).at(-2)!.ranks.get(id) ?? null })),
     risk: view.risk,
     previousMonth: ends[ends.length - 2],

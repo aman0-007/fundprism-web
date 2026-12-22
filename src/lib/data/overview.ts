@@ -7,7 +7,7 @@ import { capture, drawdown, type Capture, type Drawdown } from "@/lib/calculatio
 import type { FundMeta, Series } from "@/types";
 import { benchmarkSeries, fundsIn, getFund, navSeries } from "./load";
 import { trimSeries } from "./monthly";
-import { categoryView, medianRolling, type BoardCell, type RiskPoint } from "./views";
+import { categoryView, medianRolling, peerReturns, type BoardCell, type PeerReturns, type RiskPoint } from "./views";
 
 const WINDOWS = [12, 36, 60] as const;
 const STEP = 5; // one rolling window a week
@@ -22,6 +22,9 @@ export interface RollingSet {
 export interface OverviewData {
   meta: FundMeta;
   benchmarkName: string;
+  peers: PeerReturns;
+  /** NAV on the days the deepest fall started and ended. */
+  fallNav: { peak: number; trough: number };
   threeYear: BoardCell | null;
   oneYear: BoardCell;
   rolling: Record<string, RollingSet | null>;
@@ -47,6 +50,8 @@ export function overviewData(id: string): OverviewData {
   const benchmark = from(benchmarkSeries(meta.category), nav.dates[0]);
   const view = categoryView(meta.category);
   const cells = view.rows.find((r) => r.fund.id === id)!.cells;
+
+  const fall = drawdown(nav);
 
   const rolling: OverviewData["rolling"] = {};
   for (const w of WINDOWS) {
@@ -90,10 +95,12 @@ export function overviewData(id: string): OverviewData {
   return {
     meta,
     benchmarkName: categoryById(meta.category).benchmarkName,
+    peers: peerReturns(meta.category),
+    fallNav: { peak: nav.values[nav.dates.indexOf(fall.peak)], trough: nav.values[nav.dates.indexOf(fall.trough)] },
     threeYear: cells["3Y"],
     oneYear: cells["1Y"]!,
     rolling,
-    drawdown: light(drawdown(nav)),
+    drawdown: light(fall),
     benchmarkDrawdown: light(drawdown(benchmark)),
     risk: view.risk,
     capture: capture(nav, benchmark),

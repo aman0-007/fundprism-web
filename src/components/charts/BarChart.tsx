@@ -28,9 +28,11 @@ interface Props {
   showValues?: boolean;
   /** Tooltip heading, when it should say more than the axis label. */
   heading?: (index: number) => string;
+  /** Called with the category index when a bar is selected. */
+  onSelect?: (index: number) => void;
 }
 
-export function BarChart({ categories, series, format, axisFormat = format, label, height = 320, horizontal, stacked, showValues, heading }: Props) {
+export function BarChart({ categories, series, format, axisFormat = format, label, height = 320, horizontal, stacked, showValues, heading, onSelect }: Props) {
   const option = useMemo<EChartsOption>(() => {
     const names = { type: "category" as const, data: categories, ...lineAxis, inverse: horizontal, axisLabel: { ...lineAxis.axisLabel, color: COLORS.ink, interval: horizontal ? 0 : ("auto" as const) }, axisLine: { ...lineAxis.axisLine, onZero: false, show: !horizontal } };
     // Leaves room for value labels at both ends when bars run both ways.
@@ -63,10 +65,12 @@ export function BarChart({ categories, series, format, axisFormat = format, labe
         barCategoryGap: "28%",
         color: s.color,
         markLine: k === 0 ? { silent: true, symbol: "none", label: { show: false }, lineStyle: { color: COLORS.ink, type: "solid" as const, width: 1 }, data: [horizontal ? { xAxis: 0 } : { yAxis: 0 }] } : undefined,
-        data: s.values.map((v) => {
+        cursor: onSelect ? "pointer" : "default",
+        data: s.values.map((v, i) => {
           const down = v !== null && v < 0;
           const round = stacked ? 0 : 3;
           return {
+            id: String(i),
             value: v,
             itemStyle: {
               color: down ? (s.negativeColor ?? s.color) : s.color,
@@ -80,6 +84,6 @@ export function BarChart({ categories, series, format, axisFormat = format, labe
         }),
       })),
     };
-  }, [categories, series, format, axisFormat, horizontal, stacked, showValues, heading]);
-  return <EChart option={option} label={label} height={height} />;
+  }, [categories, series, format, axisFormat, horizontal, stacked, showValues, heading, !!onSelect]);
+  return <EChart option={option} label={label} height={height} onSelect={onSelect && ((id) => onSelect(Number(id)))} />;
 }
