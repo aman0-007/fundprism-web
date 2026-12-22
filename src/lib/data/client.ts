@@ -15,10 +15,13 @@ export interface LabFund {
   duration: number | null;
 }
 
+/** Next.js adds the sub-folder to links but not to fetch, so it is added here. */
+const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
 const cache = new Map<string, Promise<unknown>>();
 function load<T>(url: string): Promise<T> {
   if (!cache.has(url)) {
-    const request = fetch(url).then((r) => {
+    const request = fetch(BASE + url).then((r) => {
       if (!r.ok) throw new Error(`${r.status} for ${url}`);
       return r.json();
     });

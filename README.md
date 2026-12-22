@@ -1,5 +1,7 @@
 # FundPrism web
 
+**Live site:** https://aman0-007.github.io/fundprism-web/
+
 Interactive mutual fund analysis for Indian fund categories. Free, no login and no backend needed.
 **All funds, companies and prices are invented sample data.** Nothing here is investment advice.
 
@@ -34,8 +36,13 @@ npm run dev        # http://localhost:3000
 
 ## Publish it
 
-Run `npm run build` and upload the `out/` folder to any static host. On Netlify or
-Vercel, connect the repository; for Netlify use `npm run build` and publish `out`.
+**GitHub Pages:** `.github/workflows/pages.yml` tests, builds and publishes the site on every push to `main`.
+Turn it on once under Settings > Pages > Source > GitHub Actions.
+
+**Any other static host:** run `npm run build` and upload the `out/` folder.
+
+If the site lives in a sub-folder, set `NEXT_PUBLIC_BASE_PATH` when building, for example
+`NEXT_PUBLIC_BASE_PATH=/fundprism-web npm run build`. The workflow does this for you.
 
 ## Where things are
 
@@ -73,6 +80,3 @@ and a slump in 2022, shaped like the real ones but not copied from them.
 Replace the files in `public/data/` with the same shapes (see `src/types/index.ts`), then rebuild.
 Before publishing real funds, change the "Sample data" labels, the footer and the Methods page,
 and check the licence terms of your data source.
-
-If the site is served from a sub-folder, set `basePath` in `next.config.ts` and add the same
-prefix to the `/data/lab/` addresses in the Fund Lab and Compare pages.
