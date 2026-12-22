@@ -89,13 +89,10 @@ export function PrismArt({ active, pointAt }: { active: number | null; pointAt: 
     return () => watch.disconnect();
   }, []);
 
-  // On phones the prism is below the first screen, so its movement waits until it is in view.
+  // The movement runs only while the prism is in view. On phones it starts below the first screen.
   const [waiting, setWaiting] = useState(false);
   useEffect(() => {
-    const watch = new IntersectionObserver(([entry]) => {
-      setWaiting(!entry.isIntersecting);
-      if (entry.isIntersecting) watch.disconnect();
-    }, { threshold: 0.3 });
+    const watch = new IntersectionObserver(([entry]) => setWaiting(!entry.isIntersecting), { threshold: 0.3 });
     watch.observe(box.current!);
     return () => watch.disconnect();
   }, []);

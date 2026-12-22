@@ -1,8 +1,9 @@
 /*
- * Opening movement of the home page prism. It plays once: light comes in, the glass builds
- * itself, the rays grow out, then one pulse of light runs along each ray.
+ * Movement of the home page prism. The opening plays once: light comes in, the glass builds
+ * itself and the rays grow out. After that, pulses of light keep leaving the prism, one ray
+ * at a time.
  *
- * Every animation starts from a hidden state and ends at the element's normal look, so the
+ * Every opening animation starts from a hidden state and ends at the element's normal look, so the
  * drawing in PrismArt.tsx stays the single source of how the prism looks. globals.css turns
  * all of this off for people who prefer reduced motion.
  *
@@ -19,18 +20,24 @@
 
 .facet, .gem { transform-box: fill-box; transform-origin: center; }
 
-/* Hold everything, labels beside the prism included, until the prism is in view. */
+/* Hold everything, labels beside the prism included, while the prism is out of view. */
 .art[data-waiting] *, .art[data-waiting] ~ * .label { animation-play-state: paused; }
 
 /* Pointing at one ray or answer fades the rest. */
 .spoke, .label { transition: opacity 0.25s; }
 .spoke[data-faded], .label[data-faded] { opacity: 0.28; }
 
-/* Invisible except while it travels. The path has pathLength 1, so the dash is 14% of the ray. */
+/* No pulse on a faded ray, and none left standing still at the edge of the screen. */
+.spoke[data-faded] .pulse, .art[data-waiting] .pulse { visibility: hidden; }
+
+/*
+ * Each ray gets a pulse every 4.2s, and the next ray follows 0.7s later. The path has
+ * pathLength 1, so the dash is 14% of the ray.
+ */
 .pulse {
   opacity: 0;
   stroke-dasharray: 0.14 2;
-  animation: travel 0.9s ease-in-out calc(2.75s + var(--i) * 0.12s);
+  animation: travel 4.2s linear calc(2.75s + var(--i) * 0.7s) infinite;
 }
 
 /* The negative inset keeps soft shadows from being cut while the wipe runs. */
@@ -39,8 +46,9 @@
 @keyframes build { from { opacity: 0; transform: scale(0.6); } }
 @keyframes pop { from { opacity: 0; transform: scale(0); } }
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+/* The light travels during the first third of each turn, then rests. */
 @keyframes travel {
   from { opacity: 0; stroke-dashoffset: 0.14; }
-  25%, 75% { opacity: 0.85; }
-  to { opacity: 0; stroke-dashoffset: -1; }
+  6%, 26% { opacity: 0.85; }
+  32%, to { opacity: 0; stroke-dashoffset: -1; }
 }
