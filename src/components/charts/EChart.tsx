@@ -20,6 +20,8 @@ const SIZE = 0.94;
 
 /** How long the loader shows once a chart is on the screen, before the chart draws itself. */
 const LOADER_MS = 500;
+/** How long a chart takes to draw itself. */
+const DRAW_MS = 1200;
 /** Charts already drawn on this visit. Going back to one, or closing its data table, skips the loader. */
 const drawnBefore = new Set<string>();
 
@@ -48,6 +50,7 @@ export function EChart({ option, label, height = 340, onSelect, pick }: Props) {
   const frame = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const [drawn, setDrawn] = useState(false);
+  const settle = useRef(false);
   const chart = useRef<echarts.ECharts | null>(null);
   const select = useRef(onSelect);
   select.current = onSelect;
@@ -89,12 +92,21 @@ export function EChart({ option, label, height = 340, onSelect, pick }: Props) {
       const at = [e.offsetX, e.offsetY];
       return axis.current && c.containPixel({ gridIndex: 0 }, at) ? Math.round(c.convertFromPixel({ gridIndex: 0 }, at)[axis.current === "x" ? 0 : 1]) : null;
     };
+    // End labels move while lines are drawn. Laying the chart out once more afterwards moves apart any that ended up touching.
+    c.on("finished", () => {
+      if (!settle.current) return;
+      settle.current = false;
+      c.resize();
+    });
     c.getZr().on("click", (e) => {
       const i = category(e);
       if (i !== null) select.current?.(String(i));
     });
     c.getZr().on("mousemove", (e) => category(e) !== null && c.getZr().setCursorStyle("pointer"));
-    const watch = new ResizeObserver(() => c.resize());
+    // An observer also reports once at the start. Resizing then would cancel the drawing animation.
+    const watch = new ResizeObserver(([{ contentRect: r }]) => {
+      if (Math.round(r.width) !== Math.round(c.getWidth()) || Math.round(r.height) !== Math.round(c.getHeight())) c.resize();
+    });
     watch.observe(box.current!);
     return () => {
       watch.disconnect();
@@ -106,13 +118,14 @@ export function EChart({ option, label, height = 340, onSelect, pick }: Props) {
   useEffect(() => {
     if (!drawn) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    chart.current!.setOption({ animation: !still, animationDuration: 800, animationEasing: "cubicOut", ...option, series: [option.series ?? []].flat().map((x) => steady(x as { color?: unknown })) as never }, { notMerge: true });
+    settle.current = !still;
+    chart.current!.setOption({ animation: !still, animationDuration: DRAW_MS, animationEasing: "cubicInOut", ...option, series: [option.series ?? []].flat().map((x) => steady(x as { color?: unknown })) as never }, { notMerge: true });
   }, [option, drawn]);
 
   return (
     <div ref={frame} role="img" aria-label={label} style={{ height: Math.round(height * SIZE) }} className="relative w-full">
       {!drawn && <div className="absolute inset-0 grid place-items-center"><PrismLoader /></div>}
-      <div ref={box} className={`absolute inset-0 ${drawn ? "arrive" : ""}`} />
+      <div ref={box} className="absolute inset-0" />
     </div>
   );
 }

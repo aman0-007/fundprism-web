@@ -67,7 +67,7 @@ export function LineChart({ lines, format, axisFormat = format, label, height, z
         // Ranks jump from place to place, so their line is never curved.
         smooth: step || bands ? false : 0.3,
         smoothMonotone: "x",
-        endLabel: ends ? { show: true, ...textStyle, color: COLORS.ink, fontWeight: i === 0 ? 700 : 500, distance: 6, padding: [2, 0], formatter: () => format(l.series.values.at(-1)!) } : undefined,
+        endLabel: ends ? { show: true, ...textStyle, color: COLORS.ink, fontWeight: i === 0 ? 700 : 500, distance: 6, padding: [2, 0], valueAnimation: true, formatter: (p: { value?: unknown }) => format(Array.isArray(p.value) ? Number(p.value[1]) : l.series.values.at(-1)!) } : undefined,
         labelLayout: ends ? { moveOverlap: "shiftY" } : undefined,
         showSymbol: false,
         symbol: "circle",

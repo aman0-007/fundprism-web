@@ -51,6 +51,9 @@ export function WaterfallChart({ steps, format, stepFormat, axisFormat, label, h
         {
           type: "custom",
           encode: { x: 0, y: [1, 2] },
+          // Each step grows from where the one before it ended.
+          animationDuration: 450,
+          animationDelay: (i: number) => i * 280,
           data: bars.map((b, i) => [i, b.from, b.to]),
           markLine: { silent: true, symbol: "none", label: { show: false }, lineStyle: { color: COLORS.guide, type: "solid", width: 1 }, data: [{ yAxis: 0 }] },
           renderItem: (params: CustomSeriesRenderItemParams, api: CustomSeriesRenderItemAPI) => {
@@ -65,9 +68,10 @@ export function WaterfallChart({ steps, format, stepFormat, axisFormat, label, h
             return {
               type: "group",
               children: [
-                { type: "rect", shape: { x: x - w / 2, y: top, width: w, height: h, r: 4 }, style: { fill: colorOf(step) } },
+                { type: "rect", shape: { x: x - w / 2, y: top, width: w, height: h, r: 4 }, style: { fill: colorOf(step) }, enterFrom: { shape: { y: y0, height: 0 } } },
                 {
                   type: "text",
+                  enterFrom: { style: { opacity: 0 } },
                   style: {
                     text: (step.total ? format : stepFormat)(step.value), x, y: step.value < 0 ? top + h + 6 : top - 6,
                     align: "center", verticalAlign: step.value < 0 ? "top" : "bottom",
@@ -75,7 +79,7 @@ export function WaterfallChart({ steps, format, stepFormat, axisFormat, label, h
                   },
                 },
                 ...(i < bars.length - 1
-                  ? [{ type: "line" as const, shape: { x1: x + w / 2, y1, x2: x + slot - w / 2, y2: y1 }, style: { stroke: COLORS.muted, lineWidth: 1, lineDash: [3, 3] } }]
+                  ? [{ type: "line" as const, shape: { x1: x + w / 2, y1, x2: x + slot - w / 2, y2: y1 }, style: { stroke: COLORS.muted, lineWidth: 1, lineDash: [3, 3] }, enterFrom: { shape: { x2: x + w / 2 } } }]
                   : []),
               ],
             };

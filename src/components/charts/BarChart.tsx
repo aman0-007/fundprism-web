@@ -61,6 +61,9 @@ export function BarChart({ categories, series, format, axisFormat = format, labe
         emphasis: { disabled: true },
         name: s.name,
         stack: stacked ? "all" : undefined,
+        // Bars grow one after another, and all are done in about the time a line takes.
+        animationDuration: 650,
+        animationDelay: (i: number) => (i / Math.max(1, categories.length - 1)) * 550,
         barMaxWidth: horizontal ? 14 : 22,
         barGap: "18%",
         barCategoryGap: "28%",
