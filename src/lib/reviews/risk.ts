@@ -72,7 +72,7 @@ export function rollingRiskReview(r: RollingRisk, measure: Measure, data: RiskDa
   const rank = peers && own && peers.length > 1 && placeIn(peers.map((f) => f[measure]), own[measure], measure === "volatility");
   return say(
     `It has ranged from ${show(low)} in ${monthYear(r.dates[values.indexOf(low)])} to ${show(high)} in ${monthYear(r.dates[values.indexOf(high)])}.`,
-    values.length >= 24 && (place > 0.8 ? `Today’s ${show(now)} is near the top of that range.` : place < 0.2 ? `Today’s ${show(now)} is near the bottom of that range.` : `Today’s ${show(now)} is an ordinary reading for this fund.`),
+    values.length >= 24 && (place > 0.8 ? `Today’s ${show(now)} is higher than ${whole(place)} of its past readings.` : place < 0.2 ? `Today’s ${show(now)} is lower than ${whole(share(values, (v) => v > now))} of its past readings.` : `Today’s ${show(now)} is an ordinary reading for this fund.`),
     Math.abs(moved) > 0.25 && `${(moved > 0 ? RISING : FALLING)[measure]} over the last year.`,
     rank && (measure === "volatility" ? `${better(rank, "is calmer", "are calmer", "funds in its category")}.`
       : measure === "sharpe" || measure === "alpha" ? `It ranks ${rank.rank} of ${rank.count} in its category.`
