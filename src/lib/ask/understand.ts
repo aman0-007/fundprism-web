@@ -2,6 +2,7 @@ import { CHARTS } from "@/config/charts";
 import type { FundTab } from "@/config/navigation";
 import { CATEGORIES } from "@/config/universe";
 import type { CategoryId } from "@/types";
+import { factIn, themeIn } from "./missing";
 import type { AskFile, AskFund, Condition, Field, Filter, Intent, Mention, Understood } from "./types";
 
 /**
@@ -10,12 +11,15 @@ import type { AskFile, AskFund, Condition, Field, Filter, Intent, Mention, Under
  * It never makes up a figure, because it only chooses what to show.
  */
 
+const KINDS = ["large", "small", "multi", "flexi", "mid"];
 const CATEGORY_NAME = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.name]));
 
 /** Lower case, with the many spellings of the categories made one. */
 export const tidy = (s: string) =>
   s.toLowerCase().normalize("NFKD").replace(/[’']s\b/g, "").replace(/[’']/g, "")
-    .replace(/\b(large|mid|small|multi|flexi|flexy) ?-?caps?\b/g, "$1 cap").replace(/\bflexy\b/g, "flexi")
+    .replace(/\b([a-z]{3,6}?) ?-?caps?\b/g, (all, w: string) => { const kind = KINDS.find((k) => k === w) ?? KINDS.find((k) => slip(w, k)); return kind ? `${kind} cap` : all; })
+    // Names that many funds had before SEBI fixed the categories.
+    .replace(/\bblue ?chip\b|\btop 100\b/g, "large cap").replace(/\blong term equity\b/g, "elss").replace(/\bflexy\b/g, "flexi")
     .replace(/\blarge( cap)? ?(and|&|n) ?mid\b/g, "large mid").replace(/\btax[- ]?sav(er|ing)s?\b/g, "elss");
 const wordsOf = (s: string) => s.replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean);
 
@@ -27,8 +31,9 @@ const STOP = new Set(
     "explain mean means meaning define definition about value values number numbers chart charts graph graphs page tab fund funds mutual scheme schemes mf direct plan growth regular " +
     "good bad best better worst great top bottom high higher highest low lower lowest most least more less much many any all every each some other others one two three four five ten first last latest recent now today year years yr yrs month months day days week " +
     "return returns performance perform performing performed risk risky riskier safe safer cost costs costly cheap cheaper cheapest expense expenses ratio fee fees charge charges size big bigger biggest large larger largest small smaller smallest assets aum " +
-    "own owns owned owning hold holds holding holdings held stock stocks share shares company companies sector sectors portfolio invest invests invested investing investment buy buying sell money rank ranks ranking ranked category peers index market overlap common both together " +
-    "under over above below than within upto around near up down out into from since during indian sharpe alpha beta volatility volatile sip lumpsum nav rolling drawdown fall falls crash quartile really actually just also only very too quite doing going still even ever").split(" "),
+    "own owns owned owning hold holds holding holdings held stock stocks share shares company companies sector sectors portfolio invest invests invested investing investment buy buying sell money equity rank ranks ranking ranked category peers index market overlap common both together " +
+    "under over above below than within upto around near up down out into from since during indian sharpe alpha beta volatility volatile sip lumpsum nav rolling drawdown fall falls crash quartile really actually just also only very too quite doing going still even ever " +
+    "me ka ki ke ko se hai hain kya kaisa kaise kaisi kitna kitni kitne kaun kaunsa konsa accha acha achha sabse aur mein bhai sir batao bata dikhao").split(" "),
 );
 /** Category words: they narrow a search but do not name a fund on their own. */
 const GENERIC = new Set("cap large mid small multi flexi focused focus value contra elss".split(" "));
@@ -48,7 +53,7 @@ const cache = new WeakMap<AskFund, Names>();
 function namesOf(f: AskFund): Names {
   let n = cache.get(f);
   if (!n) {
-    const name = wordsOf(tidy(f.name)).filter((w) => w !== "fund");
+    const name = wordsOf(tidy(f.name)).filter((w) => w !== "fund" && w !== "equity");
     const amc = wordsOf(tidy(f.amcName)).filter((w) => w !== "mutual" && w !== "fund");
     const brand = [...new Set([...name, ...amc])].filter((w) => !GENERIC.has(w));
     const nameBrand = name.filter((w) => !GENERIC.has(w));
@@ -74,7 +79,7 @@ function fits(word: string, f: AskFund, loose: boolean): number {
   if (word.length >= 4 && n.brand.some((b) => b.startsWith(word))) return 1;
   if (word.length >= 3 && n.initials.some((i) => i.startsWith(word))) return 1;
   if (word.length >= 6 && n.brand.join("").includes(word)) return 1;
-  return loose && word.length >= 5 && n.brand.some((b) => slip(word, b)) ? 0.5 : 0;
+  return loose && word.length >= 4 && n.brand.some((b) => slip(word, b) && (word.length >= 5 || [...word].sort().join() === [...b].sort().join())) ? 0.5 : 0;
 }
 
 interface Found extends Mention {
@@ -119,8 +124,10 @@ const SPLIT = /,|;|\?|\.(?!\d)|&|\+|\/|\b(?:and|or|vs|versus|with|against|to)\b/
 
 export function findFunds(text: string, funds: AskFund[]): Found[] {
   const parts = text.split(SPLIT).map((p) => wordsOf(p).filter((w) => GENERIC.has(w) || !STOP.has(w)).filter((w) => w !== "small" && w !== "large" || new RegExp(`\\b${w} (cap|mid)\\b`).test(p)));
-  let found = parts.flatMap((p) => scan(p, funds, false));
-  if (!found.length) found = parts.flatMap((p) => scan(p, funds, true));
+  const exact = parts.map((p) => scan(p, funds, false));
+  // Misspelled names: anywhere when nothing was found, otherwise only beside a category word.
+  const none = exact.every((x) => !x.length);
+  const found = parts.flatMap((p, i) => (exact[i].length || !(none || (p.length > 1 && p.some((w) => GENERIC.has(w)))) ? exact[i] : scan(p, funds, true)));
   // "hdfc and quant flexi cap" means the flexi cap fund of both.
   const shared = found.map((m) => m.words.filter((w) => GENERIC.has(w))).find((w) => w.length);
   const seen = new Set<string>();
@@ -150,7 +157,7 @@ function findCompanies(text: string, companies: AskFile["companies"]): { words: 
   for (let length = Math.min(words.length, 5); length > 0; length--) {
     for (let start = 0; start + length <= words.length; start++) {
       const run = words.slice(start, start + length);
-      if (run.every((w) => WEAK.has(w) || GENERIC.has(w))) continue;
+      if (run.every((w) => WEAK.has(w) || GENERIC.has(w) || /^\d+$/.test(w))) continue;
       const short = run.join("");
       const matches = names.flatMap((n, i) => (run.every((w) => n.some((x) => x === w || (w.length >= 4 && x.startsWith(w)))) || (length === 1 && short.length >= 3 && n.map((x) => x[0]).join("") === short) ? [i] : []));
       const first = matches.filter((i) => names[i][0].startsWith(run[0]));
@@ -171,7 +178,7 @@ const measureIn = (t: string) => MEASURES.find(([r]) => r.test(t))?.[1] ?? null;
 
 const TAB_WORDS: [RegExp, FundTab][] = [
   [/\brisk(y|ier|s)?\b|\bsafe\b|volatil|draw ?down|\bbeta\b|sharpe|crash/, "risk"], [/\bhold(s|ings?)?\b|portfolio|stocks?|owns?\b|sectors?/, "portfolio"], [/\brank|peers?|quartile/, "peers"],
-  [/why|beat|trail|alpha|driver|style|factor/, "drivers"], [/\bflows?\b|\baum\b|assets|expense|\bcost|\bfees?\b/, "flows"], [/performance|returns?|\bsip\b|yearly|monthly/, "performance"],
+  [/why|beat|trail|alpha|driver|style|factor/, "drivers"], [/\bflows?\b|\baum\b|assets|expense|\bcost|\bfees?\b/, "flows"], [/performance|\bnav\b|returns?|\bsip\b|yearly|monthly/, "performance"],
 ];
 
 const ADVICE = /should i|shall i|(can|do) i (buy|sell|invest)|worth (it|buying|investing)|\b(buy|sell|recommend|suggest)\b|(to|for) invest(ing|ment)?\b|invest in|(best|good|right|which).*\bfor me\b|\bwill\b.*\b(go|rise|fall|grow|give|return|crash|double|be)\b|predict|forecast|multi ?bagger|next (year|month|week)|in (the )?future|target price|is it (a )?good (time|fund)/;
@@ -223,6 +230,29 @@ function categoryIn(t: string): CategoryId | null {
   return words.find(([r]) => r.test(t))?.[1] ?? null;
 }
 
+/** Every company asked about, when a question names more than one: "funds that own both TCS and Infosys". */
+function severalCompanies(t: string, { funds, companies }: AskFile): number[] {
+  const parts = t.split(/,|\band\b|\bboth\b|\bplus\b/).filter((p) => p.trim());
+  if (parts.length < 2) return [];
+  const named = parts.flatMap((p) => {
+    const c = findCompanies(p, companies);
+    return c.matches.length && c.words.length > Math.max(0, ...findFunds(p, funds).map((m) => m.words.length)) ? [c.matches[0]] : [];
+  });
+  return [...new Set(named)].slice(0, 4);
+}
+
+/** The word after a fund house that fits none of its funds: "HDFC Sunrise Fund". */
+function strangeName(t: string, found: Found[]): string | null {
+  if (!/\b(fund|scheme)\b/.test(t)) return null;
+  const words = wordsOf(t);
+  for (const m of found) {
+    if (m.words.some((w) => GENERIC.has(w))) continue;
+    const next = words[words.indexOf(m.words.at(-1)!) + 1];
+    if (next && next.length >= 4 && /[a-z]/.test(next) && !STOP.has(next) && !GENERIC.has(next) && !measureIn(next) && !TAB_WORDS.some(([r]) => r.test(next))) return `${m.words.join(" ")} ${next}`;
+  }
+  return null;
+}
+
 /** `before` is the funds of the last question, for "what about its risk". */
 export function understand(question: string, { funds, companies }: AskFile, before: string[] = []): Understood {
   const t = tidy(question);
@@ -234,6 +264,25 @@ export function understand(question: string, { funds, companies }: AskFile, befo
   const done = (intent: Intent): Understood => ({ ...intent, mentions: "id" in intent || "ids" in intent ? mentions : [], carried });
 
   if (ADVICE.test(t)) return done({ kind: "advice", ids: ids.slice(0, 4) });
+
+  // What there are no figures for comes first, so that the nearest fund is never shown in its place.
+  const theme = themeIn(t);
+  const houseOf = () => (found.length ? funds.find((f) => f.id === ids[0])!.amcName : null);
+  const missing = (about: "fund" | "sector" | "fact" | "name", what: string, id: string | null): Understood => ({ ...done({ kind: "missing", about, what, house: houseOf(), id }), mentions: [] });
+  const inCompany = theme !== null && company.words.length > 1 && theme.said.split(" ").some((w) => company.words.includes(w));
+  if (theme && !inCompany) {
+    // "HDFC Flexi Cap in pharma" is about a fund that is covered; "HDFC Pharma Fund" is not one.
+    const covered = found.find((m) => m.words.some((w) => GENERIC.has(w)));
+    const sector = theme.sector && (Boolean(covered) || carried || (/exposure|sectors?\b|allocation|stocks|companies|\bown|\bhold|invested in/.test(t) && !found.length));
+    return missing(sector ? "sector" : "fund", theme.name, sector ? (covered?.id ?? (carried ? ids[0] : null)) : null);
+  }
+  const fact = factIn(t);
+  if (fact) return missing("fact", fact, ids[0] ?? null);
+
+  if (OWNS.test(t) && /\bfunds?\b|\bwho\b|\bwhich\b/.test(t)) {
+    const several = severalCompanies(t, { funds, companies });
+    if (several.length > 1) return { ...done({ kind: "owners", companies: several, category: categoryIn(t) }), mentions: [] };
+  }
 
   // A company wins over a fund when it explains more of the words: "HDFC Bank" is not an HDFC fund.
   const fundWords = Math.max(0, ...found.map((m) => m.words.length));
@@ -247,23 +296,31 @@ export function understand(question: string, { funds, companies }: AskFile, befo
     if (rest.matches.length) return done({ kind: "company", company: rest.matches[0], others: rest.matches.slice(1, 5), id: ids[0] });
   }
 
+  const strange = strangeName(t, found);
+  if (strange) return missing("name", strange, null);
+
   const conditions = conditionsIn(t);
   const sort = sortIn(t);
   const category = categoryIn(t);
   const measure = measureIn(t);
   const plural = /\bfunds\b|\bschemes\b/.test(t);
   const similar = SIMILAR.test(t);
-  const compare = COMPARE.test(t);
+  // "HDFC Flexi Cap vs Nifty" is about one fund: its own charts already set it against its index.
+  const compare = COMPARE.test(t) && !(ids.length === 1 && /\b(nifty|sensex|index|benchmark)\b/.test(t));
 
   if (ids.length > 1 && !(similar && !compare && found.length === 1)) return done({ kind: "compare", ids: ids.slice(0, 4) });
   if (similar && ids.length) return done({ kind: "similar", id: ids[0] });
 
   // "HDFC funds" asks for a list, "HDFC Flexi Cap Fund" for one fund.
-  const house = plural && !compare && found.length === 1 && !carried ? funds.find((f) => f.id === ids[0])!.amcName : null;
+  const house = plural && (!compare || /\ball\b/.test(t)) && found.length === 1 && !carried ? funds.find((f) => f.id === ids[0])!.amcName : null;
   if (house) ids = [];
+  if (compare && !ids.length) {
+    const kinds = CATEGORIES.map((c) => c.id).filter((id) => t.split(SPLIT).some((p) => categoryIn(p) === id));
+    if (kinds.length > 1) return done({ kind: "categories", categories: kinds });
+  }
   if (!ids.length && (house || conditions.length || (sort && (category || plural || /\bfund\b/.test(t))) || (category && !measure))) {
     const periods = [...new Set(funds.flatMap((f) => Object.keys(f.returns)))];
-    const top = t.match(/\b(?:top|best|first|cheapest|largest) (\d{1,2})\b(?! ?-?(?:y|m))/);
+    const top = t.replace(/\b(one|two|three|five|six|seven|ten)\b/g, (w) => NUMBER_WORDS[w]).match(/\b(?:top|best|first|cheapest|largest) (\d{1,2})\b(?! ?-?(?:y|yrs?|years?|m|months?)\b)/);
     return { ...done({ kind: "list", filter: { category, house, period: periodIn(t, periods) ?? "3Y", conditions, sort: sort ?? { field: conditions[0]?.field ?? "return", descending: conditions[0] ? conditions[0].over : true }, top: top ? Number(top[1]) : null } }), mentions: [] };
   }
 

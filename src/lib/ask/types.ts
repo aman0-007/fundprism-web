@@ -60,6 +60,10 @@ export type Intent =
   | { kind: "explain"; method: string; id: string | null }
   /** Asks what to buy, or what will happen. */
   | { kind: "advice"; ids: string[] }
+  | { kind: "owners"; companies: number[]; category: CategoryId | null }
+  /** Clear, but there are no figures for it. `what` names it; `id` and `house` are what was recognised around it. */
+  | { kind: "missing"; about: "fund" | "sector" | "fact" | "name"; what: string; house: string | null; id: string | null }
+  | { kind: "categories"; categories: CategoryId[] }
   /** Clear except for the fund. */
   | { kind: "which" }
   | { kind: "unknown" };

@@ -94,6 +94,39 @@ describe("understand", () => {
     expect(a).toMatchObject({ kind: "fund", id: "hdfc-mid-cap" });
     expect(a.mentions[0].others).toEqual(["hdfc-flexi-cap", "hdfc-small-cap"]);
   });
+  it.each([
+    ["aditya birla sun life psu equity fund performance", "PSU", "Aditya Birla Sun Life Mutual Fund"], ["hdfc defence fund", "defence", "HDFC Mutual Fund"], ["quant nifty fifty index fund", "index", "Quant Mutual Fund"],
+    ["sbi psu", "PSU", "SBI Mutual Fund"], ["nippon india pharma fund", "pharma and healthcare", "Nippon India Mutual Fund"], ["gold etf", "index", null], ["hdfc balanced advantage fund", "hybrid", "HDFC Mutual Fund"],
+    ["compare hdfc defence fund and sbi psu fund", "PSU", "HDFC Mutual Fund"], ["axis nifty 50 fund", "index", "Axis Mutual Fund"],
+  ])("says a fund is not covered: %s", (q, what, house) => expect(ask(q)).toMatchObject({ kind: "missing", about: "fund", what, house, mentions: [] }));
+  it("does not guess at a sector, a fact or a strange name", () => {
+    expect(ask("funds with highest exposure to it sector")).toMatchObject({ kind: "missing", about: "sector", id: null });
+    expect(ask("how much of hdfc flexi cap is in pharma")).toMatchObject({ kind: "missing", about: "sector", id: "hdfc-flexi-cap" });
+    expect(ask("exit load of hdfc flexi cap")).toMatchObject({ kind: "missing", about: "fact", what: "exit load", id: "hdfc-flexi-cap" });
+    expect(ask("hdfc sunrise fund")).toMatchObject({ kind: "missing", about: "name", what: "hdfc sunrise" });
+  });
+  it("still reads an index as a yardstick", () => {
+    expect(ask("did hdfc flexi cap beat nifty 500")).toMatchObject({ kind: "fund", id: "hdfc-flexi-cap", tab: "drivers" });
+    expect(ask("hdfc flexi cap vs nifty 50")).toMatchObject({ kind: "fund", id: "hdfc-flexi-cap" });
+    expect(ask("performance of hdfc flexi cap against nifty")).toMatchObject({ kind: "fund", id: "hdfc-flexi-cap" });
+  });
+  it("finds funds that own several companies", () => {
+    expect(ask("funds that own both hdfc bank and infosys")).toMatchObject({ kind: "owners", companies: [0, 2] });
+    expect(ask("which funds hold tcs, infosys and itc")).toMatchObject({ kind: "owners", companies: [3, 2, 4] });
+    expect(ask("which funds own larsen and toubro")).toMatchObject({ kind: "company", company: 5 });
+  });
+  it("reads misspelled and older names", () => {
+    expect(ask("sbi samll cap")).toMatchObject({ kind: "fund", id: "sbi-small-cap" });
+    expect(ask("hfdc flexi cap")).toMatchObject({ kind: "fund", id: "hdfc-flexi-cap" });
+    expect(ask("hfdc flexi cap vs quant flexi cap")).toMatchObject({ kind: "compare", ids: ["hdfc-flexi-cap", "quant-flexi-cap"] });
+  });
+  it("keeps to the number asked for", () => {
+    const top = (q: string) => { const a = ask(q); return a.kind === "list" && a.filter.top; };
+    expect(top("top 5 mid cap funds last 5 years")).toBe(5);
+    expect(top("top five small cap funds")).toBe(5);
+    expect(top("best 3 year return small cap funds")).toBe(null);
+    expect(ask("large cap vs mid cap")).toMatchObject({ kind: "categories", categories: ["large-cap", "mid-cap"] });
+  });
   it("asks which fund, and admits when it does not understand", () => {
     expect(ask("open the drawdown chart").kind).not.toBe("unknown");
     expect(ask("compare two funds").kind).toBe("which");

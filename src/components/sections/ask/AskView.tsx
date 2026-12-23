@@ -7,7 +7,7 @@ import type { AskFile, Understood } from "@/lib/ask/types";
 import { understand } from "@/lib/ask/understand";
 import { FILES, useFiles } from "@/lib/data/client";
 import { AskBox, askHref } from "./AskBox";
-import { AdviceAnswer, CompanyAnswer, CompareAnswer, ExplainAnswer, FundAnswer, ListAnswer, SimilarAnswer, WhichAnswer } from "./answers";
+import { AdviceAnswer, CategoriesAnswer, CompanyAnswer, CompareAnswer, ExplainAnswer, FundAnswer, ListAnswer, MissingAnswer, OwnersAnswer, SimilarAnswer, WhichAnswer } from "./answers";
 import { Answer, Chips, shortName, type Ask } from "./parts";
 
 export interface Example {
@@ -91,6 +91,9 @@ function Shown({ answer: a, file, question, examples, ask }: { answer: Understoo
     case "list": return <ListAnswer intent={a} file={file} ask={ask} />;
     case "explain": return <ExplainAnswer intent={a} file={file} ask={ask} />;
     case "advice": return <AdviceAnswer intent={a} file={file} ask={ask} />;
+    case "owners": return <OwnersAnswer intent={a} file={file} ask={ask} />;
+    case "categories": return <CategoriesAnswer intent={a} file={file} ask={ask} />;
+    case "missing": return <MissingAnswer intent={a} file={file} ask={ask} />;
     case "which": return <WhichAnswer question={question} file={file} ask={ask} />;
     default: return (
       <Answer title="Prism did not understand that" lead="It looks for the name of a fund, a company or a measure. Check the spelling, or start from one of these.">

@@ -14,7 +14,7 @@ import { chartAnchor } from "@/config/charts";
 import { METHOD_GROUPS } from "@/config/methods";
 import { FUND_TABS, fundHref } from "@/config/navigation";
 import { COLORS, QUARTILE } from "@/config/theme";
-import { categoryById } from "@/config/universe";
+import { CATEGORIES, categoryById } from "@/config/universe";
 import { similarTo } from "@/lib/ask/similar";
 import type { AskFile, AskFund, Field, Filter, Intent } from "@/lib/ask/types";
 import { applyFilter } from "@/lib/ask/understand";
@@ -264,6 +264,77 @@ export function ExplainAnswer({ intent, file, ask }: Props<"explain">) {
         <Link href={`/methods/#${method.id}`} className={button}>Open it in Methods</Link>
       </p>
       <Chips label="Ask next" ask={ask} items={[...(fund ? [[`Analyse ${shortName(fund.name)}`, `Analyse ${fund.name}`] as [string, string]] : shown ? [[`${method.name} of ${shortName(example.name)}`, `What is the ${method.id === "cost" ? "expense ratio" : method.id === "return" ? "CAGR" : method.id} of ${example.name}`] as [string, string]] : [])]} />
+    </Answer>
+  );
+}
+
+/** Funds that own every one of several companies. */
+export function OwnersAnswer({ intent, file, ask }: Props<"owners">) {
+  const companies = intent.companies.map((i) => file.companies[i]);
+  const names = companies.map((c) => plain(c.name));
+  const all = `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+  const rows = useMemo(() => {
+    const weights = intent.companies.map((i) => new Map(file.companies[i].by));
+    return [...weights[0].keys()]
+      .filter((f) => weights.every((w) => w.has(f)) && (!intent.category || file.funds[f].category === intent.category))
+      .map((f) => ({ fund: file.funds[f], each: weights.map((w) => w.get(f)!) }))
+      .sort((a, b) => b.each.reduce((x, y) => x + y) - a.each.reduce((x, y) => x + y));
+  }, [intent, file]);
+  const who = `${intent.category ? `${categoryById(intent.category).name} funds` : "funds"} with a complete list of holdings`;
+  const listed = file.funds.filter((f) => f.holds && (!intent.category || f.category === intent.category)).length;
+  const chips = <Chips label="Look at one company" ask={ask} items={names.map((n, i) => [n, `Which funds own ${companies[i].name}`])} />;
+  if (!rows.length) return <Answer title={`No fund owns ${all} together`} lead={`None of the ${listed} ${who} has all of them.`}>{chips}</Answer>;
+  const sum = (r: (typeof rows)[number]) => r.each.reduce((x, y) => x + y);
+  const top = rows.slice(0, 12);
+  return (
+    <Answer title={`Funds that own ${all}`} lead={`${rows.length} of the ${listed} ${who} own ${names.length === 2 ? "both" : `all ${names.length}`}. ${rows[0].fund.name} has the most in them together, ${pct(sum(rows[0]))} of its money.`}>
+      <ChartCard
+        title="Share of each fund in these companies together" method="weights" reading={`${names.join(" plus ")}, added up.`}
+        table={{ head: ["Fund", "Category", ...names, "Together"], rows: rows.map((r) => [r.fund.name, categoryById(r.fund.category).name, ...r.each.map((v) => pct(v, 2)), pct(sum(r), 2)]) }}
+        note={`From each fund’s latest monthly list. ${rows.length > top.length ? `The ${top.length} largest are drawn; “View data” has all ${rows.length}.` : ""} Select a bar to analyse the fund.`}
+      >
+        <BarChart horizontal showValues categories={top.map((r) => shortName(r.fund.name))} series={[{ name: "Together", color: COLORS.fund, values: top.map(sum) }]} format={(v) => pct(v)} height={top.length * 34 + 40} label={`Funds with the most of their money in ${all}`} onSelect={(i) => ask(`Analyse ${top[i].fund.name}`)} />
+      </ChartCard>
+      {chips}
+    </Answer>
+  );
+}
+
+/** Says plainly that something is not covered, and offers what is. */
+export function MissingAnswer({ intent: { about, what, house, id }, file, ask }: Props<"missing">) {
+  const fund = id ? get(file, id) : null;
+  const here = house ? file.funds.filter((f) => f.amcName === house).sort((a, b) => (b.aum ?? 0) - (a.aum ?? 0)) : [];
+  const brand = house?.replace(/ Mutual Fund$/, "");
+  const houseChips = here.length > 0 && <Chips label={`${brand} funds you can ask about`} ask={ask} items={here.slice(0, 6).map((f) => [shortName(f.name), `Analyse ${f.name}`])} />;
+  if (about === "fact") {
+    return (
+      <Answer title={`Prism does not have the ${what}`} lead={`${fund ? `It is on the fund house’s website, in the factsheet of ${fund.name}.` : "It is on the fund house’s website, in the fund’s factsheet."} FundPrism has prices, risk, holdings, size and yearly cost.`}>
+        {fund && <Chips label="It can show you" ask={ask} items={[[`Analyse ${shortName(fund.name)}`, `Analyse ${fund.name}`], ["Its yearly cost", `Expense ratio of ${fund.name}`], ["What it holds", `What does ${fund.name} hold`]]} />}
+      </Answer>
+    );
+  }
+  if (about === "sector") {
+    const known = plain((file.companies.find((c) => /^infosys/i.test(c.name)) ?? file.companies[0]).name);
+    return (
+      <Answer title="Prism has no sector figures yet" lead={`It knows which companies each fund owns, but not which of them are ${what} companies. You can ask about one company at a time.`}>
+        <Chips label="Try" ask={ask} items={[...(fund ? [[`What ${shortName(fund.name)} holds`, `What does ${fund.name} hold`] as [string, string]] : []), [`Who owns ${known}?`, `Which funds own ${known}?`]]} />
+      </Answer>
+    );
+  }
+  const title = about === "name" ? `There is no “${what}” fund here` : `FundPrism does not cover ${what} funds`;
+  const lead = about === "name" ? "It may have another name now, or be a kind of fund that is not covered." : "So there are no figures for this one.";
+  return (
+    <Answer title={title} lead={`${lead} FundPrism covers ten kinds of share fund: ${CATEGORIES.map((c) => c.name.replace(" (tax saver)", "")).join(", ")}.`}>
+      {houseChips || <Chips label="You can ask about" ask={ask} items={[["Flexi Cap funds", "Flexi cap funds"], ["Large Cap funds", "Large cap funds"], ["Small Cap funds", "Small cap funds"]]} />}
+    </Answer>
+  );
+}
+
+export function CategoriesAnswer({ intent, ask }: Props<"categories">) {
+  const names = intent.categories.map((c) => categoryById(c).name);
+  return (
+    <Answer title="Prism compares funds, not whole categories" lead="Large and small companies behave too differently to be ranked together. You can open the list for each category, or name one fund from each.">
+      <Chips label="Open" ask={ask} items={names.map((n) => [`${n} funds`, `${n} funds`])} />
     </Answer>
   );
 }
