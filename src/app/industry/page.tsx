@@ -13,9 +13,9 @@ export const metadata: Metadata = pageMeta({
 export default function IndustryPage() {
   const { quarters } = getIndustry();
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-6">
+    <div className="mx-auto max-w-7xl px-4 pt-7 sm:px-6 sm:pt-10">
       <h1 className="text-3xl sm:text-[2.625rem]">The industry around each fund</h1>
-      <p className="mt-3 max-w-prose text-lg text-muted">Which fund houses are gaining ground, which categories are growing, and whether that comes from investors or from the market. The latest quarter is {quarter(quarters.at(-1)!)}.</p>
+      <p className="mt-3 max-w-prose text-muted sm:text-lg">Which fund houses are gaining ground, which categories are growing, and whether that comes from investors or from the market. The latest quarter is {quarter(quarters.at(-1)!)}.</p>
       <IndustryView quarters={quarters} />
     </div>
   );

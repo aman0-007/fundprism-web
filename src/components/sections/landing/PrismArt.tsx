@@ -1,11 +1,8 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type SVGAttributes } from "react";
-import { isFaded, place, RAYS, ROW } from "./prism";
+import { isFaded, place, RAYS } from "./prism";
 import motion from "./prism.module.css";
-
-const H = ROW * RAYS.length;
-const CY = H / 2;
 
 type Point = [x: number, y: number];
 const N = 4; // facets along each edge
@@ -77,19 +74,19 @@ function Ray({ index, from, to, color, thin, thick, gem, faded, pointing }: RayP
   );
 }
 
-/** A cut-glass prism in 3D: one line goes in, five rays come out. It fits whatever width it is given. */
+/** A cut-glass prism in 3D: one line goes in, five rays come out. It fits the width it is given and the height of the answers beside it. */
 export function PrismArt({ active, pointAt }: { active: number | null; pointAt: (i: number) => Pointing }) {
   const box = useRef<HTMLDivElement>(null);
-  const [w, setW] = useState(360);
+  const [[w, h], setSize] = useState([360, 420]);
   useLayoutEffect(() => {
-    const measure = () => setW(box.current!.clientWidth);
+    const measure = () => setSize([box.current!.clientWidth, box.current!.clientHeight]);
     measure();
     const watch = new ResizeObserver(measure);
     watch.observe(box.current!);
     return () => watch.disconnect();
   }, []);
 
-  // The movement runs only while the prism is in view. On phones it starts below the first screen.
+  // The movement runs only while the prism is in view.
   const [waiting, setWaiting] = useState(false);
   useEffect(() => {
     const watch = new IntersectionObserver(([entry]) => setWaiting(!entry.isIntersecting), { threshold: 0.3 });
@@ -97,10 +94,12 @@ export function PrismArt({ active, pointAt }: { active: number | null; pointAt: 
     return () => watch.disconnect();
   }, []);
 
-  const half = Math.min(106, w * 0.25);
+  // Each ray ends at the middle of its answer.
+  const row = h / RAYS.length;
+  const half = Math.min(106, w * 0.25, h * 0.26);
   const left = Math.min(44, w * 0.08);
-  const top: Point = [left + half, CY - half * 0.86];
-  const right: Point = [left + 2 * half, CY + half * 0.98];
+  const top: Point = [left + half, h / 2 - half * 0.86];
+  const right: Point = [left + 2 * half, h / 2 + half * 0.98];
   const start: Point = [left, right[1]];
   // The back edge sits up and to the right of the front one.
   const back = ([x, y]: Point): Point => [x + half * 0.4, y - half * 0.26];
@@ -129,13 +128,13 @@ export function PrismArt({ active, pointAt }: { active: number | null; pointAt: 
   const edge = { stroke: "var(--paper)", strokeWidth: 1.25 };
 
   return (
-    <div ref={box} data-waiting={waiting || undefined} className={`${motion.art} min-w-0 flex-1 overflow-hidden`}>
-      <svg viewBox={`0 0 ${w} ${H}`} width={w} height={H} className="block" aria-hidden="true" strokeLinecap="round" strokeLinejoin="round">
+    <div ref={box} data-waiting={waiting || undefined} className={`${motion.art} relative min-w-0 flex-1 overflow-hidden`}>
+      <svg viewBox={`0 0 ${w} ${h}`} className="absolute inset-0 size-full" aria-hidden="true" strokeLinecap="round" strokeLinejoin="round">
         <ellipse className={motion.shade} cx={left + half * 1.2} cy={right[1] + 9} rx={half * 1.12} ry={half * 0.07} fill="#0d1526" opacity="0.2" style={{ filter: "blur(4px)" }} />
         {/* The rays start behind the side face, so they seem to leave its far edge. */}
         {RAYS.map((color, i) => {
           const from = back(between(top, right, 0.3 + i * 0.13));
-          return <Ray key={color} index={i} faded={isFaded(active, i)} pointing={pointAt(i)} from={[from[0] - 4, from[1]]} to={[w, ROW * (i + 0.5)]} color={color} thin={small ? 2 : 3} thick={small ? 6 : 9} gem={small ? 9 : 15} />;
+          return <Ray key={color} index={i} faded={isFaded(active, i)} pointing={pointAt(i)} from={[from[0] - 4, from[1]]} to={[w, row * (i + 0.5)]} color={color} thin={small ? 2 : 3} thick={small ? 6 : 9} gem={small ? 9 : 15} />;
         })}
         <g className={motion.light}>
           <path d={incoming.top} fill="color-mix(in srgb, var(--ink) 62%, #ffffff)" />

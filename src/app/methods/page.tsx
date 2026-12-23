@@ -32,9 +32,9 @@ export default function MethodsPage() {
     ["Updates", "The site is rebuilt every day. Figures can still contain errors made at the source, so check anything important with the fund house."],
   ];
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-6">
+    <div className="mx-auto max-w-7xl px-4 pt-7 sm:px-6 sm:pt-10">
       <h1 className="text-3xl sm:text-[2.625rem]">How every number is worked out</h1>
-      <p className="mt-3 max-w-prose text-lg text-muted">{METHOD_COUNT} measures, each with a plain explanation, its formula and what to watch out for.</p>
+      <p className="mt-3 max-w-prose text-muted sm:text-lg">{METHOD_COUNT} measures, each with a plain explanation, its formula and what to watch out for.</p>
       <dl className="card mt-8 grid gap-x-10 gap-y-5 p-6 md:grid-cols-3">
         {rules.map(([k, v]) => <div key={k}><dt className="font-semibold">{k}</dt><dd className="mt-1 text-muted">{v}</dd></div>)}
       </dl>

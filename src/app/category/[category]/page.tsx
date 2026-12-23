@@ -43,10 +43,10 @@ export default async function CategoryPage({ params }: Props) {
   const ranked = rows.filter((r) => r.cells["3Y"]).length;
   const [index, mid] = [view.periods["3Y"].benchmark, middle("3Y")];
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-6">
+    <div className="mx-auto max-w-7xl px-4 pt-7 sm:px-6 sm:pt-10">
       <JsonLd data={breadcrumbs([["Explore", "/explore/"], [`${name} funds`, categoryHref(category.id)]])} />
       <h1 className="text-3xl sm:text-[2.625rem]">{name} funds compared</h1>
-      <div className="mt-3 max-w-prose space-y-3 text-lg text-muted">
+      <div className="mt-3 max-w-prose space-y-3 text-muted sm:text-lg">
         <p>{ABOUT_CATEGORY[category.id]}</p>
         <p>
           {mid !== null && `The middle fund returned ${pct(mid)} a year over the last three years${index === null ? "" : `, against ${pct(index)} for the ${category.benchmarkName}`}. `}

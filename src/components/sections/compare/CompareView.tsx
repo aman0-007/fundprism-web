@@ -56,7 +56,7 @@ export function CompareView({ funds, start }: { funds: Listed[]; start: string[]
     <>
       <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {ids.map((id, slot) => (
-          <div key={slot} className="border-t-4 pt-3" style={{ borderColor: id ? SLOTS[slot] : "var(--color-line)" }}>
+          <div key={slot} className="relative border-t-4 pt-3" style={{ borderColor: id ? SLOTS[slot] : "var(--color-line)" }}>
             <FundPicker
               label={`Fund ${slot + 1}`}
               name={funds.find((f) => f.id === id)?.name ?? null}
@@ -65,7 +65,7 @@ export function CompareView({ funds, start }: { funds: Listed[]; start: string[]
               taken={ids.filter((x) => x !== null)}
               onPick={(next) => put(slot, next)}
             />
-            {id && <button type="button" onClick={() => put(slot, null)} aria-label={`Remove fund ${slot + 1}`} className="mt-1 min-h-9 text-sm font-medium text-muted underline underline-offset-4 hover:text-brand">Remove</button>}
+            {id && <button type="button" onClick={() => put(slot, null)} aria-label={`Remove fund ${slot + 1}`} className="min-h-9 text-sm max-sm:absolute max-sm:top-1 max-sm:right-0 sm:mt-1 font-medium text-muted underline underline-offset-4 hover:text-brand">Remove</button>}
           </div>
         ))}
       </div>

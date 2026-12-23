@@ -133,6 +133,10 @@
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
 
+/* The caret after a question that types itself. */
+.typing-caret { display: inline-block; width: 2px; height: 1.15em; margin-left: 2px; vertical-align: -0.2em; background: var(--brand); animation: caret 1s steps(1) infinite; }
+@keyframes caret { 50% { opacity: 0; } }
+
 /* Evidence panel: slides in from the right, or up from the bottom on phones. */
 .evidence-panel {
   position: fixed;

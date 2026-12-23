@@ -11,9 +11,9 @@ export const metadata: Metadata = pageMeta({
 
 export default function AskPage() {
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-6">
+    <div className="mx-auto max-w-7xl px-4 pt-7 sm:px-6 sm:pt-10">
       <h1 className="text-3xl sm:text-[2.625rem]">Ask Prism</h1>
-      <p className="mt-3 max-w-prose text-lg text-muted">Type what you want to know about a fund. Prism finds the right funds and charts. Every figure comes from the same data as the rest of the site.</p>
+      <p className="mt-3 max-w-prose text-muted sm:text-lg">Type what you want to know about a fund. Prism finds the right funds and charts. Every figure comes from the same data as the rest of the site.</p>
       <AskView examples={askExamples()} />
     </div>
   );

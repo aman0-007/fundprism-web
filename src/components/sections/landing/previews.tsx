@@ -87,7 +87,7 @@ export function OverlapPreview({ values }: { values: number[][] }) {
         return (
           <g key={`${i}-${k}`}>
             <rect x={PAD + k * w + 1.5} y={PAD + i * h + 1.5} width={w - 3} height={h - 3} rx="5" fill={i === k ? "var(--canvas)" : c.fill} />
-            {i !== k && <text x={PAD + (k + 0.5) * w} y={PAD + (i + 0.5) * h + 4.5} textAnchor="middle" fontSize="13" fontWeight="600" fill={c.text}>{pct(v, 0)}</text>}
+            {i !== k && <text x={PAD + (k + 0.5) * w} y={PAD + (i + 0.5) * h + 4.5} textAnchor="middle" fontSize="13" fontWeight="600" className="max-sm:hidden" fill={c.text}>{pct(v, 0)}</text>}
           </g>
         );
       }))}

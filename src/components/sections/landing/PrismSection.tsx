@@ -39,10 +39,10 @@ export function PrismSection({ fund, capture, review, questions }: Props) {
   const bars: [string, number, string][] = [["When the index rose", capture.up, COLORS.fund], ["When the index fell", capture.down, COLORS.below]];
   return (
     <div className="prism-band">
-      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
+      <section className="mx-auto max-w-7xl px-4 py-14 sm:py-20 sm:px-6">
         <h2 className="text-3xl sm:text-4xl">Not sure what a chart is telling you?</h2>
         <p className="mt-3 max-w-prose text-lg text-[var(--band-muted)]">Prism puts it in plain words. Everything it says comes from the figures on this site, so it never makes up a number.</p>
-        <div className="mt-12 grid grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-16 lg:grid-cols-2">
+        <div className="mt-8 grid sm:mt-12 grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-12 lg:grid-cols-2">
           <div className="flex flex-col">
             <h3 className="text-2xl">Prism review</h3>
             <p className="mt-2 max-w-prose text-[var(--band-muted)]">Select the prism in the corner of any fund chart. It tells you what stands out for that fund, in a few sentences.</p>
@@ -68,7 +68,7 @@ export function PrismSection({ fund, capture, review, questions }: Props) {
           <div className="flex flex-col">
             <h3 className="text-2xl">Ask Prism</h3>
             <p className="mt-2 max-w-prose text-[var(--band-muted)]">Type a question and get a page of charts for exactly that: compare funds, find similar ones, or see who owns a company.</p>
-            <div className="mt-7 text-ink"><AskBoxLink /></div>
+            <div className="mt-7 text-ink"><AskBoxLink suggestions={questions} /></div>
             <p className="mt-7 text-[var(--band-muted)]">Or try one of these</p>
             <ul className="mt-2 border-t border-[var(--band-line)]">
               {questions.map((q) => (

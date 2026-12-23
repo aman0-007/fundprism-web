@@ -42,6 +42,9 @@ export function AskView({ examples }: { examples: Example[] }) {
     return () => window.removeEventListener("popstate", read);
   }, []);
 
+  /** One from each kind of question first, then the rest. */
+  const suggestions = useMemo(() => [0, 1].flatMap((i) => examples.flatMap((e) => e.questions[i] ?? [])), [examples]);
+
   const answer = useMemo(() => {
     if (!file || !asked?.question) return null;
     const known = asked.about.filter((id) => file.funds.some((f) => f.id === id));
@@ -60,7 +63,7 @@ export function AskView({ examples }: { examples: Example[] }) {
 
   return (
     <>
-      <div className="mt-7 max-w-3xl"><AskBox value={asked?.question ?? ""} onAsk={ask} onReady={() => setEarly(true)} /></div>
+      <div className="mt-7 max-w-3xl"><AskBox suggestions={suggestions} value={asked?.question ?? ""} onAsk={ask} onReady={() => setEarly(true)} /></div>
       <div ref={result} tabIndex={-1} aria-live="polite" className="mt-10 outline-none">
         {!asked?.question ? (
           <Examples examples={examples} ask={ask} />

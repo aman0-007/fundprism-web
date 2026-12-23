@@ -27,9 +27,9 @@ export function Facts({ items }: { items: { label: string; value: string; note?:
   return (
     <dl className={`grid grid-cols-2 gap-3 xl:col-span-2 ${items.length === 5 ? "sm:grid-cols-3 xl:grid-cols-5" : "xl:grid-cols-4"}`}>
       {items.map((s) => (
-        <div key={s.label} className="card px-4 py-3.5">
+        <div key={s.label} className="card px-3.5 py-3.5 sm:px-4">
           <dt className="text-sm text-muted">{s.label}</dt>
-          <dd className="display mt-0.5 text-2xl leading-tight font-semibold">{s.evidence ? <EvidenceButton evidence={s.evidence}>{s.value}</EvidenceButton> : s.value}</dd>
+          <dd className={`display mt-0.5 leading-tight font-semibold ${s.value.length > 11 ? "whitespace-nowrap text-[1.0625rem] sm:text-2xl" : "text-2xl"}`}>{s.evidence ? <EvidenceButton evidence={s.evidence}>{s.value}</EvidenceButton> : s.value}</dd>
           {s.note && <dd className="mt-1 text-sm text-muted">{s.note}</dd>}
         </div>
       ))}

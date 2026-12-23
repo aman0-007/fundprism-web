@@ -12,9 +12,9 @@ export const metadata: Metadata = pageMeta({
 export default function LabPage() {
   const market = getMarket();
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-6">
+    <div className="mx-auto max-w-7xl px-4 pt-7 sm:px-6 sm:pt-10">
       <h1 className="text-3xl sm:text-[2.625rem]">Fund Lab</h1>
-      <p className="mt-3 max-w-prose text-lg text-muted">Choose a fund, a calculation and your own numbers. The answer updates as you change them, with the working shown underneath.</p>
+      <p className="mt-3 max-w-prose text-muted sm:text-lg">Choose a fund, a calculation and your own numbers. The answer updates as you change them, with the working shown underneath.</p>
       <LabView funds={getFunds().map(({ id, name, category }) => ({ id, name, category }))} firstDate={market.dates[0]} asOf={market.asOf} />
     </div>
   );

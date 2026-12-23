@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, type FocusEvent, type PointerEvent } from "react";
 import { fundHref, type FundTab } from "@/config/navigation";
 import { EXAMPLE_FUND } from "@/config/universe";
-import { isFaded, place, RAYS, ROW } from "./prism";
+import { isFaded, place, RAYS } from "./prism";
 import motion from "./prism.module.css";
 import { PrismArt } from "./PrismArt";
 
@@ -31,12 +31,12 @@ export function PrismAnswers() {
   return (
     <div className="flex min-w-0">
       <PrismArt active={active} pointAt={pointAt} />
-      <ul className="w-[10.5rem] shrink-0 sm:w-60">
+      <ul className="grid w-[9.5rem] shrink-0 auto-rows-[3rem] sm:w-60 sm:auto-rows-[5.25rem]">
         {ANSWERS.map((a, i) => (
-          <li key={a.title} className={motion.label} data-faded={isFaded(active, i)} style={{ height: ROW, ...place("--i", i) }} {...pointAt(i)}>
+          <li key={a.title} className={motion.label} data-faded={isFaded(active, i)} style={place("--i", i)} {...pointAt(i)}>
             <Link href={a.href} onFocus={onFocus(i)} onBlur={() => setActive(null)} className="flex h-full flex-col justify-center pl-3 sm:pl-4">
               <span className={`font-semibold decoration-2 underline-offset-4 sm:text-lg ${active === i ? "underline" : ""}`} style={{ textDecorationColor: RAYS[i] }}>{a.title}</span>
-              <span className="text-sm leading-snug text-muted">{a.text}</span>
+              <span className="text-sm leading-snug text-muted max-sm:hidden">{a.text}</span>
             </Link>
           </li>
         ))}

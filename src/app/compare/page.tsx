@@ -17,9 +17,9 @@ const OTHERS: CategoryId[] = ["large-cap", "mid-cap", "small-cap"];
 export default function ComparePage() {
   const largest = (id: CategoryId) => fundsIn(id).reduce((a, b) => ((b.aum ?? 0) > (a.aum ?? 0) ? b : a)).id;
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-6">
+    <div className="mx-auto max-w-7xl px-4 pt-7 sm:px-6 sm:pt-10">
       <h1 className="text-3xl sm:text-[2.625rem]">Compare up to four funds</h1>
-      <p className="mt-3 max-w-prose text-lg text-muted">See which did better from the same starting day, and whether owning more than one of them really spreads your risk.</p>
+      <p className="mt-3 max-w-prose text-muted sm:text-lg">See which did better from the same starting day, and whether owning more than one of them really spreads your risk.</p>
       <CompareView funds={getFunds().map(({ id, name, category }) => ({ id, name, category }))} start={[EXAMPLE_FUND.id, ...OTHERS.map(largest)]} />
     </div>
   );
