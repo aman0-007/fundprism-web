@@ -169,8 +169,9 @@ export default function Home() {
         />
       )}
 
-      <section className={`${sectionClass} grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-8 py-20 lg:grid-cols-[1fr_2.1fr] lg:items-center`}>
-        <div>
+      <section className={`${sectionClass} grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-8 py-20 lg:grid-cols-[1fr_2.1fr]`}>
+        {/* Stays in view while the chart beside it scrolls past. */}
+        <div className="self-start lg:sticky lg:top-24">
           <h2 className="text-3xl sm:text-4xl">Compare like with like</h2>
           <p className="mt-4 text-lg text-muted">Large and small companies behave very differently.</p>
           <p className="mt-4 text-muted">That is why a small cap fund is never ranked against a large cap fund here. Change the period to see how much the picture depends on when you start.</p>
