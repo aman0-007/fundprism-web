@@ -9,6 +9,7 @@ import { FACTORS } from "@/config/factors";
 import { COLORS } from "@/config/theme";
 import type { DriverPeriod, DriversData } from "@/lib/data/tabs/drivers";
 import type { Evidence } from "@/lib/evidence";
+import { bridgeReview, styleReview } from "@/lib/reviews/holdings";
 import { day, monthYear, num, pct, points } from "@/lib/format";
 import type { FactorExposure } from "@/types";
 import type { TabProps } from "../FundView";
@@ -54,6 +55,7 @@ function Bridge({ data }: { data: DriversData }) {
         reading={`The fund returned ${pct(p.fund)} a year, ${points(Math.abs(gap)).replace("+", "")} ${gap >= 0 ? "more" : "less"} than its index. Most of that gap came from ${larger}.`}
         controls={<Segmented label="Period" options={PERIODS.map((o) => ({ ...o, disabled: !data.periods[o.id] }))} value={span} onChange={setSpan} />}
         table={{ head: ["Step", "A year"], rows: steps.map((s) => [s.name, s.total ? two(s.value) : gap2(s.value)]) }}
+        review={() => bridgeReview(p)}
         note={`${p.months} full months, ${monthYear(p.from)} to ${monthYear(p.to)}. Select a bar to see the sum.`}
       >
         <WaterfallChart steps={steps} format={pct} stepFormat={points} axisFormat={whole} onSelect={(i) => show(stepEvidence(data, p, i))} label="Steps from the index return to the fund return" />
@@ -117,6 +119,7 @@ function StyleChart({ data, f }: { data: DriversData; f: FactorExposure }) {
       title="Which kinds of company it leans towards" method="factors"
       reading={clear.length ? `Clear lean: ${clear.map((r) => (r.beta > 0 ? r.more : r.less)).join(", ")}.` : "No clear lean. Its returns look much like the market’s, without a strong style."}
       table={{ head: ["Trait", "Lean", "t-value", "Clear?"], rows: rows.map((r) => [r.name, num(r.beta), num(r.t, 1), r.clear ? "Yes" : "Could be chance"]) }}
+      review={() => styleReview(f, rows)}
       note={`${f.months} months to ${day(f.asOf)}. The market and these traits explain ${pct(f.explained, 0)} of the fund’s monthly moves${market ? `; its market beta here is ${num(market.beta)}` : ""}.`}
     >
       <ul className="space-y-4 py-2 text-sm">

@@ -8,7 +8,10 @@ import { Riskometer } from "@/components/charts/Riskometer";
 import { LineChart } from "@/components/charts/LineChart";
 import { RISK_MEANING } from "@/config/riskometer";
 import { COLORS } from "@/config/theme";
+import { categoryById } from "@/config/universe";
 import type { Capture, Drawdown } from "@/lib/calculations/risk";
+import { captureReview, costReview, drawdownReview, riskometerReview } from "@/lib/reviews/overview";
+import type { CategoryView } from "@/lib/data/views";
 import { day, duration, given, monthYear, num, pct } from "@/lib/format";
 import { NotShown, lateIndex, valueOn } from "./tabs/shared";
 import type { FundData, FundMeta, Series } from "@/types";
@@ -16,13 +19,14 @@ import type { FundData, FundMeta, Series } from "@/types";
 /** Cards used by both the Overview and a detailed tab. */
 
 /** The fund's level on the six-step riskometer. Nothing is shown when the level is not in the data. */
-export function RiskometerCard({ meta }: { meta: FundMeta }) {
+export function RiskometerCard({ meta, category }: { meta: FundMeta; category: CategoryView }) {
   if (!meta.riskometer) return null;
   return (
     <ChartCard
       title="Riskometer" method="riskometer"
       reading={`${meta.riskometer} risk. ${RISK_MEANING[meta.riskometer]}`}
       note="Funds that hold mainly shares normally sit at the top level."
+      review={() => riskometerReview(meta, category, categoryById(meta.category).name)}
     >
       <Riskometer level={meta.riskometer} />
     </ChartCard>
@@ -65,6 +69,7 @@ export function DrawdownCard({ meta, benchmarkName, drawdown: d, benchmark: b, c
         head: ["Date", "Fund", "Index"],
         rows: d.series.dates.map((x, i) => [day(x), pct(d.series.values[i]), given(onIndex(x), pct, "")]).filter((_, i) => (last - i) % 21 === 0).reverse(),
       }}
+      review={() => drawdownReview(d, b, benchmarkName)}
       note={`The shaded stretch is the deepest fall and its recovery.${lateIndex(benchmarkName, b, d.series.dates[0])}`}
     >
       <LineChart lines={lines} format={pct} axisFormat={percent0} max={0} highlight={highlight} label={`Fall from previous peak over time for ${meta.name} and its index`} />
@@ -76,6 +81,8 @@ interface CaptureProps {
   /** The fund's name. */
   name: string;
   capture: Capture | null;
+  /** Peers to compare with. They are measured over three years only. */
+  peers?: { view: CategoryView; id: string };
   /** True when the fund is too young, false when the index barely fell. */
   tooNew: boolean;
   months?: number;
@@ -84,7 +91,7 @@ interface CaptureProps {
 }
 
 /** How much of the index's rising and falling months the fund took part in. */
-export function CaptureCard({ name, capture: c, tooNew, months = 36, controls, className }: CaptureProps) {
+export function CaptureCard({ name, capture: c, peers, tooNew, months = 36, controls, className }: CaptureProps) {
   if (!c) {
     return (
       <ChartCard className={className} controls={controls} title="Share of market rises and falls" method="capture" reading="How much of the index’s good and bad months the fund took part in.">
@@ -112,6 +119,7 @@ export function CaptureCard({ name, capture: c, tooNew, months = 36, controls, c
           : "The fund took more of the falls than of the rises."
       }
       table={{ head: ["Months", "Share captured", "Number of months"], rows: bars.map((b) => [b.name, pct(b.value), b.months]) }}
+      review={() => captureReview(c, months, peers)}
       note={`Last ${months} months. Select a figure to see where it came from.`}
     >
       <div className="space-y-7 py-5">
@@ -138,11 +146,12 @@ const cost = (v: number) => `${num(v)}%`;
 interface CostProps {
   meta: FundMeta;
   ter: FundData["ter"];
+  category: CategoryView;
   className?: string;
 }
 
 /** Months since December 2023, when daily expense ratios became available. */
-export function CostCard({ meta, ter, className }: CostProps) {
+export function CostCard({ meta, ter, category, className }: CostProps) {
   const middle = ter.median.at(-1);
   if (!ter.dates.length || meta.ter === null || !given(middle, String, "")) {
     return (
@@ -151,10 +160,10 @@ export function CostCard({ meta, ter, className }: CostProps) {
       </ChartCard>
     );
   }
-  return <CostChart meta={meta} ter={ter} now={meta.ter} middle={middle!} className={className} />;
+  return <CostChart meta={meta} ter={ter} category={category} now={meta.ter} middle={middle!} className={className} />;
 }
 
-function CostChart({ meta, ter, now, middle, className }: CostProps & { now: number; middle: number }) {
+function CostChart({ meta, ter, category, now, middle, className }: CostProps & { now: number; middle: number }) {
   const lines = useMemo(
     () => [
       { name: meta.name, series: { dates: ter.dates, values: ter.fund }, color: COLORS.fund, width: 2.5 },
@@ -174,6 +183,7 @@ function CostChart({ meta, ter, now, middle, className }: CostProps & { now: num
         head: ["Month", "Fund", "Category median"],
         rows: ter.dates.map((d, i) => [monthYear(d), cost(ter.fund[i]), given(ter.median[i], cost, "")]).reverse(),
       }}
+      review={() => costReview(meta, ter, category)}
       note="Direct plan. SEBI changed what this figure includes from April 2026, so later months are not directly comparable with earlier ones."
     >
       <LineChart lines={lines} format={cost} step height={280} label={`Expense ratio of ${meta.name} and its category median by month`} />

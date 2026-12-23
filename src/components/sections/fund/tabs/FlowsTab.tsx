@@ -9,6 +9,8 @@ import { Segmented } from "@/components/ui/Segmented";
 import { fundHref } from "@/config/navigation";
 import { COLORS } from "@/config/theme";
 import type { FlowsData } from "@/lib/data/tabs/flows";
+import { assetsReview, changeReview, flowReview } from "@/lib/reviews/holdings";
+import { costRankReview } from "@/lib/reviews/peers";
 import { compactCrore, crore, given, num, pct, quarter, signedCrore } from "@/lib/format";
 import { CostCard } from "../cards";
 import type { TabProps } from "../FundView";
@@ -16,7 +18,7 @@ import { NotShown, TabGrid, wide } from "./shared";
 
 type Props = { data: FlowsData };
 
-export function FlowsTab({ data }: TabProps<FlowsData>) {
+export function FlowsTab({ data, category }: TabProps<FlowsData>) {
   return (
     <TabGrid>
       {data.quarters.length < 2 ? (
@@ -30,7 +32,7 @@ export function FlowsTab({ data }: TabProps<FlowsData>) {
           <Change data={data} />
         </>
       )}
-      <CostCard meta={data.meta} ter={data.ter} />
+      <CostCard meta={data.meta} ter={data.ter} category={category} />
       <CostRank data={data} />
     </TabGrid>
   );
@@ -47,6 +49,7 @@ function Assets({ data: { meta, quarters } }: Props) {
       title="Assets managed" method="flows"
       reading={`${crore(now.aum)} on average in ${quarter(now.end)}, against ${crore(quarters[0].aum)} in ${quarter(quarters[0].end)}.${change === undefined ? "" : ` Over the last year assets ${change >= 0 ? "grew" : "shrank"} ${pct(Math.abs(change), 0)}.`}`}
       table={{ head: ["Quarter", "Average assets"], rows: quarters.map((q) => [quarter(q.end), crore(q.aum)]).reverse() }}
+      review={() => assetsReview(quarters)}
       note="₹ crore, average over each quarter, all plans of the fund together."
     >
       <LineChart lines={lines} format={crore} axisFormat={compactCrore} min={0} height={300} label={`Average assets of ${meta.name} by quarter`} />
@@ -70,6 +73,7 @@ function NetFlow({ data }: Props) {
       controls={<Segmented label="Period" options={SPANS} value={span} onChange={setSpan} />}
       legend={[{ name: "More came in", color: COLORS.fund }, { name: "More went out", color: COLORS.below }]}
       table={{ head: ["Quarter", "Net flow, estimate"], rows: shown.map((q) => [quarter(q.end), given(q.flow, signedCrore, "Not known")]).reverse() }}
+      review={() => flowReview(shown)}
       note="₹ crore. An estimate: the change in average assets that the fund’s own return does not explain."
     >
       <BarChart categories={shown.map((q) => quarter(q.end))} series={[{ name: "Net flow", values: shown.map((q) => q.flow), color: COLORS.fund, negativeColor: COLORS.below }]} format={signedCrore} axisFormat={compactCrore} height={300} label="Estimated net flow of money into the fund by quarter" />
@@ -93,6 +97,7 @@ function Change({ data: { years } }: Props) {
       }
       legend={[{ name: "Investors", color: COLORS.fund }, { name: "Market", color: COLORS.green }]}
       table={{ head: ["Year", "Start", "Investors", "Market", "End"], rows: years.map((y) => [y.label, crore(y.opening), given(y.flow, signedCrore, "Not known"), given(y.market, signedCrore, "Not known"), crore(y.closing)]).reverse() }}
+      review={() => changeReview(years)}
       note={`Market = closing assets − opening assets − net flow.${known.length < years.length ? " Years with a missing quarter are left blank." : ""}`}
     >
       <BarChart
@@ -116,6 +121,7 @@ function CostRank({ data: { meta, costs } }: Props) {
     <ChartCard
       title="Cost against every peer" method="cost"
       reading={cheaper ? `${cheaper} of ${costs.length - 1} peers ${cheaper === 1 ? "charges" : "charge"} less.` : "No peer charges less."}
+      review={() => costRankReview(costs, meta.ter!)}
       note="Yearly expense ratio, direct plans, cheapest first."
     >
       <ol className="max-h-[26rem] space-y-1 overflow-y-auto pr-1 text-sm" tabIndex={0} aria-label="Expense ratio of every fund in the category">

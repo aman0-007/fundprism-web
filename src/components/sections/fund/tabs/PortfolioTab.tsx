@@ -8,6 +8,7 @@ import { ShareBars } from "@/components/charts/ShareBars";
 import { fundHref } from "@/config/navigation";
 import { COLORS, STEPS } from "@/config/theme";
 import type { PortfolioData } from "@/lib/data/tabs/portfolio";
+import { betsReview, mixReview, sectorsReview, similarReview, sizeReview, topHoldingsReview } from "@/lib/reviews/holdings";
 import { day, pct, points } from "@/lib/format";
 import type { TabProps } from "../FundView";
 import { Facts, NotShown, TabGrid, two, whole, wide } from "./shared";
@@ -49,7 +50,8 @@ export function PortfolioTab({ data }: TabProps<PortfolioData>) {
   );
 }
 
-function Allocation({ detail: { mix } }: { detail: Detail }) {
+function Allocation({ detail }: { detail: Detail }) {
+  const { mix } = detail;
   const slices = [
     { name: "Indian shares", value: mix.shares, color: COLORS.fund },
     { name: "Foreign shares, trusts and funds", value: mix.other, color: COLORS.violet },
@@ -57,7 +59,7 @@ function Allocation({ detail: { mix } }: { detail: Detail }) {
     { name: "Cash", value: mix.cash, color: COLORS.median },
   ].filter((s) => s.value > 0.0005);
   return (
-    <ChartCard title="What the money is in" method="weights" reading={`${pct(mix.shares)} is in Indian shares.`} table={{ head: ["Type", "Share"], rows: slices.map((s) => [s.name, two(s.value)]) }}>
+    <ChartCard title="What the money is in" method="weights" review={() => mixReview(detail)} reading={`${pct(mix.shares)} is in Indian shares.`} table={{ head: ["Type", "Share"], rows: slices.map((s) => [s.name, two(s.value)]) }}>
       <DonutChart slices={slices} label={slices.map((s) => `${s.name} ${pct(s.value)}`).join(", ")} />
     </ChartCard>
   );
@@ -72,6 +74,7 @@ function TopHoldings({ data, detail }: Props) {
       title="Fifteen largest holdings" method="weights"
       reading={indexed ? `The dashed mark is the holding’s weight in ${data.benchmarkName}. A bar past it is a deliberate extra bet.` : `Together they make up ${pct(detail.top.reduce((t, h) => t + h.weight, 0))} of the fund.`}
       table={{ head: ["Holding", "Fund", "Index"], rows: detail.top.map((h) => [h.name, two(h.weight), indexed ? two(h.benchmark) : "Not known"]) }}
+      review={() => topHoldingsReview(detail)}
     >
       <ol className="space-y-2.5 py-1 text-sm">
         {detail.top.map((r) => (
@@ -108,6 +111,7 @@ function CompanySize({ data, detail }: Props) {
       title="Size of the companies held" method="weights"
       reading={`Small companies make up ${pct(small.fund)} of the fund${indexed ? ` and ${pct(small.benchmark)} of ${data.benchmarkName}` : ""}. Smaller companies usually move more.`}
       table={{ head: ["Company size", "Fund", "Index"], rows: caps.map((c) => [SIZES[c.size], pct(c.fund), indexed ? pct(c.benchmark) : ""]) }}
+      review={() => sizeReview(detail, data.benchmarkName)}
       note={unsized > 0.01 ? `Everything else includes ${pct(unsized)} in shares whose size is not known.` : "Everything else is bonds, cash, foreign shares and trusts."}
     >
       <ShareBars rows={[row(data.meta.name, "fund", rest("fund")), ...(indexed ? [row(data.benchmarkName, "benchmark", rest("benchmark"))] : [])]} />
@@ -115,7 +119,7 @@ function CompanySize({ data, detail }: Props) {
   );
 }
 
-function Bets({ data, detail: { bets } }: Props) {
+function Bets({ data, detail: { bets, activeShare } }: Props) {
   const gap = (b: (typeof bets)[number]) => b.weight - b.benchmark;
   const [most, least] = [bets[0], bets[bets.length - 1]];
   return (
@@ -125,6 +129,7 @@ function Bets({ data, detail: { bets } }: Props) {
       reading={`Largest extra bet: ${most.name} (${points(gap(most))}). Most avoided: ${least.name} (${points(gap(least))}).`}
       legend={[{ name: "More than the index", color: COLORS.fund }, { name: "Less than the index", color: COLORS.below }]}
       table={{ head: ["Holding", "Fund", data.benchmarkName, "Difference"], rows: bets.map((b) => [b.name, two(b.weight), two(b.benchmark), points(gap(b), 2)]) }}
+      review={() => betsReview(bets, activeShare, data.benchmarkName)}
       note={`Weight in the fund minus weight in ${data.benchmarkName}.`}
     >
       <BarChart
@@ -152,6 +157,7 @@ function Sectors({ data, sectors }: { data: PortfolioData; sectors: NonNullable<
       reading={`Biggest extra bet: ${most.name.toLowerCase()} (${points(most.fund - most.benchmark)}). Most avoided: ${least.name.toLowerCase()} (${points(least.fund - least.benchmark)}).`}
       legend={[{ name: "Fund", color: COLORS.fund }, { name: data.benchmarkName, color: COLORS.benchmark }]}
       table={{ head: ["Sector", "Fund", "Index", "Difference"], rows: sectors.map((s) => [s.name, pct(s.fund), pct(s.benchmark), points(s.fund - s.benchmark)]) }}
+      review={() => sectorsReview(sectors)}
     >
       <BarChart
         horizontal
@@ -176,6 +182,7 @@ function Similar({ data, detail: { similar } }: Props) {
       title="Funds in this category that own the same things" method="overlap"
       reading={`${top.name} is the closest: ${pct(top.shared, 0)} of the two portfolios is the same.${top.shared > 0.5 ? " Owning both adds little variety." : ""}`}
       table={{ head: ["Fund", "Shared"], rows: similar.map((s) => [s.name, pct(s.shared)]) }}
+      review={() => similarReview(similar)}
       note="Adds up the smaller weight of every shared holding."
     >
       <ol className="space-y-2.5 py-1 text-sm">

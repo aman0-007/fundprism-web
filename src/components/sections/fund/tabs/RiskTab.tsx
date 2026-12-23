@@ -10,16 +10,17 @@ import { COLORS } from "@/config/theme";
 import type { RollingRisk } from "@/lib/calculations/market-risk";
 import type { RiskData } from "@/lib/data/tabs/risk";
 import { binEvidence, fallEvidence, measureEvidence, stressEvidence, tailEvidence } from "@/lib/evidence/risk";
+import { fallsReview, histogramReview, rollingRiskReview, stressReview, tailReview } from "@/lib/reviews/risk";
 import { day, duration, given, monthYear, num, pct, points, rupees } from "@/lib/format";
 import { CaptureCard, DrawdownCard, RiskometerCard } from "../cards";
 import type { TabProps } from "../FundView";
 import { Facts, NotShown, TabGrid, two, whole, wide } from "./shared";
 
-export function RiskTab({ data }: TabProps<RiskData>) {
+export function RiskTab({ data, category }: TabProps<RiskData>) {
   return (
     <TabGrid>
       <Now data={data} />
-      <RiskometerCard meta={data.meta} />
+      <RiskometerCard meta={data.meta} category={category} />
       <DrawdownCard
         meta={data.meta}
         benchmarkName={data.benchmarkName}
@@ -31,7 +32,7 @@ export function RiskTab({ data }: TabProps<RiskData>) {
       <Rolling data={data} />
       <Histogram data={data} />
       <TailLosses data={data} />
-      <Capture data={data} />
+      <Capture data={data} category={category} />
     </TabGrid>
   );
 }
@@ -73,6 +74,7 @@ function Falls({ data }: { data: RiskData }) {
         head: ["From", "Lowest on", "Depth", "Days down", "Recovered on", "Days to recover"],
         rows: falls.map((f) => [day(f.peak), day(f.trough), pct(f.depth), f.daysDown, f.recovered ? day(f.recovered) : "Not yet", f.daysUp ?? "Not yet"]),
       }}
+      review={() => fallsReview(data)}
       note={falls.some((f) => f.daysUp === null) ? "A fall with no blue bar has not recovered yet. Select a fall for the detail." : "Calendar days. Select a fall for the detail."}
     >
       <BarChart
@@ -110,6 +112,7 @@ function Stress({ data }: { data: RiskData }) {
         head: ["Event", "Dates", "Fund", "Index", "Category median"],
         rows: rows.map((r) => [r.name, dates(r), r.fund === null ? "Too new" : two(r.fund), given(r.benchmark, two, "No prices"), r.median === null ? "" : two(r.median)]),
       }}
+      review={() => stressReview(data)}
       note="A missing bar means no prices that far back. Select an event for the detail."
     >
       <BarChart
@@ -170,6 +173,7 @@ function Rolling({ data }: { data: RiskData }) {
       }
       legend={view.lines.length > 1 ? view.lines : undefined}
       table={{ head: ["Month", ...view.lines.map((l) => l.name)], rows: r.dates.map((d, i) => [monthYear(d), ...view.lines.map((l) => view.format(l.series.values[i]))]).reverse() }}
+      review={() => rollingRiskReview(r, measure, data, Number(window))}
       note={`Each point uses the ${years} of monthly returns before it.`}
     >
       <LineChart lines={view.lines} format={view.format} reference={view.reference} zeroLine={view.zero} label={`Rolling ${measure} over ${years}`} />
@@ -209,6 +213,7 @@ function Histogram({ data }: { data: RiskData }) {
       title="Spread of monthly returns" method="histogram"
       reading={`Best month ${pct(h.best)}, worst ${pct(h.worst)}. ${shape}`}
       table={{ head: ["Monthly return", "Months"], rows: h.bins.map((b) => [`${pct(b.from, dp)} to ${pct(b.to, dp)}`, b.count]) }}
+      review={() => histogramReview(data)}
       note={`${h.months} months. Skew ${num(h.skew)}. Select a bar to see its months.`}
     >
       <BarChart
@@ -249,6 +254,7 @@ function TailLosses({ data }: { data: RiskData }) {
       }
       controls={<Segmented label="Horizon" options={[{ id: "day", name: "One day" }, { id: "month", name: "One month" }]} value={horizon} onChange={setHorizon} />}
       table={{ head: ["Measure", "Loss", "On ₹1,00,000"], rows: rows.map((r) => [r.name, two(r.value), rupees(r.value * STAKE)]) }}
+      review={() => tailReview(data, horizon)}
       note={`From ${t.count.toLocaleString("en-IN")} past ${horizon === "day" ? "days" : "overlapping 21-day stretches"}. Future losses can be larger. Select a figure to see where it came from.`}
     >
       <ul className="space-y-5 py-4">
@@ -268,13 +274,14 @@ function TailLosses({ data }: { data: RiskData }) {
   );
 }
 
-function Capture({ data }: { data: RiskData }) {
+function Capture({ data, category }: TabProps<RiskData>) {
   const [span, setSpan] = useState<"36" | "all">("36");
   return (
     <CaptureCard
       name={data.meta.name}
       className={wide}
       capture={data.capture[span]}
+      peers={span === "36" ? { view: category, id: data.meta.id } : undefined}
       tooNew={data.paired < 36}
       months={span === "36" ? 36 : data.paired}
       controls={<Segmented label="Period" options={[{ id: "36", name: "3Y" }, { id: "all", name: "Full history", disabled: data.paired <= 36 }]} value={span} onChange={setSpan} />}

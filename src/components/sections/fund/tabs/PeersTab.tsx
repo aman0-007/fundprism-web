@@ -12,6 +12,8 @@ import { fundHref } from "@/config/navigation";
 import { COLORS, QUARTILE } from "@/config/theme";
 import type { PeersData } from "@/lib/data/tabs/peers";
 import { returnEvidence, yearEvidence } from "@/lib/evidence";
+import { riskReturnReview } from "@/lib/reviews/overview";
+import { gapReview, movementReview, rankReview, yearTableReview } from "@/lib/reviews/peers";
 import { crore, given, monthYear, num, pct, points } from "@/lib/format";
 import type { TabProps } from "../FundView";
 import { NotShown, TabGrid, wide } from "./shared";
@@ -62,6 +64,7 @@ function RankOverTime({ data }: { data: PeersData }) {
         />
       }
       table={{ head: ["Month", "Rank", "Funds ranked"], rows: h.dates.map((d, i) => [monthYear(d), h.rank[i], h.count[i]]).reverse() }}
+      review={() => rankReview(h)}
       note="Higher on the chart is better. The number of peers changes as funds launch."
     >
       <LineChart lines={lines} format={place} axisFormat={(v) => (v === 0 ? "Best" : v === 1 ? "Worst" : "")} min={0} max={1} inverse bands={BANDS} height={360} label={`Rank of ${data.meta.name} within its category at each month-end`} />
@@ -81,6 +84,7 @@ function YearTable({ data, category }: Props) {
       title="Quartile in each calendar year" method="quartile"
       reading={own.counted ? `${data.meta.name} finished in the top half in ${own.topHalf} of ${own.counted} full year${own.counted === 1 ? "" : "s"}. The most consistent funds are listed first.` : `${data.meta.name} has not completed a calendar year yet. The most consistent funds are listed first.`}
       table={{ head: ["Fund", ...labels], rows: rows.map((r) => [r.name, ...r.cells.map((c) => (c ? `Q${c.quartile}, ${pct(c.value)}` : "Not running"))]) }}
+      review={() => yearTableReview(data)}
       note="Select a year to see where it came from. Blank years are before the fund’s first full year."
     >
       <div className="relative overflow-x-auto" tabIndex={0} role="region" aria-label="Quartile by year, scrolls sideways">
@@ -123,6 +127,7 @@ function GapToMedian({ data, category }: Props) {
       title="Distance from the category median" method="gap"
       reading="A rank can change on a tiny difference. This shows how big the gap really is, in percentage points."
       table={{ head: ["Period", "Gap", "Rank"], rows: data.periods.map((p) => [p.id, p.now ? points(p.now.gapToMedian, 2) : "Too new", p.now ? `${p.now.rank} of ${p.now.count}` : ""]) }}
+      review={() => gapReview(data.periods)}
       note="A year, for periods over one year. Select a bar to see where it came from."
     >
       <BarChart
@@ -144,6 +149,7 @@ function Movement({ data, category }: Props) {
     <ChartCard
       title={`What moved since ${monthYear(data.previousMonth)}`} method="movement"
       reading={moved ? `The fund changed quartile in ${moved} of ${data.periods.length} periods over the last month.` : "The fund stayed in the same quartile in every period."}
+      review={() => movementReview(data.periods)}
       note="Rank 1 is best."
     >
       <table className="w-full text-sm">
@@ -182,6 +188,7 @@ function Scatter({ data, category }: Props) {
       title="Return against risk, last three years" method="volatility"
       reading={!own ? "This fund is under three years old, so only its peers are shown." : better ? `${better} peer${better === 1 ? "" : "s"} earned more with less risk. Those sit above and to the left of this fund.` : "No peer earned more with less risk."}
       table={{ head: ["Fund", "3Y return a year", "Volatility", "Sharpe ratio", "Assets"], rows: [...category.risk].sort((a, b) => b.ret - a.ret).map((p) => [p.name, pct(p.ret), pct(p.vol), num(p.sharpe), given(p.aum, crore)]) }}
+      review={() => riskReturnReview(category, data.meta.id)}
       note="Larger dots are larger funds. Select one to open it."
     >
       <RiskReturnChart points={category.risk} highlightId={data.meta.id} labelAll />

@@ -14,6 +14,7 @@ import { median } from "@/lib/calculations/peers";
 import { returnEvidence, type Evidence } from "@/lib/evidence";
 import { PERIODS, growthOf, lastMonths, rollingReturns } from "@/lib/calculations/returns";
 import type { PerformanceData } from "@/lib/data/tabs/performance";
+import { averagesReview, excessReview, growthReview, medianReview, monthsReview, sipReview, trailingReview, yearsReview } from "@/lib/reviews/performance";
 import { MONTHS, day, given, monthYear, num, pct, points, rupees } from "@/lib/format";
 import type { TabProps } from "../FundView";
 import { TabGrid, lateIndex, valueOn, whole, wide } from "./shared";
@@ -80,6 +81,7 @@ function Growth({ data }: { data: PerformanceData }) {
         head: ["Date", "Fund", "Index"],
         rows: lines[0].series.dates.map((d, i) => [day(d), rupees(lines[0].series.values[i]), given(onIndex(d), rupees, "")]).filter((_, i) => (last - i) % 21 === 0).reverse(),
       }}
+      review={() => growthReview(lines[0].series, lines[1]?.series)}
       note="After the fund’s costs, before tax."
     >
       <LineChart lines={lines} format={rupees} height={360} label={`Growth of ₹10,000 in ${data.meta.name} and its index`} />
@@ -102,6 +104,7 @@ function Trailing({ data, category }: TabProps<PerformanceData>) {
         head: ["Period", "Fund", "Category median", "Index", "Fund minus median"],
         rows: rows.map((r) => [r.period, r.fund === null ? "Too new" : pct(r.fund, 2), given(r.median, (v) => pct(v, 2), ""), given(r.benchmark, (v) => pct(v, 2), "No prices"), r.fund === null ? "Too new" : points(r.fund - r.median!, 2)]),
       }}
+      review={() => trailingReview(rows)}
       note={rows.some((r) => r.fund === null || r.benchmark === null) ? "A missing bar means the fund or its index has no prices that far back." : undefined}
     >
       <BarChart
@@ -133,6 +136,7 @@ function Years({ data }: { data: PerformanceData }) {
       reading={`${known.length ? `Beat its index in ${beat} of the ${known.length} years both cover. ` : ""}Averages hide this: check whether the good result came from one year.`}
       legend={[{ name: data.meta.name, color: COLORS.fund }, { name: "Category median", color: COLORS.median }, { name: data.benchmarkName, color: COLORS.benchmark }]}
       table={{ head: ["Year", "Fund", "Category median", "Index"], rows: years.map((y) => [name(y), pct(y.fund), pct(y.median), given(y.benchmark, pct, "")]).reverse() }}
+      review={() => yearsReview(years)}
       note={`Only years the fund was running from the start.${lateIndex(data.benchmarkName, data.benchmark, data.nav.dates[0])}`}
     >
       <BarChart
@@ -179,6 +183,7 @@ function Sip({ data }: { data: PerformanceData }) {
         head: ["Month", "Paid in", "Value", "Index value"],
         rows: own.path.dates.map((d, i) => [monthYear(d), rupees(own.path.invested[i]), rupees(own.path.value[i]), index ? rupees(index.path.value[i]) : ""]).reverse(),
       }}
+      review={() => sipReview(own, index, data.nav)}
       note={`One payment at each month-end. Before tax.${index ? "" : " Its index has no prices that far back."}`}
     >
       <LineChart lines={lines} format={rupees} height={320} label="Value of a monthly SIP against the money paid in" />
@@ -223,6 +228,7 @@ function MonthTable({ data }: { data: PerformanceData }) {
       title="Return in every month, %" method="return"
       reading={`${pct(data.losing, 0)} of months ended lower than they began. Blue months rose, red months fell, and stronger colour means a bigger move. Select a month to see where it came from.`}
       table={heatTable(data.monthly, "Year total")}
+      review={() => monthsReview(data.monthly)}
       note="Full months only. Year totals compound the months shown."
     >
       <MonthHeatmap rows={data.monthly} limit={0.1} dp={1} totalName="Total" onSelect={(y, m) => show(monthEvidence(data, y, m, false))} />
@@ -239,6 +245,7 @@ function ExcessTable({ data }: { data: PerformanceData }) {
       title="Months ahead of and behind the index, %" method="excess"
       reading={`Fund return minus index return. The fund trailed its index in ${pct(data.beaten, 0)} of months. Select a month for the detail.`}
       table={heatTable(data.excess, "Year gap")}
+      review={() => excessReview(data.excess)}
       note={`The year gap compares compounded returns, so it is not the sum of the months.${lateIndex(data.benchmarkName, data.benchmark, data.nav.dates[0])}`}
     >
       <MonthHeatmap rows={data.excess} limit={0.025} dp={1} totalName="Gap" onSelect={(y, m) => show(monthEvidence(data, y, m, true))} />
@@ -286,6 +293,7 @@ function AgainstMedian({ data }: { data: PerformanceData }) {
         head: ["Date", name, "Against the median"],
         rows: series.dates.map((d, i) => [day(d), format(series.values[i]), series.values[i] >= middle ? "Above" : "Below"]).filter((_, i) => (last - i) % (isNav ? 21 : 4) === 0).reverse(),
       }}
+      review={() => medianReview(series, middle, isNav)}
       note={`Above the median on ${above} of ${series.values.length} ${isNav ? "days" : "weekly readings"}.`}
     >
       <MedianChart name={name} series={series} median={middle} format={format} axisFormat={isNav ? (v) => `₹${v}` : pct} label={`${name} of ${data.meta.name} over time, blue above its median and red below`} />
@@ -324,6 +332,7 @@ function MovingAverages({ data }: { data: PerformanceData }) {
         head: ["Measure", "Value"],
         rows: [["NAV", nav(now)], ["50-day average", nav(short)], ["200-day average", nav(long)]],
       }}
+      review={() => averagesReview(lines[0].series, lines[1].series, lines[2].series)}
     >
       <LineChart lines={lines} format={nav} axisFormat={(v) => `₹${v}`} label="NAV with 50-day and 200-day moving averages" />
     </ChartCard>

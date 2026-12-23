@@ -10,6 +10,7 @@ import { COLORS } from "@/config/theme";
 import { RISK_FREE_RATE } from "@/lib/calculations/risk";
 import type { OverviewData, RollingSet } from "@/lib/data/overview";
 import { rankedEvidence, returnEvidence, type Evidence } from "@/lib/evidence";
+import { riskReturnReview, rollingReview } from "@/lib/reviews/overview";
 import { crore, day, given, num, pct, rupees } from "@/lib/format";
 import { CaptureCard, CostCard, DrawdownCard, RiskometerCard } from "./cards";
 import type { TabProps } from "./FundView";
@@ -23,11 +24,11 @@ export function Overview({ data, category }: Props) {
     <div className="grid min-w-0 gap-5 xl:grid-cols-2">
       <Summary data={data} category={category} />
       <Rolling data={data} />
-      <RiskometerCard meta={data.meta} />
+      <RiskometerCard meta={data.meta} category={category} />
       <DrawdownCard meta={data.meta} benchmarkName={data.benchmarkName} drawdown={data.drawdown} benchmark={data.benchmarkDrawdown.series} />
       <RiskReturn data={data} category={category} />
-      <CaptureCard name={data.meta.name} capture={data.capture} tooNew={!cells["3Y"] || category.periods["3Y"].benchmark === null} />
-      <CostCard meta={data.meta} ter={data.ter} />
+      <CaptureCard name={data.meta.name} capture={data.capture} peers={{ view: category, id: data.meta.id }} tooNew={!cells["3Y"] || category.periods["3Y"].benchmark === null} />
+      <CostCard meta={data.meta} ter={data.ter} category={category} />
     </div>
   );
 }
@@ -135,6 +136,7 @@ function RollingChart({ data, set, window, onWindow }: { data: OverviewData; set
       controls={<Segmented label="Holding period" options={options} value={window} onChange={onWindow} />}
       legend={lines}
       table={table}
+      review={() => rollingReview(set, Number(window))}
       note={`One window a week.${lateIndex(data.benchmarkName, { dates: data.benchmarkDrawdown.series.dates, values: [] }, data.drawdown.series.dates[0])}`}
     >
       <LineChart lines={lines} format={pct} axisFormat={percent0} zeroLine label={`Rolling ${name} returns for ${data.meta.name}, its category median and index`} />
@@ -152,6 +154,7 @@ function RiskReturn({ data, category }: Props) {
         head: ["Fund", "3Y return a year", "Volatility", "Sharpe ratio", "Assets"],
         rows: [...category.risk].sort((a, b) => b.ret - a.ret).map((p) => [p.name, pct(p.ret), pct(p.vol), num(p.sharpe), given(p.aum, crore)]),
       }}
+      review={() => riskReturnReview(category, data.meta.id)}
       note="Blue is a higher return quartile, red a lower one."
     >
       <RiskReturnChart points={category.risk} highlightId={data.meta.id} />
