@@ -131,7 +131,7 @@ function RollingChart({ data, set, window, onWindow }: { data: OverviewData; set
   return (
     <ChartCard
       className="xl:col-span-2"
-      title={`Rolling ${name} returns`} method="rolling"
+      title={`Rolling ${name} returns`} anchor="Rolling returns" method="rolling"
       reading={`Each point is the return${window === "12" ? "" : " a year"} for someone who had held for ${Number(window) / 12} year${window === "12" ? "" : "s"} by that date. ${set.beat === null ? "" : `The fund beat its index in ${pct(set.beat, 0)} of the ${set.compared} windows that both cover.`}`}
       controls={<Segmented label="Holding period" options={options} value={window} onChange={onWindow} />}
       legend={lines}

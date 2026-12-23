@@ -50,13 +50,6 @@ export function CompareView({ funds, start }: { funds: Listed[]; start: string[]
 
   // Nothing is loaded until the address has been read, so a shared link does not fetch the starting funds first.
   const chosen = useMemo(() => (ready ? ids.flatMap((id, slot) => (id ? [{ id, slot }] : [])) : []), [ids, ready]);
-  const groups = useMemo(() => [...new Set(chosen.map((c) => funds.find((f) => f.id === c.id)!.category))], [chosen, funds]);
-  const files = useFiles<unknown>([...chosen.map((c) => FILES.fund(c.id, "compare")), ...groups.map(FILES.category)]);
-  const loaded = useMemo(() => {
-    if (files.status !== "ready") return null;
-    const picked = chosen.map((c, i): Picked => ({ slot: c.slot, fund: files.data[i] as CompareFund }));
-    return { picked, categories: Object.fromEntries(groups.map((g, i) => [g, files.data[chosen.length + i]])) as Categories };
-  }, [files.status === "ready" && files.data, chosen, groups]);
   const put = (slot: number, id: string | null) => setIds((x) => x.map((v, i) => (i === slot ? id : v)));
 
   return (
@@ -80,19 +73,32 @@ export function CompareView({ funds, start }: { funds: Listed[]; start: string[]
 
       {ready && chosen.length < 2 ? (
         <p className="mt-8 card p-8 text-lg">Choose at least two funds above to compare them.</p>
-      ) : files.status !== "ready" || !loaded ? (
-        <div className="mt-8"><Loading files={files.status === "ready" ? { status: "loading" } : files} what="the chosen funds" shape={{ cards: ["wide", "wide", "wide"] }} /></div>
       ) : (
-        <div className="arrive-cards mt-8 grid grid-cols-[minmax(0,1fr)] gap-5">
-          <Growth picked={loaded.picked} />
-          <Summary {...loaded} />
-          <Years picked={loaded.picked} />
-          <Correlation picked={loaded.picked} />
-          <Overlap picked={loaded.picked} />
-          <Captures {...loaded} />
-        </div>
+        <div className="mt-8"><Comparison funds={funds} chosen={chosen} /></div>
       )}
     </>
+  );
+}
+
+/** Every comparison chart for two to four funds. Keep `chosen` the same object between renders. */
+export function Comparison({ funds, chosen }: { funds: Listed[]; chosen: { id: string; slot: number }[] }) {
+  const groups = useMemo(() => [...new Set(chosen.map((c) => funds.find((f) => f.id === c.id)!.category))], [chosen, funds]);
+  const files = useFiles<unknown>([...chosen.map((c) => FILES.fund(c.id, "compare")), ...groups.map(FILES.category)]);
+  const loaded = useMemo(() => {
+    if (files.status !== "ready") return null;
+    const picked = chosen.map((c, i): Picked => ({ slot: c.slot, fund: files.data[i] as CompareFund }));
+    return { picked, categories: Object.fromEntries(groups.map((g, i) => [g, files.data[chosen.length + i]])) as Categories };
+  }, [files.status === "ready" && files.data, chosen, groups]);
+  if (files.status !== "ready" || !loaded) return <Loading files={files.status === "ready" ? { status: "loading" } : files} what="the chosen funds" shape={{ cards: ["wide", "wide", "wide"] }} />;
+  return (
+    <div className="arrive-cards grid grid-cols-[minmax(0,1fr)] gap-5">
+      <Growth picked={loaded.picked} />
+      <Summary {...loaded} />
+      <Years picked={loaded.picked} />
+      <Correlation picked={loaded.picked} />
+      <Overlap picked={loaded.picked} />
+      <Captures {...loaded} />
+    </div>
   );
 }
 

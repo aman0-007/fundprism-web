@@ -255,3 +255,10 @@ html:has(dialog[open]) { overflow: hidden; }
 @keyframes loader-beam { 0% { opacity: 0; } 14%, 78% { opacity: 1; } 92%, 100% { opacity: 0; } }
 @keyframes loader-facet { 0%, 8% { opacity: 0.16; } 30%, 74% { opacity: 1; } 92%, 100% { opacity: 0.16; } }
 @keyframes loader-ray { 0%, 38% { opacity: 0; transform: scaleX(0); } 40% { opacity: 1; } 60%, 74% { opacity: 1; transform: scaleX(1); } 90%, 100% { opacity: 0; transform: scaleX(1); } }
+
+/* The chart that was asked for by name on the Ask Prism page. */
+.asked-for { outline: 2px solid var(--brand); outline-offset: 3px; }
+
+/* The dark band on the landing page that introduces Prism. Dark in both themes. */
+.prism-band { --band-muted: #b3bfd8; --band-line: #35446a; background: #17223c; color: #f2f5fc; }
+[data-theme="dark"] .prism-band { --band-line: #324064; background: #18243f; }

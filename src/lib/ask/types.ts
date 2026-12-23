@@ -1,0 +1,67 @@
+import type { FundTab } from "@/config/navigation";
+import type { SearchFund } from "@/lib/search";
+import type { CategoryId } from "@/types";
+
+export interface AskFund extends SearchFund {
+  ter: number | null;
+  /** By period id; periods the fund is too new for are left out. */
+  returns: Record<string, { value: number; rank: number; count: number }>;
+  /** Over the last three years; null when the fund is too new. */
+  vol: number | null;
+  sharpe: number | null;
+  up: number | null;
+  down: number | null;
+  /** Up to 36 monthly returns; the last one is the latest full month. */
+  monthly: number[];
+  /** Whether we have a complete list of its holdings. */
+  holds: boolean;
+}
+export interface Company {
+  name: string;
+  /** [position in AskFile.funds, weight], largest first. */
+  by: [number, number][];
+}
+export interface AskFile {
+  funds: AskFund[];
+  /** Most widely held first. */
+  companies: Company[];
+}
+
+export type Field = "return" | "ter" | "aum" | "vol" | "sharpe";
+export interface Condition {
+  field: Field;
+  over: boolean;
+  /** In the unit the data uses: a fraction for returns and volatility, % for cost, ₹ crore for assets. */
+  value: number;
+}
+export interface Filter {
+  category: CategoryId | null;
+  /** Funds of one fund house, when one was named. */
+  house: string | null;
+  period: string;
+  conditions: Condition[];
+  sort: { field: Field; descending: boolean };
+  top: number | null;
+}
+
+/** A fund found in the question, with the others the same words could mean. */
+export interface Mention {
+  said: string;
+  id: string;
+  others: string[];
+}
+
+export type Intent =
+  | { kind: "compare"; ids: string[] }
+  | { kind: "similar"; id: string }
+  | { kind: "fund"; id: string; tab: FundTab; chart: string | null }
+  | { kind: "company"; company: number; others: number[]; /** A fund asked about together with the company. */ id: string | null }
+  | { kind: "list"; filter: Filter }
+  | { kind: "explain"; method: string; id: string | null }
+  /** Asks what to buy, or what will happen. */
+  | { kind: "advice"; ids: string[] }
+  /** Clear except for the fund. */
+  | { kind: "which" }
+  | { kind: "unknown" };
+
+export type Understood = Intent & { mentions: Mention[]; /** True when "it" or "these" was read as the funds of the last question. */ carried: boolean };

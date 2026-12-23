@@ -25,6 +25,7 @@ export const categoryHref = (category: string) => `/category/${category}/`;
 /** The header, footer and landing page all use this list. */
 export const PAGES: Page[] = [
   { href: "/explore/", name: "Explore", summary: "Rank every fund against its own category, from one month to ten years." },
+  { href: "/ask/", name: "Ask Prism", summary: "Type a question and get charts: compare funds, find similar ones or see who owns a company." },
   { href: fundHref(EXAMPLE_FUND.id, "overview"), name: "Fund detail", summary: "One fund in depth: performance, risk, peers, holdings, return drivers, flows and cost." },
   { href: "/lab/", name: "Fund Lab", summary: "Pick a fund, change the inputs and run the calculation yourself." },
   { href: "/compare/", name: "Compare", summary: "Up to four funds side by side, with correlation and shared holdings." },

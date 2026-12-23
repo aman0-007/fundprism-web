@@ -1,0 +1,288 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { BarChart } from "@/components/charts/BarChart";
+import { ChartCard } from "@/components/charts/ChartCard";
+import { PeerStrip } from "@/components/evidence/PeerStrip";
+import { LogoMark } from "@/components/layout/Logo";
+import { FundPicker } from "@/components/search/FundPicker";
+import { Comparison } from "@/components/sections/compare/CompareView";
+import { FundView } from "@/components/sections/fund/FundView";
+import { PlainTable } from "@/components/ui/PlainTable";
+import { chartAnchor } from "@/config/charts";
+import { METHOD_GROUPS } from "@/config/methods";
+import { FUND_TABS, fundHref } from "@/config/navigation";
+import { COLORS, QUARTILE } from "@/config/theme";
+import { categoryById } from "@/config/universe";
+import { similarTo } from "@/lib/ask/similar";
+import type { AskFile, AskFund, Field, Filter, Intent } from "@/lib/ask/types";
+import { applyFilter } from "@/lib/ask/understand";
+import { quartileOf } from "@/lib/calculations/peers";
+import { FILES, useFiles } from "@/lib/data/client";
+import type { OverviewData } from "@/lib/data/overview";
+import type { CategoryView } from "@/lib/data/views";
+import { crore, num, pct } from "@/lib/format";
+import { captureReview, costReview, drawdownReview, riskReturnReview, rollingReview } from "@/lib/reviews/overview";
+import { list } from "@/lib/reviews/words";
+import { Answer, Chips, plain, shortName, type Ask } from "./parts";
+
+type Of<K extends Intent["kind"]> = Extract<Intent, { kind: K }>;
+interface Props<K extends Intent["kind"]> {
+  intent: Of<K>;
+  file: AskFile;
+  ask: Ask;
+}
+const get = (file: AskFile, id: string) => file.funds.find((f) => f.id === id)!;
+const FundLink = ({ fund }: { fund: AskFund }) => <Link href={fundHref(fund.id, "overview")} className="underline underline-offset-4 hover:text-brand">{fund.name}</Link>;
+const button = "inline-flex min-h-11 items-center rounded-card border border-field bg-paper px-4 font-semibold hover:border-brand hover:text-brand";
+const compareAll = (funds: AskFund[]) => `Compare ${funds.map((f) => f.name).join(", ")}`;
+/** The largest funds of the same category, as something to compare with. */
+const largestPeers = (file: AskFile, fund: AskFund, count: number) => file.funds.filter((f) => f.category === fund.category && f.id !== fund.id).sort((a, b) => (b.aum ?? 0) - (a.aum ?? 0)).slice(0, count);
+
+export function CompareAnswer({ intent, file, ask }: Props<"compare">) {
+  const key = intent.ids.join();
+  const chosen = useMemo(() => key.split(",").map((id, slot) => ({ id, slot })), [key]);
+  const funds = intent.ids.map((id) => get(file, id));
+  if (funds.length < 2) {
+    return (
+      <Answer title={`Compare ${shortName(funds[0].name)} with what?`} lead="Pick a second fund, or start with one of the largest in the same category.">
+        <div className="max-w-md"><FundPicker label="Second fund" name={null} taken={intent.ids} onPick={(id) => ask(compareAll([funds[0], get(file, id)]))} /></div>
+        <Chips label="Or compare with" ask={ask} items={largestPeers(file, funds[0], 3).map((f) => [shortName(f.name), compareAll([funds[0], f])])} />
+      </Answer>
+    );
+  }
+  return (
+    <Answer title={`${list(funds.map((f) => shortName(f.name)), 4)}, side by side`}>
+      <Comparison funds={file.funds} chosen={chosen} />
+      <Link href={`/compare/?f=${key}`} className={button}>Change the funds on the Compare page</Link>
+    </Answer>
+  );
+}
+
+export function FundAnswer({ intent, file, ask }: Props<"fund">) {
+  const fund = get(file, intent.id);
+  const tab = FUND_TABS.find((t) => t.id === intent.tab)!;
+  const area = useRef<HTMLDivElement>(null);
+  // The charts arrive after their data, so the wanted one is looked for until it is there.
+  useEffect(() => {
+    if (!intent.chart) return;
+    const look = () => {
+      const card = area.current?.querySelector(`#${CSS.escape(chartAnchor(intent.chart!))}`);
+      if (!card) return;
+      watch.disconnect();
+      card.classList.add("asked-for");
+      card.scrollIntoView({ block: "start" });
+    };
+    const watch = new MutationObserver(look);
+    watch.observe(area.current!, { childList: true, subtree: true });
+    look();
+    return () => watch.disconnect();
+  }, [intent.id, intent.chart]);
+  const about = intent.chart ? `The chart you asked for is outlined below, with the rest of the ${tab.name.toLowerCase()} charts around it.` : intent.tab === "overview" ? undefined : `Here you can see ${tab.about}`;
+  return (
+    <Answer title={`${fund.name}${intent.tab === "overview" ? "" : `: ${tab.name.toLowerCase()}`}`} lead={about}>
+      {intent.tab === "overview" && !intent.chart && <StandsOut fund={fund} />}
+      <div ref={area}><FundView fund={fund.id} category={fund.category} tab={intent.tab} /></div>
+      <nav aria-label={`More about ${fund.name}`} className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <span className="text-muted">On the fund’s own page:</span>
+        {FUND_TABS.map((t) => <Link key={t.id} href={fundHref(fund.id, t.id)} className="font-medium text-brand underline underline-offset-4 hover:text-brand-dark">{t.name}</Link>)}
+      </nav>
+      <Chips label="Ask next" ask={ask} items={[[`Funds similar to ${shortName(fund.name)}`, `Funds similar to ${fund.name}`], ...largestPeers(file, fund, 1).map((p): [string, string] => [`Compare with ${shortName(p.name)}`, compareAll([fund, p])])]} />
+    </Answer>
+  );
+}
+
+/** The most telling sentences of the fund's Prism reviews, together. */
+function StandsOut({ fund }: { fund: AskFund }) {
+  const files = useFiles<unknown>([FILES.fund(fund.id, "overview"), FILES.category(fund.category)]);
+  if (files.status !== "ready") return null;
+  const d = files.data[0] as OverviewData;
+  const category = files.data[1] as CategoryView;
+  const span = d.rolling["36"] ? 36 : 12;
+  const set = d.rolling[span];
+  const points: [string, string][] = [
+    ["Return and risk", riskReturnReview(category, fund.id).slice(0, 2).join(" ")],
+    ...(set ? [["Holding it", rollingReview(set, span).slice(0, 2).join(" ")] as [string, string]] : []),
+    ["Falls", drawdownReview(d.drawdown, d.benchmarkDrawdown.series, d.benchmarkName).slice(0, 2).join(" ")],
+    ...(d.capture ? [["Against its index", captureReview(d.capture, 36)[0]] as [string, string]] : []),
+    ...(d.meta.ter !== null && d.ter.dates.length ? [["Cost", costReview(d.meta, d.ter, category).slice(0, 2).join(" ")] as [string, string]] : []),
+  ];
+  return (
+    <div className="arrive card p-5 sm:p-6">
+      <h3 className="flex items-center gap-2.5 text-[1.1875rem]"><LogoMark className="h-[1.125rem] w-auto" />What stands out</h3>
+      <dl className="mt-4 grid gap-x-10 gap-y-5 md:grid-cols-2">
+        {points.map(([k, v]) => <div key={k}><dt className="font-semibold">{k}</dt><dd className="mt-0.5 text-muted">{v}</dd></div>)}
+      </dl>
+    </div>
+  );
+}
+
+export function SimilarAnswer({ intent, file, ask }: Props<"similar">) {
+  const fund = get(file, intent.id);
+  const all = useMemo(() => similarTo(intent.id, file), [intent.id, file]);
+  const shown = all.filter((s) => (fund.holds ? s.shared !== null : s.correlation !== null)).slice(0, 10);
+  if (!shown.length) return <Answer title={`Nothing to match ${shortName(fund.name)} with yet`} lead="The fund is too new, and we do not have a complete list of what it holds." />;
+  const top = shown[0];
+  const value = (s: (typeof shown)[number]) => (fund.holds ? s.shared! : s.correlation!);
+  const show = fund.holds ? (v: number) => pct(v, 0) : (v: number) => num(v);
+  return (
+    <Answer title={`Funds most like ${shortName(fund.name)}`} lead={fund.holds ? `${top.fund.name} is the closest: about ${pct(top.shared!, 0)} of the two portfolios is the same.` : `We do not have a complete list of what this fund holds, so these are the funds whose returns moved most closely with it.`}>
+      <ChartCard
+        title={fund.holds ? "Share of the portfolio in common" : "How closely returns moved together"}
+        reading={fund.holds ? "Out of every ₹100 in each fund, how much is in the same companies." : "Correlation of monthly returns. 1 means they always moved together."}
+        method={fund.holds ? "overlap" : "correlation"}
+        table={{ head: ["Fund", "Category", "Shared holdings", "Correlation"], rows: shown.map((s) => [s.fund.name, categoryById(s.fund.category).name, s.shared === null ? "Not known" : pct(s.shared), s.correlation === null ? "Too new" : num(s.correlation)]) }}
+        note="Alike does not mean better or worse. Holding two funds this close adds little variety."
+      >
+        <BarChart horizontal showValues categories={shown.map((s) => shortName(s.fund.name))} series={[{ name: fund.holds ? "Shared holdings" : "Correlation", color: COLORS.fund, values: shown.map(value) }]} format={show} height={shown.length * 34 + 40} label={`Funds most like ${fund.name}`} onSelect={(i) => ask(compareAll([fund, shown[i].fund]))} />
+      </ChartCard>
+      <Chips label="Ask next" ask={ask} items={[[`Compare it with the closest ${Math.min(3, shown.length)}`, compareAll([fund, ...shown.slice(0, 3).map((s) => s.fund)])], [`Analyse ${shortName(top.fund.name)}`, `Analyse ${top.fund.name}`]]} />
+    </Answer>
+  );
+}
+
+export function CompanyAnswer({ intent, file, ask }: Props<"company">) {
+  const company = file.companies[intent.company];
+  const name = plain(company.name);
+  const rows = company.by.map(([i, weight]) => ({ fund: file.funds[i], weight }));
+  const listed = file.funds.filter((f) => f.holds).length;
+  const money = rows.reduce((t, r) => t + (r.fund.aum ?? 0) * r.weight, 0);
+  const own = intent.id ? get(file, intent.id) : null;
+  const mine = own && rows.findIndex((r) => r.fund.id === own.id);
+  const lead = own
+    ? !own.holds ? `We do not have a complete list of what ${own.name} holds, so we cannot say. Here is who does own ${name}.`
+      : mine! >= 0 ? `Yes. ${own.name} has ${pct(rows[mine!].weight)} of its money in ${name}, number ${mine! + 1} of the ${rows.length} funds that own it.`
+      : `No. ${name} is not in the latest list of holdings of ${own.name}.`
+    : `${rows.length} of the ${listed} funds with a complete list of holdings own it. ${rows[0].fund.name} has the most of its money in it, ${pct(rows[0].weight)}.`;
+  const top = rows.slice(0, 12);
+  return (
+    <Answer title={`Which funds own ${name}?`} lead={lead}>
+      <ChartCard
+        title={`Largest positions in ${name}`} method="weights"
+        reading={`Share of each fund’s money. Together these ${rows.length} funds have roughly ${crore(money)} in the company.`}
+        table={{ head: ["Fund", "Category", "Share of the fund"], rows: rows.map((r) => [r.fund.name, categoryById(r.fund.category).name, pct(r.weight, 2)]) }}
+        note={`From each fund’s latest monthly list. ${rows.length > top.length ? `The ${top.length} largest are drawn; “View data” has all ${rows.length}.` : ""} Select a bar to analyse the fund.`}
+      >
+        <BarChart horizontal showValues categories={top.map((r) => shortName(r.fund.name))} series={[{ name: "Share of the fund", color: COLORS.fund, values: top.map((r) => r.weight) }]} format={(v) => pct(v)} height={top.length * 34 + 40} label={`Funds with the most of their money in ${name}`} onSelect={(i) => ask(`Analyse ${top[i].fund.name}`)} />
+      </ChartCard>
+      <p className="max-w-prose text-muted">FundPrism covers funds, so it can show who owns a company but not analyse the company itself. It has no share prices or company results.</p>
+      <Chips label="Did you mean" ask={ask} items={intent.others.map((i) => [plain(file.companies[i].name), `Who owns ${file.companies[i].name}`])} />
+    </Answer>
+  );
+}
+
+const FIELD_NAME: Record<Field, (period: string) => string> = { return: (p) => `${p} return${/^([2-9]|10)Y$/.test(p) ? " a year" : ""}`, ter: () => "Yearly cost", aum: () => "Assets", vol: () => "Volatility, 3Y", sharpe: () => "Sharpe ratio, 3Y" };
+const FIELD_FORMAT: Record<Field, (v: number) => string> = { return: (v) => pct(v), ter: (v) => `${num(v)}%`, aum: crore, vol: (v) => pct(v), sharpe: (v) => num(v) };
+const ORDER: Record<Field, [low: string, high: string]> = { return: ["lowest return first", "highest return first"], ter: ["cheapest first", "costliest first"], aum: ["smallest first", "largest first"], vol: ["calmest first", "largest swings first"], sharpe: ["lowest Sharpe ratio first", "highest Sharpe ratio first"] };
+
+function describe({ category, house, conditions, sort, period }: Filter) {
+  const which = `${house ? `${house.replace(/ Mutual Fund$/, "")} ` : ""}${category ? `${categoryById(category).name} ` : ""}funds`;
+  const rules = conditions.map((c) => `${FIELD_NAME[c.field](period).toLowerCase().replace("sharpe", "Sharpe").replace(/^(\d+)([ym]) /, (_, n, u) => `${n}${u.toUpperCase()} `)} ${c.over ? "over" : "under"} ${FIELD_FORMAT[c.field](c.value)}`);
+  return `${which.charAt(0).toUpperCase()}${which.slice(1)}${rules.length ? ` with ${rules.join(" and ")}` : ""}, ${ORDER[sort.field][Number(sort.descending)]}`;
+}
+
+const FIRST_ROWS = 10;
+
+export function ListAnswer({ intent: { filter }, file, ask }: Props<"list">) {
+  const [all, setAll] = useState(false);
+  const found = useMemo(() => applyFilter(file.funds, filter), [file, filter]);
+  const { field } = filter.sort;
+  const read = (f: AskFund, x: Field) => (x === "return" ? (f.returns[filter.period]?.value ?? null) : f[x]);
+  const cell = (f: AskFund, x: Field) => { const v = read(f, x); return v === null ? <span className="text-muted">Too new</span> : FIELD_FORMAT[x](v); };
+  const funds = filter.top ? found.slice(0, filter.top) : found;
+  const rows = all ? funds : funds.slice(0, FIRST_ROWS);
+  if (!funds.length) {
+    return (
+      <Answer title="No fund fits all of that" lead={`Nothing matches this: ${describe(filter)}. Try a looser limit.`}>
+        {filter.category && <Chips label="Ask next" ask={ask} items={[[`All ${categoryById(filter.category).name} funds`, `All ${categoryById(filter.category).name} funds`]]} />}
+      </Answer>
+    );
+  }
+  const columns: Field[] = [...new Set<Field>([field, "return", "ter", "vol", "aum"])];
+  const drawn = funds.slice(0, 12);
+  return (
+    <Answer title={describe(filter)} lead={`${funds.length} ${funds.length === 1 ? "fund" : "funds"}${filter.top && found.length > funds.length ? ` of ${found.length}` : ""}. This is a list by one figure, not a recommendation.`}>
+      <ChartCard title={FIELD_NAME[field](filter.period)} anchor="Ask list" reading={funds.length > drawn.length ? `The first ${drawn.length} of ${funds.length}. Select a bar to analyse the fund.` : "Select a bar to analyse the fund."} note="Direct plans, after costs.">
+        <BarChart horizontal showValues categories={drawn.map((f) => shortName(f.name))} series={[{ name: FIELD_NAME[field](filter.period), color: COLORS.fund, negativeColor: COLORS.below, values: drawn.map((f) => read(f, field)) }]} format={FIELD_FORMAT[field]} height={drawn.length * 34 + 40} label={describe(filter)} onSelect={(i) => ask(`Analyse ${drawn[i].name}`)} />
+      </ChartCard>
+      <div className="card p-5 sm:p-6">
+        <PlainTable wide label="Funds that match" head={["Fund", ...(filter.category ? [] : ["Category"]), ...columns.map((c) => FIELD_NAME[c](filter.period))]} rows={rows.map((f) => [<FundLink key={f.id} fund={f} />, ...(filter.category ? [] : [categoryById(f.category).name]), ...columns.map((c) => cell(f, c))])} />
+        {funds.length > FIRST_ROWS && <button type="button" onClick={() => setAll(!all)} className={`mt-4 ${button}`}>{all ? "Show fewer" : `Show all ${funds.length}`}</button>}
+      </div>
+      {funds.length > 1 && <Chips label="Ask next" ask={ask} items={[[`Compare the first ${Math.min(4, funds.length)}`, compareAll(funds.slice(0, 4))]]} />}
+    </Answer>
+  );
+}
+
+const METHODS = METHOD_GROUPS.flatMap((g) => g.methods);
+/** Measures that Ask Prism can show for one fund beside its category. */
+const READ: Record<string, { name: string; read: (f: AskFund) => number | null; format: (v: number) => string; lowIsBetter?: boolean }> = {
+  sharpe: { name: "Sharpe ratio, 3Y", read: (f) => f.sharpe, format: (v) => num(v) },
+  volatility: { name: "Volatility, 3Y", read: (f) => f.vol, format: (v) => pct(v), lowIsBetter: true },
+  cost: { name: "Yearly cost", read: (f) => f.ter, format: (v) => `${num(v)}%`, lowIsBetter: true },
+  return: { name: "3Y return a year", read: (f) => f.returns["3Y"]?.value ?? null, format: (v) => pct(v) },
+  quartile: { name: "3Y return a year", read: (f) => f.returns["3Y"]?.value ?? null, format: (v) => pct(v) },
+  capture: { name: "Share of the index’s falls, 3Y", read: (f) => f.down, format: (v) => pct(v, 0), lowIsBetter: true },
+};
+
+export function ExplainAnswer({ intent, file, ask }: Props<"explain">) {
+  const method = METHODS.find((m) => m.id === intent.method)!;
+  const fund = intent.id ? get(file, intent.id) : null;
+  const shown = READ[method.id];
+  const value = fund && shown ? shown.read(fund) : null;
+  const tab = FUND_TABS.find((t) => method.where.name === `${t.name} tab`);
+  const peers = fund && shown ? file.funds.filter((f) => f.category === fund.category && shown.read(f) !== null) : [];
+  const ranked = [...peers].sort((a, b) => (shown.lowIsBetter ? 1 : -1) * (shown.read(a)! - shown.read(b)!));
+  const rank = ranked.findIndex((f) => f.id === fund?.id) + 1;
+  const example = fund ?? get(file, file.funds.reduce((a, b) => ((b.aum ?? 0) > (a.aum ?? 0) ? b : a)).id);
+  return (
+    <Answer title={fund ? `${method.name} of ${shortName(fund.name)}` : method.name} lead={method.plain}>
+      {fund && value !== null && (
+        <div className="card p-5 sm:p-6">
+          <div className="grid gap-8 md:grid-cols-[1fr_1.4fr] md:items-center">
+            <div>
+              <p className="text-muted">{shown.name}</p>
+              <p className="display text-4xl font-semibold">{shown.format(value)}</p>
+              <p className="mt-2 flex items-center gap-2"><span className="rounded-[3px] px-1.5 py-0.5 text-sm font-bold" style={{ background: QUARTILE[quartileOf(rank, ranked.length)].fill, color: QUARTILE[quartileOf(rank, ranked.length)].text }}>Q{quartileOf(rank, ranked.length)}</span>Number {rank} of {ranked.length} {categoryById(fund.category).name} funds, {shown.lowIsBetter ? "lowest" : "highest"} first</p>
+            </div>
+            <PeerStrip strip={{ heading: "", one: "fund", format: shown.format, note: "", points: ranked.map((f, i) => ({ name: f.name, value: shown.read(f)!, own: f.id === fund.id, quartile: quartileOf(i + 1, ranked.length) })) }} />
+          </div>
+        </div>
+      )}
+      {fund && shown && value === null && <p className="card p-5">{fund.name} is too new for this figure, or it has not been published.</p>}
+      <div className="card p-5 sm:p-6">
+        <dl className="grid gap-x-10 gap-y-5 md:grid-cols-2">
+          <div><dt className="font-semibold">How it is worked out</dt><dd className="mt-1 text-muted">{method.formula}</dd></div>
+          <div><dt className="font-semibold">What to watch for</dt><dd className="mt-1 text-muted">{method.care}</dd></div>
+        </dl>
+      </div>
+      <p className="flex flex-wrap gap-3">
+        {fund && tab && <Link href={fundHref(fund.id, tab.id)} className={button}>See it on the {tab.name} tab</Link>}
+        <Link href={`/methods/#${method.id}`} className={button}>Open it in Methods</Link>
+      </p>
+      <Chips label="Ask next" ask={ask} items={[...(fund ? [[`Analyse ${shortName(fund.name)}`, `Analyse ${fund.name}`] as [string, string]] : shown ? [[`${method.name} of ${shortName(example.name)}`, `What is the ${method.id === "cost" ? "expense ratio" : method.id === "return" ? "CAGR" : method.id} of ${example.name}`] as [string, string]] : [])]} />
+    </Answer>
+  );
+}
+
+export function AdviceAnswer({ intent, file, ask }: Props<"advice">) {
+  const funds = intent.ids.map((id) => get(file, id));
+  const items: [string, string][] =
+    funds.length > 1 ? [["Compare them", compareAll(funds)], ...funds.map((f): [string, string] => [`Analyse ${shortName(f.name)}`, `Analyse ${f.name}`])]
+    : funds.length ? [[`Analyse ${shortName(funds[0].name)}`, `Analyse ${funds[0].name}`], ["How risky is it?", `How risky is ${funds[0].name}`], ["Find similar funds", `Funds similar to ${funds[0].name}`]]
+    : [["Cheapest Flexi Cap funds", "Cheapest flexi cap funds"], ["Calmest Large Cap funds", "Least risky large cap funds"], ["What is a Sharpe ratio?", "What is a Sharpe ratio?"]];
+  return (
+    <Answer title="Prism does not say what to buy" lead="It cannot know what will happen next, or what suits you. It can show how a fund has behaved, so you can judge for yourself. For advice about your own money, speak to a SEBI-registered investment adviser.">
+      <Chips label="It can show you" ask={ask} items={items} />
+    </Answer>
+  );
+}
+
+export function WhichAnswer({ question, file, ask }: { question: string; file: AskFile; ask: Ask }) {
+  return (
+    <Answer title="Which fund do you mean?" lead="Pick one and the question is asked again for it.">
+      <div className="max-w-md"><FundPicker label="Fund" name={null} onPick={(id) => ask(`${question.replace(/[?.]+$/, "")}: ${get(file, id).name}`)} /></div>
+    </Answer>
+  );
+}

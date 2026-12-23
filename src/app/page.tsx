@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CategoryGrowth } from "@/components/sections/landing/CategoryGrowth";
 import { Hero } from "@/components/sections/landing/Hero";
+import { PrismSection } from "@/components/sections/landing/PrismSection";
 import { TRY_PERIODS } from "@/components/sections/landing/periods";
 import { TryIt } from "@/components/sections/landing/TryIt";
 import { BoardPreview, BridgePreview, FallPreview, LinePreview, OverlapPreview } from "@/components/sections/landing/previews";
@@ -15,6 +16,9 @@ import { overlap } from "@/lib/calculations/compare";
 import { sip } from "@/lib/calculations/performance";
 import { PERIODS, rollingReturns } from "@/lib/calculations/returns";
 import { drawdown } from "@/lib/calculations/risk";
+import { askExamples } from "@/lib/data/examples";
+import { overviewData } from "@/lib/data/overview";
+import { captureReview } from "@/lib/reviews/overview";
 import { benchmarkSeries, fundsIn, getFund, getFunds, getMarket, navSeries } from "@/lib/data/load";
 import { driverPeriod } from "@/lib/data/tabs/drivers";
 import { categoryView, medianRolling, type Cells } from "@/lib/data/views";
@@ -94,6 +98,8 @@ export default function Home() {
   const { benchmarkName, periods, rows } = categoryView("flexi-cap");
   // Only the four periods shown, to keep the page light.
   const peers = { benchmarkName, periods, rows: rows.map(({ fund, cells }) => ({ fund, cells: Object.fromEntries(TRY_PERIODS.map((p) => [p, cells[p]])) as Cells })) };
+  const { meta, capture } = overviewData(EXAMPLE);
+  const asks = askExamples();
   const counts = [
     [String(getFunds().length), `share funds in ${CATEGORIES.length} categories`],
     [String(PERIODS.length), "periods, from one month to ten years"],
@@ -136,7 +142,16 @@ export default function Home() {
         </ul>
       </section>
 
-      <div className="border-y border-line bg-paper">
+      {capture && (
+        <PrismSection
+          fund={meta.name}
+          capture={capture}
+          review={captureReview(capture, 36, { view: categoryView(meta.category), id: EXAMPLE }).join(" ")}
+          questions={[asks[0], asks[1], asks[3], asks[4]].map((e) => e.questions[0])}
+        />
+      )}
+
+      <div className="border-b border-line bg-paper">
         <section className={`${sectionClass} grid grid-cols-[minmax(0,1fr)] items-center gap-12 py-20 lg:grid-cols-2`}>
           <div>
             <h2 className="text-3xl sm:text-4xl">Every number shows its working</h2>

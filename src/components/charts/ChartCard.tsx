@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
+import { chartAnchor } from "@/config/charts";
 import { ReviewButton } from "./ReviewButton";
 
 export interface Table {
@@ -11,6 +12,8 @@ export interface Table {
 
 interface Props {
   title: string;
+  /** Name for links to this chart, when the title changes. */
+  anchor?: string;
   /** One line on how to read it. */
   reading: ReactNode;
   controls?: ReactNode;
@@ -27,10 +30,10 @@ interface Props {
 }
 
 /** The frame around every chart: title, controls, legend, data table and label. */
-export function ChartCard({ title, reading, controls, legend, table, note, review, method, className = "", children }: Props) {
+export function ChartCard({ title, anchor = title, reading, controls, legend, table, note, review, method, className = "", children }: Props) {
   const [showTable, setShowTable] = useState(false);
   return (
-    <section className={`flex min-w-0 flex-col card p-5 sm:p-6 ${className}`}>
+    <section id={chartAnchor(anchor)} className={`flex min-w-0 scroll-mt-24 flex-col card p-5 sm:p-6 ${className}`}>
       {/* The review stays in the corner; on phones the controls take the full width below. */}
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
         <div className="contents sm:flex sm:flex-wrap sm:items-start sm:justify-between sm:gap-3">

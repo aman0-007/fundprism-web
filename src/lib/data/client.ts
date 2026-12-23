@@ -15,6 +15,8 @@ export type NavFile = { startIndex: number; nav: number[] };
 export const FILES = {
   market: "/data/market.json",
   funds: "/data/funds.json",
+  /** What Ask Prism answers from. */
+  ask: "/data/ask.json",
   category: (id: CategoryId) => `/data/category/${id}.json`,
   industry: (scope: string) => `/data/industry/${scope}.json`,
   fund: (id: string, file: string) => `/data/fund/${id}/${file}.json`,
