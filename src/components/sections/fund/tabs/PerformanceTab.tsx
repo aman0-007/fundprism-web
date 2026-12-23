@@ -205,7 +205,7 @@ function monthEvidence(data: PerformanceData, year: number, month: number, exces
   const format = excess ? (v: number) => points(v, 2) : (v: number) => pct(v, 2);
   return {
     measure: `${excess ? "Gap to the index" : "Return"} in ${MONTHS[month]} ${year}`, title: data.meta.name, value: format(own),
-    strip: { heading: "Against the fund’s other months", points: all, format, note: `Each dot is one month. This was number ${rank} of ${all.length}, best first.` },
+    strip: { heading: "Against the fund’s other months", points: all, format, one: "month", note: `A taller bar means more months had a result in that range. This was number ${rank} of ${all.length}, best first.` },
     working: [
       { formula: "Return = end NAV ÷ start NAV − 1", filled: `${num(values[end], 3)} ÷ ${num(values[start], 3)} − 1 = ${pct(value, 2)}` },
       ...(gap === null ? [] : [{ formula: "Gap = fund return − index return", filled: `${pct(value, 2)} − ${pct(value - gap, 2)} = ${points(gap, 2)}` }]),

@@ -45,6 +45,17 @@ function steady(series: { color?: unknown }) {
   return { emphasis: { lineStyle: same, areaStyle: same, itemStyle: same }, ...series };
 }
 
+/**
+ * Lines are drawn from behind a mask, which ECharts then leaves on them. While
+ * it is there, every pointer move takes the lines out of the page and puts them
+ * back, and Firefox can miss a piece when it repaints. Without it they stay put.
+ */
+function unmask(c: echarts.ECharts) {
+  for (const shape of c.getZr().storage.getDisplayList(true)) {
+    for (let el = shape as { parent?: unknown; getClipPath?: () => unknown; removeClipPath?: () => void } | undefined; el; el = el.parent as typeof el) if (el.getClipPath?.()) el.removeClipPath!();
+  }
+}
+
 /** The only place that talks to ECharts. Every chart on the site goes through it. */
 export function EChart({ option, label, height = 340, onSelect, pick }: Props) {
   const frame = useRef<HTMLDivElement>(null);
@@ -94,9 +105,11 @@ export function EChart({ option, label, height = 340, onSelect, pick }: Props) {
     };
     // End labels move while lines are drawn. Laying the chart out once more afterwards moves apart any that ended up touching.
     c.on("finished", () => {
-      if (!settle.current) return;
-      settle.current = false;
-      c.resize();
+      if (settle.current) {
+        settle.current = false;
+        c.resize();
+      }
+      unmask(c);
     });
     c.getZr().on("click", (e) => {
       const i = category(e);

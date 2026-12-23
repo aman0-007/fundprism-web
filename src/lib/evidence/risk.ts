@@ -46,7 +46,7 @@ export function measureEvidence(data: RiskData, measure: Exclude<keyof RiskMeasu
     case "beta":
       return {
         measure: `Beta, ${span}`, title: name, value: num(own.beta),
-        strip: { heading: "Against other funds in the category", points: funds.map((f) => ({ ...f, own: f.id === id })), index: { name: data.benchmarkName, value: 1 }, format: (v) => num(v), note: "The index is always 1. No quartiles here, because neither a high nor a low beta is better." },
+        strip: { heading: "Against other funds in the category", points: funds.map((f) => ({ ...f, own: f.id === id })), index: { name: data.benchmarkName, value: 1 }, format: (v) => num(v), one: "fund", note: "A taller bar means more funds. The index is always 1. No quartiles here, because neither a high nor a low beta is better." },
         working: [
           { formula: "Beta = correlation with the index × fund volatility ÷ index volatility", filled: `${num(now.correlation, 3)} × ${two(own.volatility)} ÷ ${two(index.volatility)} = ${num(own.beta)}` },
           { formula: "What it means", filled: `When the index moved 1%, the fund moved about ${num(own.beta)}% the same way.` },
@@ -57,7 +57,7 @@ export function measureEvidence(data: RiskData, measure: Exclude<keyof RiskMeasu
     case "trackingError":
       return {
         measure: `Tracking error, ${span}`, title: name, value: two(own.trackingError),
-        strip: { heading: "Against other funds in the category", points: funds.map((f) => ({ ...f, own: f.id === id })), format: two, note: "No quartiles here. A low figure means the fund behaves like its index, which is not good or bad by itself." },
+        strip: { heading: "Against other funds in the category", points: funds.map((f) => ({ ...f, own: f.id === id })), format: two, one: "fund", note: "A taller bar means more funds. No quartiles here. A low figure means the fund behaves like its index, which is not good or bad by itself." },
         working: [{ formula: "Tracking error = standard deviation of (fund − index) each month × √12", filled: `${pct(own.trackingError / ROOT12, 3)} × ${num(ROOT12, 3)} = ${two(own.trackingError)}` }],
         facts: [["Category median", two(medianOf(funds.map((f) => f.value)))], ["Compared with", data.benchmarkName], based],
         list: everyone(funds, id, two), method: "tracking",

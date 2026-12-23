@@ -19,7 +19,7 @@ export interface Evidence {
   title: string;
   value: string;
   place?: { rank: number; count: number; quartile: Quartile };
-  strip?: { heading: string; points: StripPoint[]; index?: { name: string; value: number }; format: (v: number) => string; note: string };
+  strip?: { heading: string; points: StripPoint[]; index?: { name: string; value: number }; format: (v: number) => string; note: string; /** What one value belongs to, such as "fund" or "month". */ one: string; many?: string };
   /** The arithmetic, with real numbers in it. */
   working: { formula: string; filled: string }[];
   facts: [label: string, value: string][];
@@ -33,7 +33,7 @@ export const two = (v: number) => pct(v, 2);
 export const gap = (v: number) => points(v, 2);
 /** Brackets a negative number, for use after an operator. */
 export const after = (v: number) => (v < 0 && two(v) !== two(0) ? `(${two(v)})` : two(v));
-const PEER_NOTE = "Bands show the quartiles. Dots are the funds ranked; the large dot is this one.";
+const PEER_NOTE = "A taller bar means more funds had a result in that range.";
 
 /** An index is left out of a comparison that starts before its first price. */
 export const indexPoint = (name: string, value: number | null) => (value === null ? undefined : { name, value });
@@ -54,7 +54,7 @@ function amongPeers(peers: Ranked[], id: string, format: (v: number) => string, 
   return {
     own,
     place,
-    strip: { heading: "Where it sits among its peers", points: peers.map((p) => ({ name: p.name, value: p.value, quartile: p.quartile, own: p.id === id })), index, format, note: PEER_NOTE },
+    strip: { heading: "Where it sits among its peers", points: peers.map((p) => ({ name: p.name, value: p.value, quartile: p.quartile, own: p.id === id })), index, format, note: PEER_NOTE, one: "fund" },
     list: { heading: `All ${peers.length} funds, best first`, rows: [...peers].sort((a, b) => a.rank - b.rank).map((p): [string, string, boolean] => [`${p.rank}. ${p.name}`, format(p.value), p.id === id]) },
     ranking: { formula: "Quartile = rank ÷ funds ranked × 4, rounded up", filled: `${own.rank} ÷ ${peers.length} × 4 = ${num((own.rank / peers.length) * 4)}, so Q${own.quartile}` },
   };

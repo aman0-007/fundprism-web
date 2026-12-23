@@ -25,7 +25,7 @@ export function shareEvidence(houses: HouseShare[], name: string, scope: string)
   const h = houses.find((x) => x.name === name)!;
   return {
     measure: `Market share, ${scope}`, title: h.name, value: two(h.share),
-    strip: { heading: "Against the other fund houses", points: houses.map((x) => ({ name: x.name, value: x.share, own: x.name === name })), format: two, note: `Each dot is a fund house. This one is number ${houses.indexOf(h) + 1} of ${houses.length} by size.` },
+    strip: { heading: "Against the other fund houses", points: houses.map((x) => ({ name: x.name, value: x.share, own: x.name === name })), format: two, one: "fund house", note: `A taller bar means more fund houses of that size. This one is number ${houses.indexOf(h) + 1} of ${houses.length} by size.` },
     working: [{ formula: "Share = assets of the fund house ÷ assets of every fund house", filled: `${crore(h.aum)} ÷ ${crore(h.all)} = ${two(h.share)}` }],
     facts: [["Equal share would be", two(1 / houses.length)], ["Fund houses counted", String(houses.length)]],
     list: { heading: `All ${houses.length} fund houses`, rows: houses.map((x, i) => [`${i + 1}. ${x.name}`, two(x.share), x.name === name]) },
@@ -38,7 +38,7 @@ export function shareChangeEvidence(houses: HouseShare[], name: string, scope: s
   const before = h.before / h.allBefore;
   return {
     measure: `Change in market share over a year, ${scope}`, title: h.name, value: gap(h.change),
-    strip: { heading: "Against the other fund houses", points: houses.map((x) => ({ name: x.name, value: x.change, own: x.name === name })), format: gap, note: "Each dot is a fund house. The changes add up to zero, because one house’s gain is another’s loss." },
+    strip: { heading: "Against the other fund houses", points: houses.map((x) => ({ name: x.name, value: x.change, own: x.name === name })), format: gap, one: "fund house", note: "A taller bar means more fund houses changed by that much. The changes add up to zero, because one house’s gain is another’s loss." },
     working: [
       { formula: `Share in ${at(quarters, YEAR)}`, filled: `${crore(h.before)} ÷ ${crore(h.allBefore)} = ${two(before)}` },
       { formula: `Share in ${at(quarters, 0)}`, filled: `${crore(h.aum)} ÷ ${crore(h.all)} = ${two(h.share)}` },

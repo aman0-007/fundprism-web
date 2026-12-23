@@ -1,3 +1,4 @@
+import { spread } from "./spread";
 import { describe, expect, it } from "vitest";
 import type { AssetGroup, Series } from "@/types";
 import { addMonths, indexOnOrBefore, isMonthOpen } from "./dates";
@@ -230,5 +231,20 @@ describe("months that are not over", () => {
     const s = { dates: ["2025-12-31", "2026-10-30", "2026-11-30", "2026-12-21"], values: [100, 110, 121, 130] };
     expect(monthlyReturns(s).dates).toEqual(["2026-10-30", "2026-11-30"]);
     expect(calendarYears(s)[0]).toMatchObject({ year: 2026, partial: true, endValue: 130 });
+  });
+});
+
+describe("spread", () => {
+  it("counts values in round ranges with an edge at zero", () => {
+    const s = spread([-0.03, -0.01, 0, 0.01, 0.024, 0.05].map((value, i) => ({ name: String(i), value, own: i === 4 })), 8);
+    expect(s.columns.reduce((n, c) => n + c.count, 0)).toBe(6);
+    expect(s.columns.some((c) => c.from < -1e-9 && c.to > 1e-9)).toBe(false);
+    expect(s.columns.filter((c) => c.own)).toHaveLength(1);
+    expect(s.from).toBeLessThanOrEqual(-0.03);
+    expect(s.to).toBeGreaterThan(0.05);
+  });
+  it("splits ranges by quartile, copes with one value and makes room for the index", () => {
+    expect(spread([{ name: "a", value: 0.1, quartile: 2 }, { name: "b", value: 0.1, quartile: 1 }]).columns[0].quartiles).toEqual([{ quartile: 1, count: 1 }, { quartile: 2, count: 1 }]);
+    expect(spread([{ name: "a", value: 1 }, { name: "b", value: 2 }], 10, 3).to).toBeGreaterThan(3);
   });
 });

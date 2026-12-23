@@ -67,6 +67,8 @@ export function WaterfallChart({ steps, format, stepFormat, axisFormat, label, h
             const h = Math.max(2, Math.abs(y1 - y0));
             return {
               type: "group",
+              // ECharts would brighten a bar under the pointer. It cannot read our CSS colours, so the bar would vanish.
+              emphasisDisabled: true,
               children: [
                 { type: "rect", shape: { x: x - w / 2, y: top, width: w, height: h, r: 4 }, style: { fill: colorOf(step) }, enterFrom: { shape: { y: y0, height: 0 } } },
                 {
