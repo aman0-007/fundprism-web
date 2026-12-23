@@ -142,16 +142,7 @@ export default function Home() {
         </ul>
       </section>
 
-      {capture && (
-        <PrismSection
-          fund={meta.name}
-          capture={capture}
-          review={captureReview(capture, 36, { view: categoryView(meta.category), id: EXAMPLE }).join(" ")}
-          questions={[asks[0], asks[1], asks[3], asks[4]].map((e) => e.questions[0])}
-        />
-      )}
-
-      <div className="border-b border-line bg-paper">
+      <div className="border-t border-line bg-paper">
         <section className={`${sectionClass} grid grid-cols-[minmax(0,1fr)] items-center gap-12 py-20 lg:grid-cols-2`}>
           <div>
             <h2 className="text-3xl sm:text-4xl">Every number shows its working</h2>
@@ -168,6 +159,15 @@ export default function Home() {
           <TryIt peers={peers} shown={familiar(5).map((r) => r.fund.id)} />
         </section>
       </div>
+
+      {capture && (
+        <PrismSection
+          fund={meta.name}
+          capture={capture}
+          review={captureReview(capture, 36, { view: categoryView(meta.category), id: EXAMPLE }).join(" ")}
+          questions={[asks[0], asks[1], asks[3], asks[4]].map((e) => e.questions[0])}
+        />
+      )}
 
       <section className={`${sectionClass} grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-8 py-20 lg:grid-cols-[1fr_2.1fr] lg:items-center`}>
         <div>
