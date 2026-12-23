@@ -126,15 +126,15 @@ export default function Home() {
       <section className={`${sectionClass} py-14 sm:py-20`}>
         <h2 className="text-3xl sm:text-4xl">Start with a question</h2>
         <p className="mt-3 max-w-prose text-lg text-muted">Six things people want to know about a fund, and where to find the answer.</p>
-        <ul className="mt-7 grid gap-3 sm:mt-10 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
+        <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {questions().map((q) => (
             <li key={q.title}>
-              <Link href={q.href} className="card group flex h-full overflow-hidden sm:flex-col transition-colors hover:border-brand">
-                <span className="flex shrink-0 flex-col justify-center border-line bg-paper max-sm:w-32 max-sm:border-r max-sm:p-1 sm:border-b sm:p-3">{q.picture}</span>
-                <span className="flex min-w-0 flex-1 flex-col px-4 py-3.5 sm:p-5">
-                  <span className="font-semibold max-sm:leading-snug sm:text-lg">{q.title}</span>
-                  <span className="mt-1 text-muted max-sm:text-sm sm:mb-4">{q.text}</span>
-                  <span className="mt-auto font-semibold text-brand max-sm:hidden group-hover:underline group-hover:underline-offset-4">{q.link}</span>
+              <Link href={q.href} className="card group flex h-full flex-col overflow-hidden transition-colors hover:border-brand">
+                <span className="block border-b border-line bg-paper px-3 py-3">{q.picture}</span>
+                <span className="flex flex-1 flex-col p-5">
+                  <span className="text-lg font-semibold">{q.title}</span>
+                  <span className="mt-1 mb-4 text-muted">{q.text}</span>
+                  <span className="mt-auto font-semibold text-brand group-hover:underline group-hover:underline-offset-4">{q.link}</span>
                 </span>
               </Link>
             </li>
