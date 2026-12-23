@@ -7,6 +7,8 @@
 @theme {
   --font-sans: "Figtree Variable", system-ui, sans-serif;
   --radius-card: 8px;
+  /* Width of every page (max-w-7xl). */
+  --container-7xl: 76.5rem;
 }
 
 /* Tailwind classes such as bg-paper read the colours below, so both themes share one set of names. */

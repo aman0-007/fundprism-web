@@ -35,9 +35,9 @@ interface Props {
 export function BarChart({ categories, series, format, axisFormat = format, label, height = 320, horizontal, stacked, showValues, heading, onSelect }: Props) {
   const option = useMemo<EChartsOption>(() => {
     const names = { type: "category" as const, data: categories, ...lineAxis, inverse: horizontal, axisLabel: { ...lineAxis.axisLabel, color: COLORS.ink, interval: horizontal ? 0 : ("auto" as const) }, axisLine: { ...lineAxis.axisLine, onZero: false, show: !horizontal } };
-    // Leaves room for value labels at both ends when bars run both ways.
+    // Values always sit to the right, across the zero line for bars that run left, so they never cover the names.
     const bothWays = horizontal && showValues && series.some((s) => s.values.some((v) => v !== null && v < 0));
-    const values = { ...valueAxis, splitNumber: horizontal ? 4 : 5, boundaryGap: bothWays ? (["18%", "18%"] as [string, string]) : undefined, axisLabel: { ...valueAxis.axisLabel, hideOverlap: true, formatter: (v: number) => axisFormat(v) } };
+    const values = { ...valueAxis, splitNumber: horizontal ? 4 : 5, boundaryGap: bothWays ? (["3%", "18%"] as [string, string]) : undefined, axisLabel: { ...valueAxis.axisLabel, hideOverlap: true, formatter: (v: number) => axisFormat(v) } };
     return {
       grid: { ...grid, right: horizontal && showValues ? 52 : 16, left: horizontal && showValues ? 12 : 8, top: 20 },
       tooltip: {
@@ -78,7 +78,7 @@ export function BarChart({ categories, series, format, axisFormat = format, labe
               ...(stacked ? { borderColor: COLORS.surface, borderWidth: 1 } : {}),
             },
             label: showValues && v !== null
-              ? { show: true, ...textStyle, color: COLORS.ink, position: horizontal ? (down ? "left" as const : "right" as const) : (down ? "bottom" as const : "top" as const), formatter: () => format(v) }
+              ? { show: true, ...textStyle, color: COLORS.ink, position: horizontal ? "right" as const : (down ? "bottom" as const : "top" as const), formatter: () => format(v) }
               : undefined,
           };
         }),

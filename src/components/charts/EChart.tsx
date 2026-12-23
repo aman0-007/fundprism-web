@@ -14,6 +14,9 @@ echarts.use([
   LabelLayout, SVGRenderer,
 ]);
 
+/** One dial for the height of every chart on the site. */
+const SIZE = 0.94;
+
 interface Props {
   option: EChartsOption;
   /** What the chart shows, for people who cannot see it. */
@@ -73,5 +76,5 @@ export function EChart({ option, label, height = 340, onSelect, pick }: Props) {
     chart.current!.setOption({ animation: !still, animationDuration: 550, animationEasing: "cubicOut", ...option, series: [option.series ?? []].flat().map((x) => steady(x as { color?: unknown })) as never }, { notMerge: true });
   }, [option]);
 
-  return <div ref={box} role="img" aria-label={label} style={{ height }} className="w-full" />;
+  return <div ref={box} role="img" aria-label={label} style={{ height: Math.round(height * SIZE) }} className="w-full" />;
 }

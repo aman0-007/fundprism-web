@@ -20,6 +20,8 @@ export interface CapturePoint {
 /** Up capture against down capture. Above the diagonal, a fund gained more of the rises than of the falls. */
 export function CaptureChart({ points }: { points: CapturePoint[] }) {
   const router = useRouter();
+  // A name goes to the left of its dot when another named fund sits just to the right.
+  const crowded = (p: (typeof points)[number]) => points.some((o) => o.color && o.id !== p.id && o.down >= p.down && o.down - p.down < 0.3 && Math.abs(o.up - p.up) < 0.06);
   const option = useMemo<EChartsOption>(() => {
     const all = points.flatMap((p) => [p.up, p.down]);
     const lo = Math.floor(Math.min(...all, 0.95) * 20 - 0.5) / 20;
@@ -50,7 +52,7 @@ export function CaptureChart({ points }: { points: CapturePoint[] }) {
             value: [p.down, p.up],
             symbolSize: p.color ? 18 : 11,
             itemStyle: { opacity: 1, color: p.color ?? COLORS.quiet, borderColor: COLORS.surface, borderWidth: 2 },
-            label: { show: !!p.color, position: "right", formatter: p.name.split(" ")[0], ...textStyle, color: COLORS.ink, fontWeight: 600 },
+            label: { show: !!p.color, position: crowded(p) ? "left" : "right", formatter: p.name.split(" ")[0], ...textStyle, color: COLORS.ink, fontWeight: 600 },
           })),
         },
       ],
