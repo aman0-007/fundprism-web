@@ -4,6 +4,8 @@ import { day, duration, monthYear, num, pct, points, rupees } from "@/lib/format
 import { better, count, mean, placeIn, say, share } from "./words";
 
 const whole = (v: number) => pct(v, 0);
+/** Never rounds up to "100%" for a share of past readings. */
+const most = (v: number) => (v > 0.99 ? "more than 99%" : whole(v));
 const size = (v: number, dp = 1) => pct(Math.abs(v), dp);
 
 export function fallsReview(data: RiskData): string[] {
@@ -72,7 +74,7 @@ export function rollingRiskReview(r: RollingRisk, measure: Measure, data: RiskDa
   const rank = peers && own && peers.length > 1 && placeIn(peers.map((f) => f[measure]), own[measure], measure === "volatility");
   return say(
     `It has ranged from ${show(low)} in ${monthYear(r.dates[values.indexOf(low)])} to ${show(high)} in ${monthYear(r.dates[values.indexOf(high)])}.`,
-    values.length >= 24 && (place > 0.8 ? `Today’s ${show(now)} is higher than ${whole(place)} of its past readings.` : place < 0.2 ? `Today’s ${show(now)} is lower than ${whole(share(values, (v) => v > now))} of its past readings.` : `Today’s ${show(now)} is an ordinary reading for this fund.`),
+    values.length >= 24 && (place > 0.8 ? `Today’s ${show(now)} is above ${most(place)} of its past readings.` : place < 0.2 ? `Today’s ${show(now)} is below ${most(share(values, (v) => v > now))} of its past readings.` : `Today’s ${show(now)} is an ordinary reading for this fund.`),
     Math.abs(moved) > 0.25 && `${(moved > 0 ? RISING : FALLING)[measure]} over the last year.`,
     rank && (measure === "volatility" ? `${better(rank, "is calmer", "are calmer", "funds in its category")}.`
       : measure === "sharpe" || measure === "alpha" ? `It ranks ${rank.rank} of ${rank.count} in its category.`

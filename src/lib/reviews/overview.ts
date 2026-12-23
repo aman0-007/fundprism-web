@@ -12,6 +12,8 @@ import { better, count, list, placeIn, say, share } from "./words";
  */
 
 const whole = (v: number) => pct(v, 0);
+/** Never rounds up to "100%" for a share of past readings. */
+const most = (v: number) => (v > 0.99 ? "more than 99%" : whole(v));
 const size = (v: number, dp = 1) => pct(Math.abs(v), dp);
 /** Readings this close are called the same. */
 const SAME = 0.0005;
@@ -33,8 +35,8 @@ export function rollingReview(set: RollingSet, months: number): string[] {
     ahead < 0.005 ? "It was never ahead of the middle fund in its category." : `It was ahead of the middle fund in its category ${ahead > 0.995 ? "every time" : `${whole(ahead)} of the time`}.`,
     values.length < 52
       ? `These readings only go back to ${since}, so they cover one kind of market.`
-      : above > 0.75 ? `The latest reading, ${pct(now)}, is higher than ${whole(above)} of its past ones, so recent holders did better than usual.`
-      : above < 0.25 && `The latest reading, ${pct(now)}, is lower than ${whole(1 - above)} of its past ones, so recent holders did worse than usual.`,
+      : above > 0.75 ? `The latest reading, ${pct(now)}, is above ${most(above)} of its past ones, so recent holders did better than usual.`
+      : above < 0.25 && `The latest reading, ${pct(now)}, is below ${most(1 - above)} of its past ones, so recent holders did worse than usual.`,
   );
 }
 
