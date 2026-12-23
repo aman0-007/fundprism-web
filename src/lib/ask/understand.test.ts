@@ -23,7 +23,7 @@ const FUNDS = [
   fund("iti-small-cap", "ITI Small Cap Fund", "ITI", "small-cap", 2500),
   fund("invesco-india-contra", "Invesco India Contra Fund", "Invesco", "contra", 19000),
 ];
-const COMPANIES = ["HDFC Bank Ltd", "Reliance Industries Ltd", "Infosys Ltd", "Tata Consultancy Services Ltd", "ITC Ltd", "Larsen & Toubro Ltd", "Tata Motors Ltd", "Axis Bank Ltd", "State Bank of India", "Power Grid Corporation of India Ltd"].map((name) => ({ name, by: [[0, 0.05]] as [number, number][] }));
+const COMPANIES = ["HDFC Bank Ltd", "Reliance Industries Ltd", "Infosys Ltd", "Tata Consultancy Services Ltd", "ITC Ltd", "Larsen & Toubro Ltd", "Tata Motors Ltd", "Axis Bank Ltd", "State Bank of India", "Power Grid Corporation of India Ltd", "Parag Milk Foods Ltd"].map((name) => ({ name, by: [[0, 0.05]] as [number, number][] }));
 const FILE: AskFile = { funds: FUNDS, companies: COMPANIES };
 const ask = (q: string, before?: string[]) => understand(q, FILE, before);
 
@@ -54,6 +54,11 @@ describe("understand", () => {
   ])("finds who owns a company: %s", (q, name) => {
     const a = ask(q);
     expect(a.kind === "company" && COMPANIES[a.company].name).toBe(name);
+  });
+  it("is not misled by a company named like the fund", () => {
+    expect(ask("does parag parikh flexi own itc")).toMatchObject({ kind: "company", id: "parag-parikh-flexi-cap" });
+    expect(ask("what does parag parikh flexi cap hold")).toMatchObject({ kind: "fund", tab: "portfolio" });
+    expect(ask("largest holdings of parag parikh")).toMatchObject({ kind: "fund", tab: "portfolio" });
   });
   it("answers whether one fund owns a company", () => expect(ask("does parag parikh own infosys")).toMatchObject({ kind: "company", company: 2, id: "parag-parikh-flexi-cap" }));
 
