@@ -6,7 +6,8 @@ import { LabelLayout } from "echarts/features";
 import * as echarts from "echarts/core";
 import { SVGRenderer } from "echarts/renderers";
 import type { EChartsOption } from "echarts";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { PrismLoader } from "@/components/layout/Logo";
 
 echarts.use([
   BarChart, CustomChart, LineChart, PieChart, ScatterChart,
@@ -16,6 +17,11 @@ echarts.use([
 
 /** One dial for the height of every chart on the site. */
 const SIZE = 0.94;
+
+/** How long the loader shows once a chart is on the screen, before the chart draws itself. */
+const LOADER_MS = 500;
+/** Charts already drawn on this visit. Going back to one, or closing its data table, skips the loader. */
+const drawnBefore = new Set<string>();
 
 interface Props {
   option: EChartsOption;
@@ -39,14 +45,39 @@ function steady(series: { color?: unknown }) {
 
 /** The only place that talks to ECharts. Every chart on the site goes through it. */
 export function EChart({ option, label, height = 340, onSelect, pick }: Props) {
+  const frame = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
+  const [drawn, setDrawn] = useState(false);
   const chart = useRef<echarts.ECharts | null>(null);
   const select = useRef(onSelect);
   select.current = onSelect;
   const axis = useRef(pick);
   axis.current = onSelect && pick;
 
+  // A chart waits until it is on the screen, so people see it being drawn.
   useEffect(() => {
+    const key = window.location.pathname + label;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (still || drawnBefore.has(key)) return setDrawn(true);
+    let timer: ReturnType<typeof setTimeout>;
+    const seen = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      seen.disconnect();
+      timer = setTimeout(() => {
+        drawnBefore.add(key);
+        setDrawn(true);
+      }, LOADER_MS);
+    }, { threshold: 0.15 });
+    seen.observe(frame.current!);
+    return () => {
+      seen.disconnect();
+      clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on arrival, not when the label changes
+  }, []);
+
+  useEffect(() => {
+    if (!drawn) return;
     const c = echarts.init(box.current!, null, { renderer: "svg" });
     chart.current = c;
     c.on("click", (p) => {
@@ -68,13 +99,20 @@ export function EChart({ option, label, height = 340, onSelect, pick }: Props) {
     return () => {
       watch.disconnect();
       c.dispose();
+      chart.current = null;
     };
-  }, []);
+  }, [drawn]);
 
   useEffect(() => {
+    if (!drawn) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    chart.current!.setOption({ animation: !still, animationDuration: 550, animationEasing: "cubicOut", ...option, series: [option.series ?? []].flat().map((x) => steady(x as { color?: unknown })) as never }, { notMerge: true });
-  }, [option]);
+    chart.current!.setOption({ animation: !still, animationDuration: 800, animationEasing: "cubicOut", ...option, series: [option.series ?? []].flat().map((x) => steady(x as { color?: unknown })) as never }, { notMerge: true });
+  }, [option, drawn]);
 
-  return <div ref={box} role="img" aria-label={label} style={{ height: Math.round(height * SIZE) }} className="w-full" />;
+  return (
+    <div ref={frame} role="img" aria-label={label} style={{ height: Math.round(height * SIZE) }} className="relative w-full">
+      {!drawn && <div className="absolute inset-0 grid place-items-center"><PrismLoader /></div>}
+      <div ref={box} className={`absolute inset-0 ${drawn ? "arrive" : ""}`} />
+    </div>
+  );
 }

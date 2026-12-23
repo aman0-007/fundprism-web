@@ -37,14 +37,14 @@ export function IndustryView({ quarters }: { quarters: string[] }) {
         <p className="text-sm text-muted">Applies to everything about fund houses.</p>
       </div>
       <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-2">
-        {houses.status === "ready" ? <Houses key={scope} groups={houses.data[0]} quarters={quarters} scope={scopeName} /> : <div className="xl:col-span-2"><Loading files={houses} what="the fund houses" /></div>}
+        {houses.status === "ready" ? <Houses key={scope} groups={houses.data[0]} quarters={quarters} scope={scopeName} /> : <div className="xl:col-span-2"><Loading files={houses} what="the fund houses" shape={{ cards: ["half", "half", "wide"] }} /></div>}
         {categories.status === "ready" ? (
           <>
             <FamilySizes categories={categories.data[0]} quarters={quarters} />
             <CategoryFlows categories={categories.data[0]} quarters={quarters} />
           </>
         ) : (
-          <div className="xl:col-span-2"><Loading files={categories} what="the categories" /></div>
+          <div className="xl:col-span-2"><Loading files={categories} what="the categories" shape={{ cards: ["wide", "wide"] }} /></div>
         )}
       </div>
     </>

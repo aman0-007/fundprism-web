@@ -24,7 +24,7 @@ export function ExploreView({ funds }: { funds: FundMeta[] }) {
         <Segmented label="Category" options={CATEGORIES} value={category} onChange={setCategory} />
       </div>
       {/* The key resets sorting when the category changes. */}
-      {files.status === "ready" ? <Rankings key={category} view={files.data[0]} /> : <Loading files={files} what="the rankings" />}
+      {files.status === "ready" ? <Rankings key={category} view={files.data[0]} /> : <div className="mt-8"><Loading files={files} what="the rankings" shape={{ cards: ["wide", "wide"] }} /></div>}
       <FundList funds={funds} />
     </>
   );

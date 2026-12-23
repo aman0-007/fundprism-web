@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+
 /** Facets of the cut-glass prism, front face then side face. app/icon.svg uses the same shapes. */
 const FACETS = [
   ["M23 5 L15 20 L31 20Z", "#a9c0f3"],
@@ -28,6 +30,25 @@ export function LogoMark({ className = "h-8 w-auto" }: { className?: string }) {
         </g>
       ))}
       {FACETS.map(([d, color]) => <path key={d} d={d} fill={color} stroke="var(--paper)" strokeWidth="0.9" />)}
+    </svg>
+  );
+}
+
+/** Facets in the order the light reaches them: left to right. */
+const LIGHT_ORDER = [2, 0, 1, 3, 4, 5, 6, 7];
+
+/** The logo as a loader. Its motion is in globals.css (.prism-loader). */
+export function PrismLoader({ className = "h-11 w-auto" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 64 38" className={`prism-loader ${className}`} strokeLinejoin="round" aria-hidden="true">
+      <path className="beam" d="M0 24.5 L13.5 22.5 L0 28 Z" fill="currentColor" />
+      {RAYS.map(([top, under, color], i) => (
+        <g key={color} className="ray" style={{ "--i": i } as CSSProperties}>
+          <path d={top} fill={`color-mix(in srgb, ${color} 72%, #ffffff)`} />
+          <path d={under} fill={color} />
+        </g>
+      ))}
+      {FACETS.map(([d, color], i) => <path key={d} className="facet" style={{ "--i": LIGHT_ORDER[i] } as CSSProperties} d={d} fill={color} stroke="var(--paper)" strokeWidth="0.9" />)}
     </svg>
   );
 }

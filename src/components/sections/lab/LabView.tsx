@@ -200,7 +200,7 @@ export function LabView({ funds, firstDate, asOf }: Props) {
             {started && ` One of them has no prices before ${day(started)}, so the calculation starts there.`}
           </p>
         </div>
-        {files.status !== "ready" && <Loading files={files} what="fund prices" />}
+        {files.status !== "ready" && <Loading files={files} what="fund prices" shape={{ stats: 4, cards: ["wide"] }} />}
         {problem && <Unavailable>{problem}</Unavailable>}
         {data && <View data={data} inputs={choice.inputs} />}
       </div>

@@ -81,9 +81,9 @@ export function CompareView({ funds, start }: { funds: Listed[]; start: string[]
       {ready && chosen.length < 2 ? (
         <p className="mt-8 card p-8 text-lg">Choose at least two funds above to compare them.</p>
       ) : files.status !== "ready" || !loaded ? (
-        <Loading files={files.status === "ready" ? { status: "loading" } : files} what="the chosen funds" />
+        <div className="mt-8"><Loading files={files.status === "ready" ? { status: "loading" } : files} what="the chosen funds" shape={{ cards: ["wide", "wide", "wide"] }} /></div>
       ) : (
-        <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-5">
+        <div className="arrive mt-8 grid grid-cols-[minmax(0,1fr)] gap-5">
           <Growth picked={loaded.picked} />
           <Summary {...loaded} />
           <Years picked={loaded.picked} />
@@ -127,7 +127,7 @@ function Growth({ picked }: { picked: Picked[] }) {
       {view ? (
         <LineChart lines={view.lines} format={rupees} height={400} label="Growth of ₹10,000 for the chosen funds" />
       ) : (
-        files.status !== "ready" && <Loading files={files} what="fund prices" />
+        files.status !== "ready" && <div className="grid min-h-[376px]"><Loading files={files} what="fund prices" tall={false} /></div>
       )}
     </ChartCard>
   );
