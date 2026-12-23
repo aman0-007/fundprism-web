@@ -83,7 +83,7 @@ export function CompareView({ funds, start }: { funds: Listed[]; start: string[]
       ) : files.status !== "ready" || !loaded ? (
         <div className="mt-8"><Loading files={files.status === "ready" ? { status: "loading" } : files} what="the chosen funds" shape={{ cards: ["wide", "wide", "wide"] }} /></div>
       ) : (
-        <div className="arrive mt-8 grid grid-cols-[minmax(0,1fr)] gap-5">
+        <div className="arrive-cards mt-8 grid grid-cols-[minmax(0,1fr)] gap-5">
           <Growth picked={loaded.picked} />
           <Summary {...loaded} />
           <Years picked={loaded.picked} />

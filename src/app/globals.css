@@ -242,7 +242,8 @@ html:has(dialog[open]) { overflow: hidden; }
 /* Placeholders while a page loads. */
 .skeleton { border-radius: 5px; }
 /* Fades new content in where a placeholder stood. */
-.arrive { animation: arrive 0.4s ease-out; }
+/* Cards keep their boxes, where the placeholders were, and only their contents fade in. */
+.arrive, .arrive-cards .card > * { animation: arrive 0.4s ease-out; }
 @keyframes arrive { from { opacity: 0; } }
 
 /* The loader is the logo at work: light arrives, the prism fills from left to right, the rays come out.

@@ -5,7 +5,7 @@ import { day, pct } from "@/lib/format";
 import type { Series } from "@/types";
 
 /** Two cards side by side on wide screens. Give a card `xl:col-span-2` to fill the row. */
-export const TabGrid = ({ children }: { children: ReactNode }) => <div className="arrive grid min-w-0 content-start gap-5 xl:grid-cols-2">{children}</div>;
+export const TabGrid = ({ children }: { children: ReactNode }) => <div className="arrive-cards grid min-w-0 content-start gap-5 xl:grid-cols-2">{children}</div>;
 
 /** Shown in place of a chart, with the reason. */
 export const NotShown = ({ children }: { children: ReactNode }) => <p className="border-y border-line py-8">{children}</p>;
