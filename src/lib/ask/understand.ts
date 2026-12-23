@@ -237,13 +237,14 @@ export function understand(question: string, { funds, companies }: AskFile, befo
 
   // A company wins over a fund when it explains more of the words: "HDFC Bank" is not an HDFC fund.
   const fundWords = Math.max(0, ...found.map((m) => m.words.length));
-  const apart = company.words.filter((w) => !found.some((m) => m.words.includes(w)));
   const asked = OWNS.test(t);
   if (company.matches.length && company.words.length > fundWords && (asked || !measureIn(t))) {
     return { ...done({ kind: "company", company: company.matches[0], others: company.matches.slice(1, 5), id: carried ? ids[0] : null }), mentions: [] };
   }
-  if (company.matches.length && asked && apart.length === company.words.length && ids.length === 1) {
-    return done({ kind: "company", company: company.matches[0], others: company.matches.slice(1, 5), id: ids[0] });
+  if (asked && ids.length === 1 && found.length) {
+    // "Does Parag Parikh own ITC": the company is looked for in what is left, as Parag is also a company.
+    const rest = findCompanies(found[0].words.reduce((x, w) => x.replace(new RegExp(`\\b${w}\\b`), " "), t), companies);
+    if (rest.matches.length) return done({ kind: "company", company: rest.matches[0], others: rest.matches.slice(1, 5), id: ids[0] });
   }
 
   const conditions = conditionsIn(t);

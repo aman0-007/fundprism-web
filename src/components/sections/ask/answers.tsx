@@ -64,6 +64,7 @@ export function FundAnswer({ intent, file, ask }: Props<"fund">) {
   const fund = get(file, intent.id);
   const tab = FUND_TABS.find((t) => t.id === intent.tab)!;
   const area = useRef<HTMLDivElement>(null);
+  const [found, setFound] = useState(false);
   // The charts arrive after their data, so the wanted one is looked for until it is there.
   useEffect(() => {
     if (!intent.chart) return;
@@ -71,6 +72,7 @@ export function FundAnswer({ intent, file, ask }: Props<"fund">) {
       const card = area.current?.querySelector(`#${CSS.escape(chartAnchor(intent.chart!))}`);
       if (!card) return;
       watch.disconnect();
+      setFound(true);
       card.classList.add("asked-for");
       card.scrollIntoView({ block: "start" });
     };
@@ -79,7 +81,7 @@ export function FundAnswer({ intent, file, ask }: Props<"fund">) {
     look();
     return () => watch.disconnect();
   }, [intent.id, intent.chart]);
-  const about = intent.chart ? `The chart you asked for is outlined below, with the rest of the ${tab.name.toLowerCase()} charts around it.` : intent.tab === "overview" ? undefined : `Here you can see ${tab.about}`;
+  const about = intent.chart && found ? `The chart you asked for is outlined below, with the rest of the ${tab.name.toLowerCase()} charts around it.` : intent.tab === "overview" ? undefined : `Here you can see ${tab.about}`;
   return (
     <Answer title={`${fund.name}${intent.tab === "overview" ? "" : `: ${tab.name.toLowerCase()}`}`} lead={about}>
       {intent.tab === "overview" && !intent.chart && <StandsOut fund={fund} />}
