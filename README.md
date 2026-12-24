@@ -44,12 +44,13 @@ npm run dev        # http://localhost:3000
 | `npm run build` | Writes the finished static site to `out/` |
 | `npm run preview` | Serves `out/` locally |
 | `npm test` | Checks the formulas |
+| `npm run test:site` | Opens the built site in Chrome, phone and desktop size, and checks every page type and feature. Run `npm run build` first |
 | `npm run typecheck` | Checks the types |
 | `npm run data` | Downloads the data. Set `FUNDPRISM_API` to use another server |
 
 ## Publish it
 
-**GitHub Pages:** `.github/workflows/pages.yml` tests, builds and publishes the site on every push to `main` and once a day.
+**GitHub Pages:** `.github/workflows/pages.yml` tests, builds and publishes the site on every push to `main` and once a day. If a test fails, the last good version stays online.
 If the machine GitHub gives it cannot reach the API, it starts again on another one, up to five times. The last good version stays online meanwhile.
 Turn it on once under Settings > Pages > Source > GitHub Actions.
 

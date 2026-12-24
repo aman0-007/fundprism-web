@@ -43,6 +43,12 @@ jobs:
       - run: npm run build
         env:
           NEXT_PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+      # Opens the built site in Chrome. A failure stops here, so a broken page is never published.
+      # The daily run skips it: the code has not changed, only the prices.
+      - if: github.event_name != 'schedule'
+        run: npm run test:site
+        env:
+          NEXT_PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
       - uses: actions/upload-pages-artifact@v5
         with:
           path: out
