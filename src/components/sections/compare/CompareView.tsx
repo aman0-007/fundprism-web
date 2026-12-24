@@ -127,7 +127,7 @@ function Growth({ picked }: { picked: Picked[] }) {
       title="Growth of ₹10,000 from the same day" method="return"
       reading={order ? `Since ${day(from!)}, ${order[0].name} grew most, to ${rupees(order[0].series.values.at(-1)!)}. ${order.at(-1)!.name} reached ${rupees(order.at(-1)!.series.values.at(-1)!)}.` : "All funds start together, so the lines can be compared fairly."}
       controls={<Segmented label="Period" options={[{ id: "12", name: "1Y" }, { id: "36", name: "3Y" }, { id: "60", name: "5Y" }, { id: "120", name: "10Y" }]} value={span} onChange={setSpan} />}
-      legend={legendOf(picked)}
+      legend={view ? view.lines.map((l) => ({ ...l, value: rupees(l.series.values.at(-1)!) })) : legendOf(picked)}
       table={view ? { head: ["Date", ...view.lines.map((l) => l.name)], rows: view.lines[0].series.dates.map((d, i) => [day(d), ...view.lines.map((l) => rupees(l.series.values[i]))]).filter((_, i, all) => (all.length - 1 - i) % 21 === 0).reverse() } : undefined}
       note={view?.late && view.months < Number(span) ? `Starts on ${day(view.since)}, when the newest of these funds launched.` : "After costs, before tax."}
     >
@@ -181,7 +181,7 @@ function Summary({ picked, categories }: Loaded) {
                 {picked.map(({ fund }) => {
                   const c = fund.cells[period.id];
                   return (
-                    <td key={fund.meta.id} className="px-3 py-2">
+                    <td key={fund.meta.id} className="px-3 py-2 whitespace-nowrap">
                       {c ? <><span className="inline-block w-14 font-semibold"><EvidenceButton label={`${fund.meta.name}, ${period.id} return ${pct(c.value)}`} evidence={() => returnEvidence(categories[fund.meta.category]!, fund.meta.id, period.id)}>{pct(c.value)}</EvidenceButton></span><QuarterTag quarter={c.quartile}>{c.rank} of {c.count}</QuarterTag></> : <span className="text-muted">Too new</span>}
                     </td>
                   );

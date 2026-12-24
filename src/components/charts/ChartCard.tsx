@@ -17,7 +17,7 @@ interface Props {
   /** One line on how to read it. */
   reading: ReactNode;
   controls?: ReactNode;
-  legend?: { name: string; color: string; dashed?: boolean }[];
+  legend?: { name: string; color: string; dashed?: boolean; value?: string }[];
   /** Rows shown by the “View data” button. */
   table?: Table;
   note?: ReactNode;
@@ -50,7 +50,7 @@ export function ChartCard({ title, anchor = title, reading, controls, legend, ta
           {legend.map((l) => (
             <li key={l.name} className="flex items-center gap-2">
               <span aria-hidden="true" className="w-5" style={{ borderTop: `3px ${l.dashed ? "dashed" : "solid"} ${l.color}` }} />
-              {l.name}
+              {l.name}{l.value && <span className="font-semibold text-ink">{l.value}</span>}
             </li>
           ))}
         </ul>

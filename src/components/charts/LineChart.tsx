@@ -14,6 +14,8 @@ export interface Line {
   color: string;
   dashed?: boolean;
   area?: boolean;
+  /** Written beside the name in the legend, such as the latest value. */
+  value?: string;
   /** Lines sharing a stack name are drawn on top of each other. */
   stack?: string;
   width?: number;
@@ -44,12 +46,12 @@ export function LineChart({ lines, format, axisFormat = format, label, height, z
   const option = useMemo<EChartsOption>(
     () => {
       const keep = step ? null : drawnDates(lines.map((l) => l.series));
-      // The latest value is written at the end of each line, so nobody has to trace it back to the axis.
+      // The latest value is written at the end of each line with a dot in its colour, so nobody has to trace it back.
       const ends = !bands && lines.every((l) => !l.stack) && lines.length <= 4;
       const longest = Math.max(...lines.map((l) => format(l.series.values.at(-1) ?? 0).length));
       const stacked = lines.some((l) => l.stack);
       return {
-      grid: { ...grid, right: bands ? 100 : ends ? 14 + longest * 7.5 : 16 },
+      grid: { ...grid, right: bands ? 100 : ends ? 26 + longest * 7.5 : 16 },
       tooltip: {
         ...tooltip,
         trigger: "axis",
@@ -69,7 +71,7 @@ export function LineChart({ lines, format, axisFormat = format, label, height, z
         // Ranks jump from place to place, so their line is never curved.
         smooth: step || bands ? false : 0.3,
         smoothMonotone: "x",
-        endLabel: ends ? { show: true, ...textStyle, color: COLORS.ink, fontWeight: i === 0 ? 700 : 500, distance: 6, padding: [2, 0], valueAnimation: true, formatter: (p) => format(Array.isArray(p.value) ? Number(p.value[1]) : l.series.values.at(-1)!) } : undefined,
+        endLabel: ends ? { show: true, ...textStyle, color: COLORS.ink, fontWeight: i === 0 ? 700 : 500, distance: 6, padding: [2, 0], valueAnimation: true, rich: { dot: { color: l.color, fontSize: 15 } }, formatter: (p) => `{dot|●} ${format(Array.isArray(p.value) ? Number(p.value[1]) : l.series.values.at(-1)!)}` } : undefined,
         labelLayout: ends ? { moveOverlap: "shiftY" } : undefined,
         showSymbol: false,
         symbol: "circle",
