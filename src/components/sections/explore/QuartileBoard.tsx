@@ -9,6 +9,7 @@ import { returnEvidence } from "@/lib/evidence";
 import { PERIODS, type PeriodId } from "@/lib/calculations/returns";
 import type { BoardCell, CategoryView } from "@/lib/data/views";
 import { day, pct, points } from "@/lib/format";
+import { useShowCurrent } from "@/lib/useShowCurrent";
 
 const MODES = [
   { id: "return", name: "Return" },
@@ -24,6 +25,8 @@ export function QuartileBoard({ view }: { view: CategoryView }) {
   const [mode, setMode] = useState<Mode>("return");
   const [sort, setSort] = useState<PeriodId>("3Y");
   const show = useEvidence();
+  // On phones the period sorted by comes first, beside the names.
+  const board = useShowCurrent<HTMLDivElement>(sort, "[aria-sort]", (row) => row.querySelector("th")!.offsetWidth + 6);
 
   const rows = useMemo(
     () => [...view.rows].sort((a, b) => (a.cells[sort]?.rank ?? 999) - (b.cells[sort]?.rank ?? 999)),
@@ -51,7 +54,7 @@ export function QuartileBoard({ view }: { view: CategoryView }) {
         ))}
       </ul>
 
-      <div className="relative mt-4 overflow-x-auto" tabIndex={0} role="region" aria-label="Quartile board, scrolls sideways">
+      <div ref={board} className="relative mt-4 overflow-x-auto" tabIndex={0} role="region" aria-label="Quartile board, scrolls sideways">
         <table className="w-full min-w-[44rem] table-fixed border-separate border-spacing-[3px] text-sm">
           <thead>
             <tr>
