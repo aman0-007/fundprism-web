@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { FundPicker } from "@/components/search/FundPicker";
 import { useFundSearch } from "@/components/search/FundSearch";
+import { StarButton } from "@/components/shortlist/StarButton";
 import { categoryHref, fundHref } from "@/config/navigation";
 import { categoryById } from "@/config/universe";
 import { crore, day, given, num, rupees } from "@/lib/format";
@@ -43,12 +44,13 @@ export function FundHeader({ meta, rival, asOf }: Props) {
         <div>
           <h1 className="text-2xl sm:text-[2.625rem]">{meta.name}</h1>
           <p className="mt-1 text-muted max-sm:text-sm sm:mt-2">{meta.amcName}. Direct plan, growth option. Figures to {day(asOf)}.</p>
-          <p className="mt-3 flex flex-wrap gap-2 text-[0.9375rem] sm:mt-4 sm:gap-3">
+          <div className="mt-3 flex flex-wrap gap-2 text-[0.9375rem] sm:mt-4 sm:gap-3">
             <Link href={`/lab/?fund=${meta.id}`} className="rounded-card bg-action px-4 py-2 font-semibold text-white hover:bg-action-dark">Calculate<span className="max-sm:hidden"> with this fund</span></Link>
             <Link href={`/compare/?f=${meta.id},${rival}`} className="rounded-card border border-line bg-paper px-4 py-2 font-semibold hover:border-brand hover:text-brand">Compare<span className="max-sm:hidden"> it</span></Link>
             {/* The full field takes its place from tablets up. */}
             <button type="button" aria-haspopup="dialog" onClick={() => search({ title: "Switch fund", ...choice })} className="rounded-card border border-line bg-paper px-4 py-2 font-semibold md:hidden">Switch</button>
-          </p>
+            <StarButton id={meta.id} name={meta.name} className="-my-0.5 border border-line bg-paper" />
+          </div>
         </div>
         <div className="max-md:hidden"><FundPicker label="Switch fund" name={meta.name} {...choice} /></div>
       </div>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ChartCard } from "@/components/charts/ChartCard";
 import { RiskReturnChart } from "@/components/charts/RiskReturnChart";
 import { Loading } from "@/components/ui/Loading";
+import { Shortlist } from "@/components/shortlist/Shortlist";
 import { QuarterKey } from "@/components/ui/Quarter";
 import { Segmented } from "@/components/ui/Segmented";
 import { QUARTILE } from "@/config/theme";
@@ -21,6 +22,7 @@ export function ExploreView({ funds }: { funds: FundMeta[] }) {
 
   return (
     <>
+      <Shortlist funds={funds} />
       <div className="mt-8">
         <Segmented label="Category" options={CATEGORIES} value={category} onChange={setCategory} />
       </div>

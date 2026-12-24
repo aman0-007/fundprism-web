@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { StarButton } from "@/components/shortlist/StarButton";
 import { categoryById } from "@/config/universe";
 import { crore, given, num } from "@/lib/format";
 import { matchFunds } from "@/lib/search";
@@ -57,8 +58,11 @@ export function FundList({ funds }: { funds: FundMeta[] }) {
       ) : (
         <ul className="card mt-6 px-5">
           {(all ? shown : shown.slice(0, FIRST)).map((f) => (
-            <li key={f.id} className="grid grid-cols-2 gap-x-4 gap-y-1 border-b border-line py-3.5 text-sm last:border-0 md:grid-cols-[1.7fr_1fr_1fr_0.8fr_1.6fr] md:items-baseline">
-              <Link href={`/funds/${f.id}/`} className="col-span-2 text-base font-semibold hover:text-brand hover:underline hover:underline-offset-4 md:col-span-1">{f.name}</Link>
+            <li key={f.id} className="grid grid-cols-2 gap-x-4 gap-y-1 border-b border-line py-3.5 text-sm last:border-0 md:grid-cols-[1.7fr_1fr_1fr_0.8fr_1.6fr] md:items-center">
+              <span className="col-span-2 flex items-center justify-between gap-1 md:col-span-1 md:flex-row-reverse md:justify-end">
+                <Link href={`/funds/${f.id}/`} className="text-base font-semibold hover:text-brand hover:underline hover:underline-offset-4">{f.name}</Link>
+                <StarButton id={f.id} name={f.name} className="-my-2.5 max-md:-mr-3 md:-ml-3" />
+              </span>
               <span>{categoryById(f.category).name}</span>
               <span className="text-right">{given(f.aum, crore)}</span>
               <span className="md:text-right">{given(f.ter, (v) => `${num(v)}% a year`)}</span>

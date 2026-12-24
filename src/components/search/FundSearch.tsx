@@ -8,6 +8,7 @@ import { CATEGORIES } from "@/config/universe";
 import { FILES, useFiles } from "@/lib/data/client";
 import { crore } from "@/lib/format";
 import { recentFunds } from "@/lib/recent";
+import { shortlist } from "@/lib/shortlist";
 import { searchFunds, type SearchFund } from "@/lib/search";
 import { SearchIcon } from "./SearchIcon";
 
@@ -95,14 +96,15 @@ function Shortcut() {
 
 const toOption = (f: SearchFund): Option => ({ id: f.id, name: f.name, detail: f.aum === null ? undefined : crore(f.aum) });
 
-/** Before anything is typed: recent funds, then every fund by category, starting with the one in use. */
+/** Before anything is typed: starred and recent funds, then every fund by category, starting with the one in use. */
 function browse(funds: SearchFund[], { current, taken = [], extra = [] }: SearchRequest): Group[] {
   const own = (funds.find((f) => f.id === current) ?? funds.find((f) => f.id === taken[0]))?.category;
   const bySize = searchFunds(funds, "");
-  const recent = recentFunds().filter((id) => id !== current).flatMap((id) => funds.find((f) => f.id === id) ?? []).slice(0, 4);
+  const known = (ids: string[]) => ids.filter((id) => id !== current).flatMap((id) => funds.find((f) => f.id === id) ?? []).map(toOption);
   return [
     ...extra,
-    { heading: "Opened recently", options: recent.map(toOption) },
+    { heading: "Your shortlist", options: known(shortlist()) },
+    { heading: "Opened recently", options: known(recentFunds()).slice(0, 4) },
     ...[...CATEGORIES].sort((a, b) => Number(b.id === own) - Number(a.id === own)).map((c) => ({ heading: c.name, options: bySize.filter((f) => f.category === c.id).map(toOption) })),
   ].filter((g) => g.options.length);
 }
