@@ -5,7 +5,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { BarChart } from "@/components/charts/BarChart";
 import { ChartCard } from "@/components/charts/ChartCard";
 import { PeerStrip } from "@/components/evidence/PeerStrip";
-import { LogoMark } from "@/components/layout/Logo";
 import { FundPicker } from "@/components/search/FundPicker";
 import { Comparison } from "@/components/sections/compare/CompareView";
 import { FundView } from "@/components/sections/fund/FundView";
@@ -19,11 +18,7 @@ import { similarTo } from "@/lib/ask/similar";
 import type { AskFile, AskFund, Field, Filter, Intent } from "@/lib/ask/types";
 import { applyFilter } from "@/lib/ask/understand";
 import { quartileOf } from "@/lib/calculations/peers";
-import { FILES, useFiles } from "@/lib/data/client";
-import type { OverviewData } from "@/lib/data/overview";
-import type { CategoryView } from "@/lib/data/views";
 import { crore, num, pct } from "@/lib/format";
-import { captureReview, costReview, drawdownReview, riskReturnReview, rollingReview } from "@/lib/reviews/overview";
 import { list } from "@/lib/reviews/words";
 import { Answer, Chips, plain, shortName, type Ask } from "./parts";
 
@@ -84,7 +79,6 @@ export function FundAnswer({ intent, file, ask }: Props<"fund">) {
   const about = intent.chart && found ? `The chart you asked for is outlined below, with the rest of the ${tab.name.toLowerCase()} charts around it.` : intent.tab === "overview" ? undefined : `Here you can see ${tab.about}`;
   return (
     <Answer title={`${fund.name}${intent.tab === "overview" ? "" : `: ${tab.name.toLowerCase()}`}`} lead={about}>
-      {intent.tab === "overview" && !intent.chart && <StandsOut fund={fund} />}
       <div ref={area}><FundView fund={fund.id} category={fund.category} tab={intent.tab} /></div>
       <nav aria-label={`More about ${fund.name}`} className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <span className="text-muted">On the fund’s own page:</span>
@@ -92,31 +86,6 @@ export function FundAnswer({ intent, file, ask }: Props<"fund">) {
       </nav>
       <Chips label="Ask next" ask={ask} items={[[`Funds similar to ${shortName(fund.name)}`, `Funds similar to ${fund.name}`], ...largestPeers(file, fund, 1).map((p): [string, string] => [`Compare with ${shortName(p.name)}`, compareAll([fund, p])])]} />
     </Answer>
-  );
-}
-
-/** The most telling sentences of the fund's Prism reviews, together. */
-function StandsOut({ fund }: { fund: AskFund }) {
-  const files = useFiles<unknown>([FILES.fund(fund.id, "overview"), FILES.category(fund.category)]);
-  if (files.status !== "ready") return null;
-  const d = files.data[0] as OverviewData;
-  const category = files.data[1] as CategoryView;
-  const span = d.rolling["36"] ? 36 : 12;
-  const set = d.rolling[span];
-  const points: [string, string][] = [
-    ["Return and risk", riskReturnReview(category, fund.id).slice(0, 2).join(" ")],
-    ...(set ? [["Holding it", rollingReview(set, span).slice(0, 2).join(" ")] as [string, string]] : []),
-    ["Falls", drawdownReview(d.drawdown, d.benchmarkDrawdown.series, d.benchmarkName).slice(0, 2).join(" ")],
-    ...(d.capture ? [["Against its index", captureReview(d.capture, 36)[0]] as [string, string]] : []),
-    ...(d.meta.ter !== null && d.ter.dates.length ? [["Cost", costReview(d.meta, d.ter, category).slice(0, 2).join(" ")] as [string, string]] : []),
-  ];
-  return (
-    <div className="arrive card p-5 sm:p-6">
-      <h3 className="flex items-center gap-2.5 text-[1.1875rem]"><LogoMark className="h-[1.125rem] w-auto" />What stands out</h3>
-      <dl className="mt-4 grid gap-x-10 gap-y-5 md:grid-cols-2">
-        {points.map(([k, v]) => <div key={k}><dt className="font-semibold">{k}</dt><dd className="mt-0.5 text-muted">{v}</dd></div>)}
-      </dl>
-    </div>
   );
 }
 

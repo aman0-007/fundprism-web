@@ -17,7 +17,7 @@ export interface TabProps<T> {
 const card = (list: string) => [...list].map((c) => (c === "w" ? "wide" : "half") as "wide" | "half");
 /** The cards of each tab, for the placeholder shown while it loads. */
 const SHAPES: Record<FundTab, Shape> = {
-  overview: { stats: 4, cards: card("whhhhh") },
+  overview: { text: true, stats: 4, cards: card("whhhhh") },
   performance: { cards: card("wwwwwwww") },
   risk: { stats: 5, cards: card("hhhhwhhw") },
   peers: { cards: card("wwhhw") },

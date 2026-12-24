@@ -14,6 +14,7 @@ import { riskReturnReview, rollingReview } from "@/lib/reviews/overview";
 import { crore, day, given, num, pct, rupees } from "@/lib/format";
 import { CaptureCard, CostCard, DrawdownCard, RiskometerCard } from "./cards";
 import type { TabProps } from "./FundView";
+import { StandsOut } from "./StandsOut";
 import { NotShown, lateIndex, valueOn } from "./tabs/shared";
 
 type Props = TabProps<OverviewData>;
@@ -22,6 +23,7 @@ export function Overview({ data, category }: Props) {
   const { cells } = category.rows.find((r) => r.fund.id === data.meta.id)!;
   return (
     <div className="arrive-cards grid min-w-0 gap-5 xl:grid-cols-2">
+      <StandsOut data={data} category={category} />
       <Summary data={data} category={category} />
       <Rolling data={data} />
       <RiskometerCard meta={data.meta} category={category} />
