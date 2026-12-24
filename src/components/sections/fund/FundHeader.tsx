@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { FundPicker } from "@/components/search/FundPicker";
+import { useFundSearch } from "@/components/search/FundSearch";
 import { categoryHref, fundHref } from "@/config/navigation";
 import { categoryById } from "@/config/universe";
 import { crore, day, given, num, rupees } from "@/lib/format";
@@ -19,9 +20,11 @@ interface Props {
 
 export function FundHeader({ meta, rival, asOf }: Props) {
   const router = useRouter();
+  const search = useFundSearch();
   const tab = usePathname().split("/")[3] || "overview";
   const { name: category, benchmarkName } = categoryById(meta.category);
   useEffect(() => rememberFund(meta.id), [meta.id]);
+  const choice = { current: meta.id, onPick: (id: string) => router.push(fundHref(id, tab), { scroll: false }) };
   const facts: [string, ReactNode][] = [
     ["Category", <Link key="category" href={categoryHref(meta.category)} className="underline underline-offset-4 hover:text-brand">{category}</Link>],
     ["Compared with", benchmarkName],
@@ -38,16 +41,19 @@ export function FundHeader({ meta, rival, asOf }: Props) {
     <header>
       <div className="grid gap-5 md:grid-cols-[1fr_20rem] md:items-end">
         <div>
-          <h1 className="text-3xl sm:text-[2.625rem]">{meta.name}</h1>
-          <p className="mt-2 text-muted">{meta.amcName}. Direct plan, growth option. Figures to {day(asOf)}.</p>
-          <p className="mt-4 flex flex-wrap gap-3 text-[0.9375rem]">
-            <Link href={`/lab/?fund=${meta.id}`} className="rounded-card bg-action px-4 py-2 font-semibold text-white hover:bg-action-dark">Calculate with this fund</Link>
-            <Link href={`/compare/?f=${meta.id},${rival}`} className="rounded-card border border-line bg-paper px-4 py-2 font-semibold hover:border-brand hover:text-brand">Compare it</Link>
+          <h1 className="text-2xl sm:text-[2.625rem]">{meta.name}</h1>
+          <p className="mt-1 text-muted max-sm:text-sm sm:mt-2">{meta.amcName}. Direct plan, growth option. Figures to {day(asOf)}.</p>
+          <p className="mt-3 flex flex-wrap gap-2 text-[0.9375rem] sm:mt-4 sm:gap-3">
+            <Link href={`/lab/?fund=${meta.id}`} className="rounded-card bg-action px-4 py-2 font-semibold text-white hover:bg-action-dark">Calculate<span className="max-sm:hidden"> with this fund</span></Link>
+            <Link href={`/compare/?f=${meta.id},${rival}`} className="rounded-card border border-line bg-paper px-4 py-2 font-semibold hover:border-brand hover:text-brand">Compare<span className="max-sm:hidden"> it</span></Link>
+            {/* The full field takes its place from tablets up. */}
+            <button type="button" aria-haspopup="dialog" onClick={() => search({ title: "Switch fund", ...choice })} className="rounded-card border border-line bg-paper px-4 py-2 font-semibold md:hidden">Switch</button>
           </p>
         </div>
-        <FundPicker label="Switch fund" name={meta.name} current={meta.id} onPick={(id) => router.push(fundHref(id, tab), { scroll: false })} />
+        <div className="max-md:hidden"><FundPicker label="Switch fund" name={meta.name} {...choice} /></div>
       </div>
-      <dl className="card mt-6 grid grid-cols-2 gap-x-6 gap-y-4 px-5 py-4 sm:grid-cols-3 lg:flex lg:flex-wrap lg:justify-between lg:gap-x-8">
+      {/* One line that scrolls sideways on phones. */}
+      <dl className="card mt-4 gap-x-6 gap-y-4 px-5 py-3 max-sm:flex max-sm:overflow-x-auto max-sm:whitespace-nowrap sm:mt-6 sm:grid sm:grid-cols-3 sm:py-4 lg:flex lg:flex-wrap lg:justify-between lg:gap-x-8">
         {facts.map(([k, v]) => (
           <div key={k}>
             <dt className="text-sm text-muted">{k}</dt>
