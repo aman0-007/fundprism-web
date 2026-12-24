@@ -190,6 +190,11 @@ html:has(dialog[open]) { overflow: hidden; }
 
 /* A dotted line marks a figure that can be opened. */
 .evidence-value { text-decoration: underline dotted; text-decoration-thickness: 1.5px; text-decoration-color: var(--c-guide); text-underline-offset: 0.22em; text-align: inherit; }
+/* On touch screens, small links and figures react a little outside their own box. */
+@media (pointer: coarse) {
+  .tap, .evidence-value { position: relative; }
+  .tap::after, .evidence-value::after { content: ""; position: absolute; inset: -0.75rem -0.25rem; }
+}
 .evidence-value:hover { text-decoration-style: solid; color: var(--brand); }
 
 /* Prism review: the button's own box grows down and to the left into the text. */

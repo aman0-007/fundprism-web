@@ -30,7 +30,7 @@ interface Props<K extends Intent["kind"]> {
   ask: Ask;
 }
 const get = (file: AskFile, id: string) => file.funds.find((f) => f.id === id)!;
-const FundLink = ({ fund }: { fund: AskFund }) => <Link href={fundHref(fund.id, "overview")} className="underline underline-offset-4 hover:text-brand">{fund.name}</Link>;
+const FundLink = ({ fund }: { fund: AskFund }) => <Link href={fundHref(fund.id, "overview")} className="tap underline underline-offset-4 hover:text-brand">{fund.name}</Link>;
 const button = "inline-flex min-h-11 items-center rounded-card border border-field bg-paper px-4 font-semibold hover:border-brand hover:text-brand";
 const compareAll = (funds: AskFund[]) => `Compare ${funds.map((f) => f.name).join(", ")}`;
 /** The largest funds of the same category, as something to compare with. */

@@ -71,7 +71,7 @@ export function QuartileBoard({ view }: { view: CategoryView }) {
             {rows.map(({ fund, cells }) => (
               <tr key={fund.id}>
                 <th scope="row" className="sticky left-0 z-10 bg-paper pr-3 text-left font-medium">
-                  <Link href={`/funds/${fund.id}/`} className="block hover:text-brand hover:underline hover:underline-offset-4 sm:whitespace-nowrap">
+                  <Link href={`/funds/${fund.id}/`} className="flex min-h-11 items-center hover:text-brand hover:underline hover:underline-offset-4 sm:whitespace-nowrap">
                     {nameInCategory(fund.name)}
                   </Link>
                 </th>

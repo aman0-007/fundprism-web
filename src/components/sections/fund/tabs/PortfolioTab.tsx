@@ -188,9 +188,9 @@ function Similar({ data, detail: { similar } }: Props) {
       <ol className="space-y-2.5 py-1 text-sm">
         {similar.map((s) => (
           <li key={s.id} className="grid grid-cols-[minmax(0,14rem)_1fr_3rem] items-center gap-3">
-            <Link href={fundHref(s.id, "portfolio")} className="font-medium underline underline-offset-4 hover:text-brand">{s.name}</Link>
+            <Link href={fundHref(s.id, "portfolio")} className="tap font-medium underline underline-offset-4 hover:text-brand">{s.name}</Link>
             <span aria-hidden="true" className="h-4 rounded-[4px] bg-mist"><span className="block h-full rounded-[4px] bg-[var(--c-fund)]" style={{ width: `${s.shared * 100}%` }} /></span>
-            <span className="text-right font-semibold"><Link href={`/compare/?f=${data.meta.id},${s.id}`} title="Compare the two" className="underline underline-offset-4 hover:text-brand">{pct(s.shared, 0)}</Link></span>
+            <span className="text-right font-semibold"><Link href={`/compare/?f=${data.meta.id},${s.id}`} title="Compare the two" className="tap underline underline-offset-4 hover:text-brand">{pct(s.shared, 0)}</Link></span>
           </li>
         ))}
       </ol>

@@ -26,7 +26,7 @@ export function FundHeader({ meta, rival, asOf }: Props) {
   useEffect(() => rememberFund(meta.id), [meta.id]);
   const choice = { current: meta.id, onPick: (id: string) => router.push(fundHref(id, tab), { scroll: false }) };
   const facts: [string, ReactNode][] = [
-    ["Category", <Link key="category" href={categoryHref(meta.category)} className="underline underline-offset-4 hover:text-brand">{category}</Link>],
+    ["Category", <Link key="category" href={categoryHref(meta.category)} className="tap underline underline-offset-4 hover:text-brand">{category}</Link>],
     ["Compared with", benchmarkName],
     ["Assets", given(meta.aum, crore)],
     ["Yearly cost", given(meta.ter, (v) => `${num(v)}%`)],

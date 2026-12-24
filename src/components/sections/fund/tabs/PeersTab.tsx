@@ -104,7 +104,7 @@ function YearTable({ data, category }: Props) {
               return (
                 <tr key={r.id}>
                   <th scope="row" className={`sticky left-0 z-10 bg-paper pr-2 text-left ${me ? "font-bold" : "font-medium"}`}>
-                    {me ? <span className="block border-l-4 border-ink pl-2">{nameInCategory(r.name)}</span> : <Link href={fundHref(r.id, "peers")} className="underline underline-offset-4 hover:text-brand">{nameInCategory(r.name)}</Link>}
+                    {me ? <span className="block border-l-4 border-ink pl-2">{nameInCategory(r.name)}</span> : <Link href={fundHref(r.id, "peers")} className="flex min-h-10 items-center underline underline-offset-4 hover:text-brand">{nameInCategory(r.name)}</Link>}
                   </th>
                   {r.cells.map((c, i) => c ? (
                     <td key={labels[i]} title={`${r.name}, ${labels[i]}: ${pct(c.value)}, ranked ${c.rank}`} className="p-0">
