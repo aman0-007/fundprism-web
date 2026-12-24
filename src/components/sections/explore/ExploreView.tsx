@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ChartCard } from "@/components/charts/ChartCard";
 import { RiskReturnChart } from "@/components/charts/RiskReturnChart";
 import { Loading } from "@/components/ui/Loading";
+import { QuarterKey } from "@/components/ui/Quarter";
 import { Segmented } from "@/components/ui/Segmented";
 import { QUARTILE } from "@/config/theme";
 import { CATEGORIES } from "@/config/universe";
@@ -39,21 +40,14 @@ function Rankings({ view }: { view: CategoryView }) {
       <div className="mt-8">
         <ChartCard
           title="Return against risk, last three years"
-          reading="Top left is best: more return for less movement. Larger dots are larger funds. Select a dot to open the fund."
+          reading="Top left is best: more return for less movement. Colour is the quarter by 3Y return, and larger dots are larger funds. Select a dot to open the fund."
           note={missing ? `${missing} ${missing === 1 ? "fund is left out because it is" : "funds are left out because they are"} under three years old.` : undefined}
           table={{
-            head: ["Fund", "3Y return a year", "Volatility", "Sharpe ratio", "Assets", "Quartile"],
-            rows: [...view.risk].sort((a, b) => b.ret - a.ret).map((p) => [p.name, pct(p.ret), pct(p.vol), num(p.sharpe), given(p.aum, crore), `Q${p.quartile}`]),
+            head: ["Fund", "3Y return a year", "Volatility", "Sharpe ratio", "Assets", "Quarter by return"],
+            rows: [...view.risk].sort((a, b) => b.ret - a.ret).map((p) => [p.name, pct(p.ret), pct(p.vol), num(p.sharpe), given(p.aum, crore), QUARTILE[p.quartile].name]),
           }}
         >
-          <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
-            {Object.values(QUARTILE).map((q) => (
-              <li key={q.label} className="flex items-center gap-2">
-                <span aria-hidden="true" className="size-3 rounded-full" style={{ background: q.fill }} />
-                {q.label}, {q.name.toLowerCase()} by 3Y return
-              </li>
-            ))}
-          </ul>
+          <QuarterKey />
           <RiskReturnChart points={view.risk} height={440} />
         </ChartCard>
       </div>

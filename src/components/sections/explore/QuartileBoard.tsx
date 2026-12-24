@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useEvidence } from "@/components/evidence/EvidenceProvider";
+import { QuarterKey } from "@/components/ui/Quarter";
 import { Segmented } from "@/components/ui/Segmented";
 import { QUARTILE } from "@/config/theme";
 import { returnEvidence } from "@/lib/evidence";
@@ -26,7 +27,7 @@ export function QuartileBoard({ view }: { view: CategoryView }) {
   const [sort, setSort] = useState<PeriodId>("3Y");
   const show = useEvidence();
   // On phones the period sorted by comes first, beside the names.
-  const board = useShowCurrent<HTMLDivElement>(sort, "[aria-sort]", (row) => row.querySelector("th")!.offsetWidth + 6);
+  const board = useShowCurrent<HTMLDivElement>(sort, "[aria-sort]", (row) => row.querySelector("th")!.offsetWidth + 3);
 
   const rows = useMemo(
     () => [...view.rows].sort((a, b) => (a.cells[sort]?.rank ?? 999) - (b.cells[sort]?.rank ?? 999)),
@@ -37,7 +38,7 @@ export function QuartileBoard({ view }: { view: CategoryView }) {
     <section className="mt-6 card p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1 basis-64">
-          <h2 className="text-xl">Quartile board</h2>
+          <h2 className="text-xl">Rankings by period</h2>
           <p className="mt-1 max-w-prose text-sm text-muted">
             Select a period to sort by it. Select any cell to see where it came from. Periods over one year are yearly averages (CAGR).
           </p>
@@ -45,16 +46,9 @@ export function QuartileBoard({ view }: { view: CategoryView }) {
         <Segmented label="Show" options={MODES} value={mode} onChange={setMode} />
       </div>
 
-      <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm">
-        {Object.values(QUARTILE).map((q) => (
-          <li key={q.label} className="flex items-center gap-2">
-            <span className="rounded-[3px] px-1.5 py-0.5 text-xs font-bold" style={{ background: q.fill, color: q.text }}>{q.label}</span>
-            {q.name}
-          </li>
-        ))}
-      </ul>
+      <QuarterKey className="mt-4" />
 
-      <div ref={board} className="relative mt-4 overflow-x-auto" tabIndex={0} role="region" aria-label="Quartile board, scrolls sideways">
+      <div ref={board} className="relative mt-4 overflow-x-auto" tabIndex={0} role="region" aria-label="Rankings by period, scrolls sideways">
         <table className="w-full min-w-[44rem] table-fixed border-separate border-spacing-[3px] text-sm">
           <thead>
             <tr>
@@ -100,7 +94,7 @@ export function QuartileBoard({ view }: { view: CategoryView }) {
                         className={`flex min-h-11 w-full flex-col items-center justify-center rounded-[5px] leading-tight whitespace-nowrap hover:outline-2 hover:outline-ink`}
                       >
                         <span className="font-semibold">{text(c, mode)}</span>
-                        <span className="text-xs">{q.label}</span>
+                        <span className="text-xs">{text(c, mode === "rank" ? "return" : "rank")}</span>
                       </button>
                     </td>
                   );
@@ -111,7 +105,7 @@ export function QuartileBoard({ view }: { view: CategoryView }) {
         </table>
       </div>
 
-      <p className="mt-4 text-sm text-muted">Quartile = rank ÷ number of funds × 4, rounded up.</p>
+      <p className="mt-4 text-sm text-muted">The colour is the quarter of the category the fund falls in: rank ÷ number of funds × 4, rounded up.</p>
     </section>
   );
 }

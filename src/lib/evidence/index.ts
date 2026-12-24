@@ -56,7 +56,7 @@ function amongPeers(peers: Ranked[], id: string, format: (v: number) => string, 
     place,
     strip: { heading: "Where it sits among its peers", points: peers.map((p) => ({ name: p.name, value: p.value, quartile: p.quartile, own: p.id === id })), index, format, note: PEER_NOTE, one: "fund" },
     list: { heading: `All ${peers.length} funds, best first`, rows: [...peers].sort((a, b) => a.rank - b.rank).map((p): [string, string, boolean] => [`${p.rank}. ${p.name}`, format(p.value), p.id === id]) },
-    ranking: { formula: "Quartile = rank ÷ funds ranked × 4, rounded up", filled: `${own.rank} ÷ ${peers.length} × 4 = ${num((own.rank / peers.length) * 4)}, so Q${own.quartile}` },
+    ranking: { formula: "Quarter = rank ÷ funds ranked × 4, rounded up", filled: `${own.rank} ÷ ${peers.length} × 4 = ${num((own.rank / peers.length) * 4)}, rounded up to quarter ${own.quartile} of 4` },
   };
 }
 

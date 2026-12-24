@@ -9,10 +9,11 @@ import { FundPicker } from "@/components/search/FundPicker";
 import { Comparison } from "@/components/sections/compare/CompareView";
 import { FundView } from "@/components/sections/fund/FundView";
 import { PlainTable } from "@/components/ui/PlainTable";
+import { QuarterTag } from "@/components/ui/Quarter";
 import { chartAnchor } from "@/config/charts";
 import { METHOD_GROUPS } from "@/config/methods";
 import { FUND_TABS, fundHref } from "@/config/navigation";
-import { COLORS, QUARTILE } from "@/config/theme";
+import { COLORS } from "@/config/theme";
 import { CATEGORIES, categoryById } from "@/config/universe";
 import { similarTo } from "@/lib/ask/similar";
 import type { AskFile, AskFund, Field, Filter, Intent } from "@/lib/ask/types";
@@ -215,7 +216,7 @@ export function ExplainAnswer({ intent, file, ask }: Props<"explain">) {
             <div>
               <p className="text-muted">{shown.name}</p>
               <p className="display text-4xl font-semibold">{shown.format(value)}</p>
-              <p className="mt-2 flex items-center gap-2"><span className="rounded-[3px] px-1.5 py-0.5 text-sm font-bold" style={{ background: QUARTILE[quartileOf(rank, ranked.length)].fill, color: QUARTILE[quartileOf(rank, ranked.length)].text }}>Q{quartileOf(rank, ranked.length)}</span>Number {rank} of {ranked.length} {categoryById(fund.category).name} funds, {shown.lowIsBetter ? "lowest" : "highest"} first</p>
+              <p className="mt-2 flex items-center gap-2"><QuarterTag quarter={quartileOf(rank, ranked.length)} />Number {rank} of {ranked.length} {categoryById(fund.category).name} funds, {shown.lowIsBetter ? "lowest" : "highest"} first</p>
             </div>
             <PeerStrip strip={{ heading: "", one: "fund", format: shown.format, note: "", points: ranked.map((f, i) => ({ name: f.name, value: shown.read(f)!, own: f.id === fund.id, quartile: quartileOf(i + 1, ranked.length) })) }} />
           </div>

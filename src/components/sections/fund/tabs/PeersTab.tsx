@@ -7,6 +7,7 @@ import { ChartCard } from "@/components/charts/ChartCard";
 import { LineChart } from "@/components/charts/LineChart";
 import { RiskReturnChart } from "@/components/charts/RiskReturnChart";
 import { EvidenceButton, useEvidence } from "@/components/evidence/EvidenceProvider";
+import { QuarterKey, QuarterTag } from "@/components/ui/Quarter";
 import { Segmented } from "@/components/ui/Segmented";
 import { fundHref } from "@/config/navigation";
 import { COLORS, QUARTILE } from "@/config/theme";
@@ -83,10 +84,11 @@ function YearTable({ data, category }: Props) {
       className={wide}
       title="Quartile in each calendar year" method="quartile"
       reading={own.counted ? `${data.meta.name} finished in the top half in ${own.topHalf} of ${own.counted} full year${own.counted === 1 ? "" : "s"}. The most consistent funds are listed first.` : `${data.meta.name} has not completed a calendar year yet. The most consistent funds are listed first.`}
-      table={{ head: ["Fund", ...labels], rows: rows.map((r) => [r.name, ...r.cells.map((c) => (c ? `Q${c.quartile}, ${pct(c.value)}` : "Not running"))]) }}
+      table={{ head: ["Fund", ...labels], rows: rows.map((r) => [r.name, ...r.cells.map((c) => (c ? `${QUARTILE[c.quartile].name}, ${pct(c.value)}` : "Not running"))]) }}
       review={() => yearTableReview(data)}
-      note="Select a year to see where it came from. Blank years are before the fund’s first full year."
+      note="Each number is the rank that year; 1 is best. Select one to see where it came from. Blank years are before the fund’s first full year."
     >
+      <QuarterKey className="mb-3" />
       <div className="relative overflow-x-auto" tabIndex={0} role="region" aria-label="Quartile by year, scrolls sideways">
         <table className="w-full min-w-[44rem] table-fixed border-separate border-spacing-[3px] text-sm">
           <thead>
@@ -105,8 +107,8 @@ function YearTable({ data, category }: Props) {
                   </th>
                   {r.cells.map((c, i) => c ? (
                     <td key={labels[i]} title={`${r.name}, ${labels[i]}: ${pct(c.value)}, ranked ${c.rank}`} className="p-0">
-                      <button type="button" aria-haspopup="dialog" aria-label={`${r.name}, ${labels[i]}: Q${c.quartile}, ${pct(c.value)}`} onClick={() => explain(r.id, i)} className="h-10 w-full rounded-[3px] text-center font-semibold hover:outline-2 hover:outline-ink" style={{ background: QUARTILE[c.quartile].fill, color: QUARTILE[c.quartile].text }}>
-                        Q{c.quartile}
+                      <button type="button" aria-haspopup="dialog" aria-label={`${r.name}, ${labels[i]}: ranked ${c.rank}, ${QUARTILE[c.quartile].name.toLowerCase()}, ${pct(c.value)}`} onClick={() => explain(r.id, i)} className="h-10 w-full rounded-[3px] text-center font-semibold hover:outline-2 hover:outline-ink" style={{ background: QUARTILE[c.quartile].fill, color: QUARTILE[c.quartile].text }}>
+                        {c.rank}
                       </button>
                     </td>
                   ) : <td key={labels[i]} className="bg-mist"><span className="sr-only">Not running</span></td>)}
@@ -144,11 +146,10 @@ function GapToMedian({ data, category }: Props) {
 
 function Movement({ data, category }: Props) {
   const moved = data.periods.filter((p) => p.now && p.before && p.now.quartile !== p.before.quartile).length;
-  const chip = (q: 1 | 2 | 3 | 4) => <span className="rounded-[3px] px-1.5 py-0.5 text-xs font-bold" style={{ background: QUARTILE[q].fill, color: QUARTILE[q].text }}>Q{q}</span>;
   return (
     <ChartCard
       title={`What moved since ${monthYear(data.previousMonth)}`} method="movement"
-      reading={moved ? `The fund changed quartile in ${moved} of ${data.periods.length} periods over the last month.` : "The fund stayed in the same quartile in every period."}
+      reading={moved ? `The fund moved to another quarter in ${moved} of ${data.periods.length} periods over the last month.` : "The fund stayed in the same quarter in every period."}
       review={() => movementReview(data.periods)}
       note="Rank 1 is best."
     >
@@ -167,8 +168,8 @@ function Movement({ data, category }: Props) {
             return (
               <tr key={p.id} className="border-b border-line">
                 <th scope="row" className="py-1.5 text-left font-semibold">{p.id}</th>
-                <td className="py-1.5">{p.before ? <>{chip(p.before.quartile)} <span className="ml-1">{p.before.rank} of {p.before.count}</span></> : <span className="text-muted">Not ranked</span>}</td>
-                <td className="py-1.5">{p.now ? <>{chip(p.now.quartile)} <EvidenceButton className="ml-1" label={`${p.id}: ranked ${p.now.rank} of ${p.now.count}`} evidence={() => returnEvidence(category, data.meta.id, p.id)}>{p.now.rank} of {p.now.count}</EvidenceButton></> : <span className="text-muted">Too new</span>}</td>
+                <td className="py-1.5">{p.before ? <QuarterTag quarter={p.before.quartile}>{p.before.rank} of {p.before.count}</QuarterTag> : <span className="text-muted">Not ranked</span>}</td>
+                <td className="py-1.5">{p.now ? <EvidenceButton label={`${p.id}: ranked ${p.now.rank} of ${p.now.count}`} evidence={() => returnEvidence(category, data.meta.id, p.id)}><QuarterTag quarter={p.now.quartile}>{p.now.rank} of {p.now.count}</QuarterTag></EvidenceButton> : <span className="text-muted">Too new</span>}</td>
                 <td className="py-1.5 text-right">{change === null ? "" : change === 0 ? <span className="text-muted">Same</span> : change > 0 ? `▲ up ${change}` : `▼ down ${-change}`}</td>
               </tr>
             );

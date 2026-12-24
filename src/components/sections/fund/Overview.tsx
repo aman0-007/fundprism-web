@@ -73,7 +73,7 @@ function Summary({ data, category }: Props) {
     };
   };
   const stats = [
-    { label: period === "3Y" ? "3Y return a year" : `${period} return`, value: pct(main.value), note: `${main.rank} of ${main.count} in category, Q${main.quartile}`, evidence: () => returnEvidence(category, meta.id, period) },
+    { label: period === "3Y" ? "3Y return a year" : `${period} return`, value: pct(main.value), note: `${main.rank} of ${main.count} in its category`, evidence: () => returnEvidence(category, meta.id, period) },
     { label: "Deepest fall", value: pct(data.drawdown.max), note: `Index ${pct(data.benchmarkDrawdown.max)}${data.benchmarkDrawdown.series.dates[0] > data.drawdown.series.dates[0] ? `, since ${data.benchmarkDrawdown.series.dates[0].slice(0, 4)}` : ""}`, evidence: fall },
     { label: "Sharpe ratio, 3Y", value: point ? num(point.sharpe) : "Too new", note: point ? `Risk-free rate ${pct(RISK_FREE_RATE)}` : "Needs three years of history", evidence: point ? sharpe : undefined },
     { label: "Yearly cost", value: given(meta.ter, (v) => `${num(v)}%`), note: given(middleCost, (v) => `Category median ${num(v)}%`, "Direct plan"), evidence: meta.ter === null ? undefined : cost },

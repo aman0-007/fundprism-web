@@ -25,12 +25,12 @@ export const COLORS = {
   below: "var(--c-below)",
 } as const;
 
-/** Blue is ahead of peers, red is behind. The pair stays apart for colour-blind readers. Q labels always appear with them. */
+/** Blue is ahead of peers, red is behind. The pair stays apart for colour-blind readers. A rank or the name of the quarter always appears with them. */
 export const QUARTILE = {
-  1: { fill: "var(--q1)", text: "#ffffff", label: "Q1", name: "Top quarter" },
-  2: { fill: "var(--q2)", text: COLORS.ink, label: "Q2", name: "Second quarter" },
-  3: { fill: "var(--q3)", text: COLORS.ink, label: "Q3", name: "Third quarter" },
-  4: { fill: "var(--q4)", text: "#ffffff", label: "Q4", name: "Bottom quarter" },
+  1: { fill: "var(--q1)", text: "#ffffff", name: "Top quarter" },
+  2: { fill: "var(--q2)", text: COLORS.ink, name: "Second quarter" },
+  3: { fill: "var(--q3)", text: COLORS.ink, name: "Third quarter" },
+  4: { fill: "var(--q4)", text: "#ffffff", name: "Bottom quarter" },
 } as const;
 
 /** `t` from 0 to 1 is how much of the colour to mix into the neutral background. */

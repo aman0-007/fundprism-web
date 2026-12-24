@@ -28,7 +28,7 @@ export function PeerStrip({ strip }: { strip: NonNullable<Evidence["strip"]> }) 
   const mark = own ? at(own.value) : 0;
   const shift = mark < 18 ? "-0.5rem" : mark > 82 ? "calc(-100% + 0.5rem)" : "-50%";
   const keys = ranked
-    ? ([1, 2, 3, 4] as const).map((q) => ({ name: `${QUARTILE[q].label}, ${QUARTILE[q].name.toLowerCase()}`, color: FILL[q] }))
+    ? ([1, 2, 3, 4] as const).map((q) => ({ name: QUARTILE[q].name, color: FILL[q] }))
     : signed ? [{ name: "Above zero", color: COLORS.fund }, { name: "Below zero", color: COLORS.below }] : [];
   return (
     <div>

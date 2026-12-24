@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { QuarterTag } from "@/components/ui/Quarter";
 import { fundHref } from "@/config/navigation";
-import { QUARTILE } from "@/config/theme";
 import type { Evidence } from "@/lib/evidence";
 import { PeerStrip } from "./PeerStrip";
 
@@ -58,7 +58,7 @@ function Panel({ e, close }: { e: Evidence; close: () => void }) {
           <p className="display text-[2.75rem] leading-tight font-semibold">{e.value}</p>
           {e.place && (
             <p className="mt-2 flex items-center gap-2">
-              <span className="rounded-[3px] px-2 py-0.5 text-sm font-bold" style={{ background: QUARTILE[e.place.quartile].fill, color: QUARTILE[e.place.quartile].text }}>Q{e.place.quartile}</span>
+              <QuarterTag quarter={e.place.quartile} />
               Ranked {e.place.rank} of {e.place.count} in its category
             </p>
           )}

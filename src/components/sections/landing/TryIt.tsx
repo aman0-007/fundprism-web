@@ -1,6 +1,7 @@
 "use client";
 
 import { useEvidence } from "@/components/evidence/EvidenceProvider";
+import { QuarterKey } from "@/components/ui/Quarter";
 import { QUARTILE } from "@/config/theme";
 import { returnEvidence, type PeerReturns } from "@/lib/evidence";
 import { pct } from "@/lib/format";
@@ -48,9 +49,7 @@ export function TryIt({ peers, shown }: { peers: PeerReturns; shown: string[] })
           ))}
         </tbody>
       </table>
-      <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
-        {Object.values(QUARTILE).map((q) => <li key={q.label} className="flex items-center gap-2"><span aria-hidden="true" className="size-3 rounded-[3px]" style={{ background: q.fill }} />{q.name}</li>)}
-      </ul>
+      <QuarterKey className="mt-4 text-muted" />
     </div>
   );
 }

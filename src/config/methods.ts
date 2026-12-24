@@ -70,7 +70,7 @@ export const METHOD_GROUPS: MethodGroup[] = [
   {
     id: "peers", name: "Ranking against peers",
     methods: [
-      { id: "quartile", name: "Quartile rank", plain: "Which quarter of its category a fund falls in. Q1 is the best quarter.", formula: "Rank ÷ number of funds ranked × 4, rounded up", care: "Funds without enough history are not ranked or counted. Near a boundary, a tiny difference changes the quartile.", where: EXPLORE },
+      { id: "quartile", name: "Quartile rank", plain: "Which quarter of its category a fund falls in. The top quarter is the best.", formula: "Rank ÷ number of funds ranked × 4, rounded up", care: "Funds without enough history are not ranked or counted. Near a boundary, a tiny difference changes the quartile.", where: EXPLORE },
       { id: "gap", name: "Distance to the category median", plain: "How far a fund is from the middle fund in its category.", formula: "Fund return − median return of the category, in percentage points", care: "Read it beside the rank. In a tight category, first and last may be close together.", where: PEERS },
       { id: "movement", name: "Quartile movement", plain: "How the rank changed since the last month-end.", formula: "Rank at the previous month-end compared with rank now, for the same length of period", care: "The start date moves too, so a rank can change because an old month dropped out.", where: PEERS },
       { id: "correlation", name: "Correlation", plain: "Whether two funds rise and fall together. 1 is always, 0 is no link.", formula: "Covariance of the two monthly returns ÷ (standard deviation of one × standard deviation of the other)", care: "Correlations tend to rise in a crash, exactly when spreading risk matters most.", where: COMPARE },

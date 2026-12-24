@@ -44,7 +44,7 @@ export function RiskReturnChart({ points, highlightId, height = 380, labelAll = 
         formatter: (raw: unknown) => {
           const p = (raw as { data: { point: RiskPoint } }).data.point;
           return `<b>${p.name}</b>` + tipRow(null, "3Y return a year", pct(p.ret)) + tipRow(null, "Volatility", pct(p.vol)) +
-            tipRow(null, "Sharpe ratio", num(p.sharpe)) + tipRow(null, "Assets", given(p.aum, crore)) + tipRow(null, "3Y return quartile", `Q${p.quartile}`);
+            tipRow(null, "Sharpe ratio", num(p.sharpe)) + tipRow(null, "Assets", given(p.aum, crore)) + tipRow(null, "By 3Y return", QUARTILE[p.quartile].name);
         },
       },
       xAxis: { type: "value", ...lineAxis, ...pad(points.map((p) => p.vol)), name: "Volatility (more risk to the right)", nameGap: 30, ...axisName, axisLabel: { ...lineAxis.axisLabel, formatter: percent, showMinLabel: false, showMaxLabel: false } },

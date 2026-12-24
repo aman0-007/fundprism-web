@@ -11,9 +11,10 @@ import { EvidenceButton, useEvidence } from "@/components/evidence/EvidenceProvi
 import { FundPicker } from "@/components/search/FundPicker";
 import { CopyLink } from "@/components/ui/CopyLink";
 import { Loading } from "@/components/ui/Loading";
+import { QuarterTag } from "@/components/ui/Quarter";
 import { Segmented } from "@/components/ui/Segmented";
 import { fundHref } from "@/config/navigation";
-import { QUARTILE, SLOTS } from "@/config/theme";
+import { SLOTS } from "@/config/theme";
 import { categoryById } from "@/config/universe";
 import { correlation, overlap } from "@/lib/calculations/compare";
 import { PERIODS, growthOf, lastMonths } from "@/lib/calculations/returns";
@@ -158,7 +159,7 @@ function Summary({ picked, categories }: Loaded) {
     <section className="card p-5 sm:p-6">
       <h3 className="text-lg">Side by side</h3>
       <p className="mt-1 max-w-prose text-sm text-muted">
-        Returns over one year are yearly averages. {mixed ? "These funds are in different categories, so compare the quartiles, not only the returns: each is ranked in its own category." : "Each quartile is the fund’s place in the category."} Select a return to see where it came from.
+        Returns over one year are yearly averages. {mixed ? "These funds are in different categories, so compare the ranks, not only the returns: each is ranked in its own category." : "The coloured label is the fund’s rank in the category."} Select a return to see where it came from.
       </p>
       <div className="relative mt-4 overflow-x-auto" tabIndex={0} role="region" aria-label="Side by side table, scrolls sideways">
         <table className="w-full min-w-[42rem] text-sm">
@@ -181,7 +182,7 @@ function Summary({ picked, categories }: Loaded) {
                   const c = fund.cells[period.id];
                   return (
                     <td key={fund.meta.id} className="px-3 py-2">
-                      {c ? <><span className="inline-block w-14 font-semibold"><EvidenceButton label={`${fund.meta.name}, ${period.id} return ${pct(c.value)}`} evidence={() => returnEvidence(categories[fund.meta.category]!, fund.meta.id, period.id)}>{pct(c.value)}</EvidenceButton></span><span className="rounded-[3px] px-1.5 py-0.5 text-xs font-bold" style={{ background: QUARTILE[c.quartile].fill, color: QUARTILE[c.quartile].text }}>Q{c.quartile}</span></> : <span className="text-muted">Too new</span>}
+                      {c ? <><span className="inline-block w-14 font-semibold"><EvidenceButton label={`${fund.meta.name}, ${period.id} return ${pct(c.value)}`} evidence={() => returnEvidence(categories[fund.meta.category]!, fund.meta.id, period.id)}>{pct(c.value)}</EvidenceButton></span><QuarterTag quarter={c.quartile}>{c.rank} of {c.count}</QuarterTag></> : <span className="text-muted">Too new</span>}
                     </td>
                   );
                 })}

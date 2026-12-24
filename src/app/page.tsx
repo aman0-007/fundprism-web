@@ -87,7 +87,7 @@ const FAQ = [
   ["Are these real funds?", "Yes. They are the direct plans of Indian equity mutual funds, with prices, assets and costs published by AMFI. The site is rebuilt every day with the latest figures."],
   ["Which funds are covered?", COVERED],
   ["Do I need to know finance?", "No. Each chart says in one line what it means, and the Methods page explains every term. If you already know the terms, the formulas are there too."],
-  ["What do the colours mean?", "Blue means ahead of similar funds, red means behind. The strongest shades are the top and bottom quarters. Labels such as Q1 always appear too, so you never have to rely on colour."],
+  ["What do the colours mean?", "Blue means ahead of similar funds, red means behind. The strongest shades are the top and bottom quarters. The rank or the name of the quarter is always given too, so you never have to rely on colour."],
   ["Do I need an account?", "No. There is no login and no payment. Everything on the site is open."],
 ];
 
