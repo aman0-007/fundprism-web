@@ -8,14 +8,13 @@ import { matchFunds } from "@/lib/search";
 import type { FundMeta } from "@/types";
 
 /** Rows shown before the reader asks for all of them. */
-const FIRST = 40;
+const FIRST = 15;
 
 type SortKey = "name" | "aum" | "ter";
 
 export function FundList({ funds }: { funds: FundMeta[] }) {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortKey>("aum");
-
   const [all, setAll] = useState(false);
 
   const shown = useMemo(() => {

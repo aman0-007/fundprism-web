@@ -18,6 +18,8 @@ const MODES = [
   { id: "rank", name: "Rank" },
   { id: "gap", name: "Gap to median" },
 ] as const;
+/** Funds shown on phones before the reader asks for all. Wide screens show every fund. */
+const FIRST = 15;
 type Mode = (typeof MODES)[number]["id"];
 
 const text = (c: BoardCell, mode: Mode) =>
@@ -26,6 +28,7 @@ const text = (c: BoardCell, mode: Mode) =>
 export function QuartileBoard({ view }: { view: CategoryView }) {
   const [mode, setMode] = useState<Mode>("return");
   const [sort, setSort] = useState<PeriodId>("3Y");
+  const [all, setAll] = useState(false);
   const show = useEvidence();
   // On phones the period sorted by comes first, beside the names.
   const board = useShowCurrent<HTMLDivElement>(sort, "[aria-sort]", (row) => row.querySelector("th")!.offsetWidth + 3);
@@ -68,8 +71,8 @@ export function QuartileBoard({ view }: { view: CategoryView }) {
             </tr>
           </thead>
           <tbody>
-            {rows.map(({ fund, cells }) => (
-              <tr key={fund.id}>
+            {rows.map(({ fund, cells }, i) => (
+              <tr key={fund.id} className={!all && i >= FIRST ? "max-sm:hidden" : undefined}>
                 <th scope="row" className="sticky left-0 z-10 bg-paper pr-3 text-left font-medium">
                   <Link href={`/funds/${fund.id}/`} className="flex min-h-11 items-center hover:text-brand hover:underline hover:underline-offset-4 sm:whitespace-nowrap">
                     {nameInCategory(fund.name)}
@@ -106,6 +109,7 @@ export function QuartileBoard({ view }: { view: CategoryView }) {
         </table>
       </div>
 
+      {!all && rows.length > FIRST && <button type="button" onClick={() => setAll(true)} className="mt-3 min-h-11 w-full rounded-card border border-field font-semibold sm:hidden">Show all {rows.length} funds</button>}
       <p className="mt-4 text-sm text-muted">The colour is the quarter of the category the fund falls in: rank ÷ number of funds × 4, rounded up.</p>
     </section>
   );
