@@ -13,6 +13,7 @@ const FIRST = 15;
 
 type SortKey = "name" | "aum" | "ter";
 
+/** Links in long lists here and in the rankings are not fetched ahead, which would load every fund's page. */
 export function FundList({ funds }: { funds: FundMeta[] }) {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortKey>("aum");
@@ -60,7 +61,7 @@ export function FundList({ funds }: { funds: FundMeta[] }) {
           {(all ? shown : shown.slice(0, FIRST)).map((f) => (
             <li key={f.id} className="grid grid-cols-2 gap-x-4 gap-y-1 border-b border-line py-3.5 text-sm last:border-0 md:grid-cols-[1.7fr_1fr_1fr_0.8fr_1.6fr] md:items-center">
               <span className="col-span-2 flex items-center justify-between gap-1 md:col-span-1 md:flex-row-reverse md:justify-end">
-                <Link href={`/funds/${f.id}/`} className="text-base font-semibold hover:text-brand hover:underline hover:underline-offset-4">{f.name}</Link>
+                <Link href={`/funds/${f.id}/`} prefetch={false} className="text-base font-semibold hover:text-brand hover:underline hover:underline-offset-4">{f.name}</Link>
                 <StarButton id={f.id} name={f.name} className="-my-2.5 max-md:-mr-3 md:-ml-3" />
               </span>
               <span>{categoryById(f.category).name}</span>
