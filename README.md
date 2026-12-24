@@ -28,9 +28,19 @@ Free analysis of about 300 Indian equity mutual funds, on real data, with no log
 
 FundPrism explains what happened. It is not investment advice and does not recommend funds.
 
-| Rankings | One fund |
-|---|---|
-| ![Flexi cap funds ranked over nine periods](.github/assets/rankings.png) | ![Overview of one fund](.github/assets/fund.png) |
+## See it in use
+
+**Read any chart.** Move along a line to see the figures on that day, change the period, or ask Prism what stands out.
+
+![Moving along a chart, changing its period and opening the Prism review](.github/assets/charts.gif)
+
+**Check any number.** Select a figure to see the sum behind it.
+
+![Selecting a figure to see how it was worked out](.github/assets/working.gif)
+
+**One fund on one page.** It opens with what stands out, in plain sentences.
+
+![Overview of one fund](.github/assets/fund.png)
 
 ## What is in it
 
