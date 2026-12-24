@@ -5,6 +5,7 @@ import { QuarterKey } from "@/components/ui/Quarter";
 import { QUARTILE } from "@/config/theme";
 import { returnEvidence, type PeerReturns } from "@/lib/evidence";
 import { pct } from "@/lib/format";
+import { nameInCategory } from "@/lib/names";
 import { TRY_PERIODS } from "./periods";
 
 /** A small working piece of the quartile board. Every cell opens its evidence. */
@@ -25,7 +26,7 @@ export function TryIt({ peers, shown }: { peers: PeerReturns; shown: string[] })
         <tbody>
           {rows.map(({ fund: f, cells }) => (
             <tr key={f.id}>
-              <th scope="row" className="truncate pr-2 text-left font-medium">{f.name.replace(/ Flexi Cap Fund$/, "")}</th>
+              <th scope="row" className="truncate pr-2 text-left font-medium">{nameInCategory(f.name)}</th>
               {TRY_PERIODS.map((p) => {
                 const c = cells[p];
                 if (!c) return <td key={p} className="rounded-[5px] bg-mist text-center text-xs text-muted">Too new</td>;

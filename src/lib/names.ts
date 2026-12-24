@@ -45,3 +45,12 @@ export function companyName(security: string): string {
 export function slug(name: string): string {
   return name.toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").replace(/-fund$/, "");
 }
+
+/** Words that every fund of a category shares, so a list of that category does not need them. */
+const SHARED = /\b(large (&|and) mid ?cap|large ?cap|mid ?cap|small ?cap|multi[ -]?cap|flexi ?cap|focused( equity)?|value|contra|elss|tax saver)\b/gi;
+
+/** A fund's name inside a list of its own category: "HDFC Flexi Cap Fund" becomes "HDFC". */
+export function nameInCategory(name: string): string {
+  const short = name.replace(/ Fund$/i, "").replace(SHARED, "").replace(/\s+/g, " ").trim();
+  return short || name;
+}

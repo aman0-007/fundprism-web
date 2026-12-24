@@ -10,6 +10,7 @@ import { returnEvidence } from "@/lib/evidence";
 import { PERIODS, type PeriodId } from "@/lib/calculations/returns";
 import type { BoardCell, CategoryView } from "@/lib/data/views";
 import { day, pct, points } from "@/lib/format";
+import { nameInCategory } from "@/lib/names";
 import { useShowCurrent } from "@/lib/useShowCurrent";
 
 const MODES = [
@@ -71,7 +72,7 @@ export function QuartileBoard({ view }: { view: CategoryView }) {
               <tr key={fund.id}>
                 <th scope="row" className="sticky left-0 z-10 bg-paper pr-3 text-left font-medium">
                   <Link href={`/funds/${fund.id}/`} className="block hover:text-brand hover:underline hover:underline-offset-4 sm:whitespace-nowrap">
-                    {fund.name}
+                    {nameInCategory(fund.name)}
                   </Link>
                 </th>
                 {PERIODS.map((p) => {
