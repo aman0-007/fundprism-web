@@ -30,13 +30,10 @@ FundPrism explains what happened. It is not investment advice and does not recom
 
 ## See it in use
 
-**Read any chart.** Move along a line to see the figures on that day, change the period, or ask Prism what stands out.
-
-![Moving along a chart, changing its period and opening the Prism review](.github/assets/charts.gif)
-
-**Check any number.** Select a figure to see the sum behind it.
-
-![Selecting a figure to see how it was worked out](.github/assets/working.gif)
+| Read any chart | Check any number |
+|---|---|
+| ![Moving along a chart, changing its period and opening the Prism review](.github/assets/charts.gif) | ![Selecting a figure to see how it was worked out](.github/assets/working.gif) |
+| Move along a line to see the figures on that day, change the period, or ask Prism what stands out. | Select a figure to see the sum behind it. |
 
 **One fund on one page.** It opens with what stands out, in plain sentences.
 
