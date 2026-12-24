@@ -49,7 +49,7 @@ export function LineChart({ lines, format, axisFormat = format, label, height, z
       const longest = Math.max(...lines.map((l) => format(l.series.values.at(-1) ?? 0).length));
       const stacked = lines.some((l) => l.stack);
       return {
-      grid: { ...grid, right: bands ? 100 : ends ? 14 + longest * 7 : 16 },
+      grid: { ...grid, right: bands ? 100 : ends ? 14 + longest * 7.5 : 16 },
       tooltip: {
         ...tooltip,
         trigger: "axis",

@@ -3,7 +3,7 @@ import { COLORS } from "@/config/theme";
 const FONT = '"Figtree Variable", system-ui, sans-serif';
 
 /** Shared look for axes, grid and tooltip. */
-export const textStyle = { fontFamily: FONT, color: COLORS.muted, fontSize: 12 };
+export const textStyle = { fontFamily: FONT, color: COLORS.muted, fontSize: 13 };
 export const grid = { left: 8, right: 16, top: 16, bottom: 8, outerBoundsMode: "same" as const, outerBoundsContain: "axisLabel" as const };
 export const valueAxis = {
   type: "value" as const,

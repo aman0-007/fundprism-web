@@ -7,6 +7,8 @@
 @theme {
   --font-sans: "Figtree Variable", system-ui, sans-serif;
   --radius-card: 8px;
+  /* The smallest text on the site. */
+  --text-xs: 0.8125rem;
 }
 
 /* Tailwind classes such as bg-paper read the colours below, so both themes share one set of names. */
