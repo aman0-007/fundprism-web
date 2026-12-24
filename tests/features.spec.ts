@@ -85,3 +85,32 @@ test("the theme button changes the theme and is remembered", async ({ page }) =>
   await page.reload();
   expect(await theme()).toBe(after);
 });
+
+test("about: each stage shows its own figure", async ({ page }) => {
+  await page.goto("about/");
+  const stages = page.getByRole("group", { name: "Stages" });
+  await stages.getByRole("button", { name: "Checked" }).click();
+  await expect(page.getByRole("heading", { name: "Gaps stay gaps" })).toBeVisible();
+  await expect(page.getByText(/^\d+ of \d+$/)).toBeVisible();
+});
+
+test("contact: the message is carried to GitHub", async ({ page }) => {
+  await page.goto("contact/");
+  await expect(page.getByRole("button", { name: "Continue on GitHub" })).toBeDisabled();
+  await page.getByRole("button", { name: /^Fund, if it is about one/ }).click();
+  await page.locator("dialog[open] input").fill("hdfc flexi");
+  await page.keyboard.press("Enter");
+  await page.getByLabel("Which figure, and what did you expect?").fill("The cost & rank look wrong");
+  const link = new URL((await page.getByRole("link", { name: "Continue on GitHub" }).getAttribute("href"))!);
+  expect(link.searchParams.get("problem")).toBe("The cost & rank look wrong");
+  expect(link.searchParams.get("page")).toContain("/funds/hdfc-flexi-cap/");
+});
+
+test("privacy: shows what is saved and removes it", async ({ page }) => {
+  await page.goto("explore/");
+  await page.getByRole("button", { name: /^Add .+ to your shortlist$/ }).first().click();
+  await page.goto("privacy/");
+  await page.getByRole("button", { name: "Remove shortlist" }).click();
+  await expect(page.getByText("Nothing is saved.")).toBeVisible();
+  expect(await page.evaluate(() => localStorage.length)).toBe(0);
+});

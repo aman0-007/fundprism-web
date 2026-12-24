@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PAGES, categoryHref } from "@/config/navigation";
+import { PAGES, SITE_PAGES, categoryHref } from "@/config/navigation";
 import { CATEGORIES } from "@/config/universe";
 import { Logo } from "./Logo";
 
@@ -38,6 +38,15 @@ export function Footer() {
             investments are subject to market risks; read all scheme related documents carefully.
           </p>
         </div>
+        <nav aria-label="About this site" className="border-t border-line pt-6 md:col-span-full">
+          <ul className="flex flex-wrap gap-x-7 gap-y-2">
+            {SITE_PAGES.map((p) => (
+              <li key={p.href}>
+                <Link href={p.href} className="tap text-muted hover:text-brand hover:underline hover:underline-offset-4">{p.name}</Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
       </div>
     </footer>
   );

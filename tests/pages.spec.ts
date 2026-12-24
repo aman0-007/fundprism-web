@@ -17,6 +17,9 @@ const PAGES: [path: string, charts: boolean][] = [
   ["methods/", false],
   ["ask/", false],
   ["category/flexi-cap/", false],
+  ["about/", false],
+  ["contact/", false],
+  ["privacy/", false],
 ];
 
 for (const [path, charts] of PAGES) {

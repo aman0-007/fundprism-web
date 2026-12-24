@@ -16,3 +16,12 @@ export function writeIds(key: string, ids: string[]) {
     // Private windows can block storage. The page works without it.
   }
 }
+
+/** Removes one saved item from this browser. */
+export function forget(key: string) {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // Nothing can be saved here, so there is nothing to remove.
+  }
+}

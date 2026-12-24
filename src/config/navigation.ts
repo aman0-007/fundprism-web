@@ -22,6 +22,13 @@ export const fundHref = (fund: string, tab: string) => (tab === "overview" ? `/f
 
 export const categoryHref = (category: string) => `/category/${category}/`;
 
+/** Pages about the site itself. The footer and the sitemap use this list. */
+export const SITE_PAGES = [
+  { href: "/about/", name: "About" },
+  { href: "/contact/", name: "Contact" },
+  { href: "/privacy/", name: "Privacy" },
+];
+
 /** The header, footer and landing page all use this list. */
 export const PAGES: Page[] = [
   { href: "/explore/", name: "Explore", summary: "Rank every fund against its own category, from one month to ten years." },

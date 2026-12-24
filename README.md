@@ -51,6 +51,7 @@ FundPrism explains what happened. It is not investment advice and does not recom
 | Industry | Fund house market share, category sizes and flows |
 | Methods | Every measure explained, each with its formula |
 | Ask Prism | Type a question and get the charts that answer it. It runs in the browser, on fixed rules |
+| About, Contact, Privacy | How the site works, a message form that opens GitHub, and what is saved in your browser |
 
 Star a fund anywhere to keep it on a shortlist, which is saved only in your browser.
 
@@ -113,7 +114,7 @@ scripts/fetch-data.ts        Downloads the data and prints a check of it
 data/                        The downloaded JSON, not in git
 src/app/                     One folder per page. app/data/ writes the JSON files the browser loads
 src/components/charts/       Reusable charts. EChart.tsx is the only file that touches ECharts
-src/components/sections/     Page sections: landing, explore, fund, lab, compare, industry, methods, ask
+src/components/sections/     Page sections: landing, explore, fund, lab, compare, industry, methods, ask, about, contact, privacy
 src/components/search/       The fund search: one window used by the header, fund pages, Fund Lab and Compare
 src/components/evidence/     The panel that shows how a figure was worked out
 src/components/shortlist/    The star button and the shortlist

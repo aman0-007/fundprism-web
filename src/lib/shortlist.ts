@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { readIds, writeIds } from "./storedIds";
+import { forget, readIds, writeIds } from "./storedIds";
 
 /** Funds the reader has starred. Every star and list on the page follows the same copy. */
 const KEY = "shortlist";
@@ -13,6 +13,12 @@ export const shortlist = () => (ids ??= readIds(KEY));
 export function toggleShortlist(id: string) {
   ids = shortlist().includes(id) ? shortlist().filter((x) => x !== id) : [...shortlist(), id];
   writeIds(KEY, ids);
+  tell();
+}
+
+export function clearShortlist() {
+  ids = [];
+  forget(KEY);
   tell();
 }
 
