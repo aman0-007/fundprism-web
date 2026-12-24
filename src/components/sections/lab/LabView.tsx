@@ -15,7 +15,7 @@ import { day } from "@/lib/format";
 import type { FundMeta, Series } from "@/types";
 import { CALCS, DEFAULTS, type CalcId, type InputId, type Inputs } from "./calculations";
 import { RESULTS, type LabData } from "./results";
-import { Unavailable } from "./Result";
+import { ANSWER, Unavailable } from "./Result";
 
 type Fund = Pick<FundMeta, "id" | "name" | "category">;
 interface Props {
@@ -153,43 +153,47 @@ export function LabView({ funds, firstDate, asOf }: Props) {
 
   return (
     <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[19rem_minmax(0,1fr)]">
-      <form className="space-y-5 self-start card p-5 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto" onSubmit={(e) => e.preventDefault()} aria-label="Choices">
-        <FundPicker
-          label="Fund"
-          name={fund.name}
-          current={choice.fund}
-          onPick={(id) => setChoice((c) => ({ ...c, fund: id, versus: c.versus === id ? "index" : c.versus }))}
-        />
-        <FundPicker
-          label="Compare with"
-          name={otherFund ? funds.find((f) => f.id === otherFund)!.name : indexes.find((o) => o.id === choice.versus)?.name ?? indexes[0].name}
-          current={choice.versus}
-          taken={[choice.fund]}
-          extra={[{ heading: "Indexes", options: indexes }]}
-          onPick={(versus) => set({ versus })}
-        />
-        <label className="block text-sm font-medium">
-          Calculation
-          <select value={choice.calc} onChange={(e) => set({ calc: e.target.value as CalcId })} className={field}>
-            {CALCS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-        </label>
-        {calc.inputs.map((i) => <div key={i}>{controls[i]}</div>)}
-        <fieldset className="space-y-3">
-          <legend className="text-sm font-medium">Dates</legend>
-          <Segmented
-            label="Quick period"
-            options={[{ id: "12", name: "1Y" }, { id: "36", name: "3Y" }, { id: "60", name: "5Y" }, { id: "120", name: "10Y" }]}
-            value={span ? String(span) : ("" as string)}
-            onChange={(m) => set({ from: addMonths(asOf, -Number(m)), to: asOf })}
+      <div>
+        {/* On phones the main result stays under the header while the choices are changed. Result fills it. */}
+        <div id={ANSWER} aria-hidden="true" className="sticky top-16 z-10 mb-4 min-h-[4.25rem] lg:hidden" />
+        <form className="space-y-5 card p-5 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto" onSubmit={(e) => e.preventDefault()} aria-label="Choices">
+          <FundPicker
+            label="Fund"
+            name={fund.name}
+            current={choice.fund}
+            onPick={(id) => setChoice((c) => ({ ...c, fund: id, versus: c.versus === id ? "index" : c.versus }))}
           />
-          <div className="grid grid-cols-2 gap-2">
-            <label className="text-sm">From<input type="date" value={choice.from} min={firstDate} max={choice.to} onChange={(e) => isDate(e.target.value) && e.target.value >= firstDate && e.target.value <= asOf && set({ from: e.target.value })} className={`${field} px-2 text-sm`} /></label>
-            <label className="text-sm">To<input type="date" value={choice.to} min={choice.from} max={asOf} onChange={(e) => isDate(e.target.value) && e.target.value >= firstDate && e.target.value <= asOf && set({ to: e.target.value })} className={`${field} px-2 text-sm`} /></label>
-          </div>
-        </fieldset>
-        <CopyLink />
-      </form>
+          <FundPicker
+            label="Compare with"
+            name={otherFund ? funds.find((f) => f.id === otherFund)!.name : indexes.find((o) => o.id === choice.versus)?.name ?? indexes[0].name}
+            current={choice.versus}
+            taken={[choice.fund]}
+            extra={[{ heading: "Indexes", options: indexes }]}
+            onPick={(versus) => set({ versus })}
+          />
+          <label className="block text-sm font-medium">
+            Calculation
+            <select value={choice.calc} onChange={(e) => set({ calc: e.target.value as CalcId })} className={field}>
+              {CALCS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </label>
+          {calc.inputs.map((i) => <div key={i}>{controls[i]}</div>)}
+          <fieldset className="space-y-3">
+            <legend className="text-sm font-medium">Dates</legend>
+            <Segmented
+              label="Quick period"
+              options={[{ id: "12", name: "1Y" }, { id: "36", name: "3Y" }, { id: "60", name: "5Y" }, { id: "120", name: "10Y" }]}
+              value={span ? String(span) : ("" as string)}
+              onChange={(m) => set({ from: addMonths(asOf, -Number(m)), to: asOf })}
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <label className="text-sm">From<input type="date" value={choice.from} min={firstDate} max={choice.to} onChange={(e) => isDate(e.target.value) && e.target.value >= firstDate && e.target.value <= asOf && set({ from: e.target.value })} className={`${field} px-2 text-sm`} /></label>
+              <label className="text-sm">To<input type="date" value={choice.to} min={choice.from} max={asOf} onChange={(e) => isDate(e.target.value) && e.target.value >= firstDate && e.target.value <= asOf && set({ to: e.target.value })} className={`${field} px-2 text-sm`} /></label>
+            </div>
+          </fieldset>
+          <CopyLink />
+        </form>
+      </div>
 
       <div className="min-w-0" aria-live="polite" aria-busy={files.status === "loading"}>
         <div className="mb-6">

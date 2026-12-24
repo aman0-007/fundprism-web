@@ -1,9 +1,13 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { ChartCard, type Table } from "@/components/charts/ChartCard";
 import type { Line } from "@/components/charts/LineChart";
 import { Facts } from "@/components/sections/fund/tabs/shared";
+
+/** Id of the place above the choices where phones keep the result in view. */
+export const ANSWER = "lab-answer";
 
 export interface Working {
   formula: string;
@@ -26,6 +30,12 @@ interface Props {
 export function Result({ title, reading, facts, working, legend, table, note, children }: Props) {
   return (
     <div className="space-y-6">
+      {createPortal(
+        <dl className="card grid grid-cols-2 gap-4 px-4 py-2.5 shadow-md">
+          {facts.slice(0, 2).map((f) => <div key={f.label} className="min-w-0"><dt className="truncate text-sm text-muted">{f.label}</dt><dd className="text-lg leading-tight font-semibold">{f.value}</dd></div>)}
+        </dl>,
+        document.getElementById(ANSWER)!,
+      )}
       <Facts items={facts} />
       <ChartCard title={title} reading={reading} legend={legend} table={table} note={note}>{children}</ChartCard>
       <section className="card p-5">
