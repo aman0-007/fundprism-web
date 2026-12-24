@@ -1,9 +1,25 @@
-# FundPrism web
+# FundPrism
 
-**Live site:** https://aman0-007.github.io/fundprism-web/
+[![Publish](https://github.com/aman0-007/fundprism-web/actions/workflows/pages.yml/badge.svg)](https://github.com/aman0-007/fundprism-web/actions/workflows/pages.yml)
 
-Interactive analysis of Indian equity mutual funds, with real data. Free, with no login.
-Nothing here is investment advice.
+**See what a fund’s return is made of.** Free analysis of about 300 Indian equity mutual funds, on real data, with no login.
+
+**Live site: [fundprism.sai9.tech](https://fundprism.sai9.tech)** ([copy on GitHub Pages](https://aman0-007.github.io/fundprism-web/))
+
+[![FundPrism home page](docs/home.png)](https://fundprism.sai9.tech)
+
+- **Like with like:** a fund is ranked only against funds in its own category, over the same dates.
+- **Every number shows its working:** select a figure to see the dates, the peers and the sum behind it.
+- **Plain words:** each chart opens with a sentence saying what it shows, and Prism explains what stands out.
+- **Light and dark, phone and desktop.**
+
+FundPrism explains what happened. It is not investment advice and does not recommend funds.
+
+| Rankings | One fund |
+|---|---|
+| ![Flexi cap funds ranked over nine periods](docs/rankings.png) | ![Overview of one fund](docs/fund.png) |
+
+## What is in it
 
 | Page | What it does |
 |---|---|
@@ -14,6 +30,9 @@ Nothing here is investment advice.
 | Compare | Up to four funds: growth, correlation, holdings overlap and capture ratios |
 | Industry | Fund house market share, category sizes and flows |
 | Methods | Every measure explained, each with its formula |
+| Ask Prism | Type a question and get the charts that answer it. It runs in the browser, on fixed rules |
+
+Star a fund anywhere to keep it on a shortlist, which is saved only in your browser.
 
 Built with Next.js, TypeScript, Tailwind CSS and Apache ECharts. The backend lives in
 [aman0-007/fundprism](https://github.com/aman0-007/fundprism).
@@ -25,13 +44,13 @@ in git), and the build turns that into pages and small JSON files. A visitor's b
 
 - The workflow does this on every push and once a day, so the figures stay current.
 - If the API is down, the run stops and the last good version stays online.
+- Prices, assets and expense ratios are published by AMFI. Holdings come from the funds’ monthly lists.
 - `src/config/universe.ts` lists the categories and the index each is measured against.
-- Fields the API does not have yet (managers, sectors, riskometer, exit load, smallest SIP) are left out of the
-  pages. Riskometer, exit load, smallest SIP and sectors appear by themselves once the API returns them.
+- Fields the API does not have for a fund are left out of its pages, and appear by themselves once the API returns them.
 
 ## Run it
 
-Needs Node.js 20.9 or newer.
+Needs Node.js 22, and Chrome for `npm run test:site`.
 
 ```bash
 npm install
@@ -73,12 +92,16 @@ scripts/fetch-data.ts        Downloads the data and prints a check of it
 data/                        The downloaded JSON, not in git
 src/app/                     One folder per page. app/data/ writes the JSON files the browser loads
 src/components/charts/       Reusable charts. EChart.tsx is the only file that touches ECharts
-src/components/sections/     Page sections: landing, explore, fund, lab, compare, industry, methods
+src/components/sections/     Page sections: landing, explore, fund, lab, compare, industry, methods, ask
 src/components/search/       The fund search: one window used by the header, fund pages, Fund Lab and Compare
+src/components/evidence/     The panel that shows how a figure was worked out
+src/components/shortlist/    The star button and the shortlist
 src/components/ui/           Buttons and small controls
 src/lib/calculations/        Every formula, with tests. No React in here
+src/lib/ask/                 Reads a question for Ask Prism, with tests
 src/lib/data/                Shapes the data. client.ts runs in the browser, the rest at build time
 src/config/                  Funds, colours, page list, method texts
+tests/                       Browser checks of the built site
 ```
 
 ## Common changes
@@ -93,3 +116,11 @@ src/config/                  Funds, colours, page list, method texts
 - **Explain a measure:** add it to `src/config/methods.ts`, then pass its id as `method` to a `ChartCard`.
 - **Change colours:** `src/app/globals.css` holds every colour, once for the light theme and once for the dark one. `src/config/theme.ts` gives them names for the charts.
 - **Change the prism on the home page:** `src/components/sections/landing/PrismArt.tsx`. Its opening movement is in `prism.module.css` beside it.
+
+## Problems and wrong figures
+
+Please [open an issue](https://github.com/aman0-007/fundprism-web/issues/new/choose) with the page and the figure.
+
+## Licence
+
+© 2026 aman0-007. All rights reserved. You can read the code here, but not reuse it without permission. See [LICENSE](LICENSE).

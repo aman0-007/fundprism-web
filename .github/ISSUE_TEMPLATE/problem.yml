@@ -1,0 +1,23 @@
+name: Problem or wrong figure
+description: Something looks wrong or does not work
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      description: Paste the address of the page
+      placeholder: https://fundprism.sai9.tech/funds/...
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong?
+      description: For a figure, say what the page shows, what you expected and where that comes from. A screenshot helps.
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: Android phone, Chrome

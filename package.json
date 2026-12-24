@@ -1,7 +1,15 @@
 {
   "name": "fundprism-web",
   "version": "2.0.0",
-  "description": "Interactive mutual fund analysis website for Indian equity funds: rankings, risk, holdings, costs, comparison and a calculation lab. Next.js, TypeScript, ECharts. No login.",
+  "description": "Free mutual fund analysis for India: rankings, risk, holdings, costs, comparison and a calculation lab, on real data.",
+  "author": "aman0-007",
+  "license": "SEE LICENSE IN LICENSE",
+  "homepage": "https://fundprism.sai9.tech",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aman0-007/fundprism-web.git"
+  },
+  "bugs": "https://github.com/aman0-007/fundprism-web/issues",
   "private": true,
   "type": "module",
   "scripts": {
