@@ -189,7 +189,7 @@ function Scatter({ data, category }: Props) {
       className={wide}
       title="Return against risk, last three years" method="volatility"
       reading={!own ? "This fund is under three years old, so only its peers are shown." : better ? `${better} peer${better === 1 ? "" : "s"} earned more with less risk. Those sit above and to the left of this fund.` : "No peer earned more with less risk."}
-      table={{ head: ["Fund", "3Y return a year", "Volatility", "Sharpe ratio", "Assets"], rows: [...category.risk].sort((a, b) => b.ret - a.ret).map((p) => [p.name, pct(p.ret), pct(p.vol), num(p.sharpe), given(p.aum, crore)]) }}
+      table={{ head: ["Fund", "3Y return a year", "Volatility", "Sharpe ratio", "Average assets"], rows: [...category.risk].sort((a, b) => b.ret - a.ret).map((p) => [p.name, pct(p.ret), pct(p.vol), num(p.sharpe), given(p.aum, crore)]) }}
       review={() => riskReturnReview(category, data.meta.id)}
       note="Larger dots are larger funds. Select one to open it."
     >

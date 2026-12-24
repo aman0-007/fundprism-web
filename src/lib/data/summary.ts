@@ -39,6 +39,7 @@ const returned = (r: NonNullable<ReturnType<typeof mainRank>>) => `${pct(r.cell.
 const TABS: Record<FundTab, (id: string) => Omit<Summary, "heading">> = {
   overview(id) {
     const { meta, drawdown: fall, benchmarkName } = overviewData(id);
+    const { quarters } = getFund(id);
     const category = categoryById(meta.category).name;
     const main = mainRank(id);
     const view = categoryView(meta.category);
@@ -51,7 +52,7 @@ const TABS: Record<FundTab, (id: string) => Omit<Summary, "heading">> = {
       text: some([
         main && `${meta.name} returned ${returned(main)}${main.benchmark === null ? "" : `, against ${pct(main.benchmark)} for the ${benchmarkName}`}. That ranks it ${main.cell.rank} of ${main.cell.count} ${category} funds.`,
         fall.max < 0 && `Its deepest fall was ${pct(-fall.max)}, from ${day(fall.peak)} to ${day(fall.trough)}. ${fall.recovered ? `It took ${duration(fall.daysToRecover!)} to get back to its earlier high.` : "It has not yet returned to its earlier high."}`,
-        meta.ter !== null && `The direct plan costs ${num(meta.ter)}% a year${meta.aum === null ? "" : `, and the fund manages ${crore(meta.aum)}`}.`,
+        meta.ter !== null && `The direct plan costs ${num(meta.ter)}% a year${meta.aum === null ? "" : `, and the fund managed ${crore(meta.aum)} on average${quarters.length ? ` in ${quarter(quarters.at(-1)!.end)}` : ""}`}.`,
         meta.riskometer && `Its official risk level is ${meta.riskometer}.`,
       ]),
       table: rows.length ? { head: ["Period", "Fund", benchmarkName, `Rank in ${category}`], rows } : null,

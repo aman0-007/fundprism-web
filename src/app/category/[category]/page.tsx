@@ -61,7 +61,7 @@ export default async function CategoryPage({ params }: Props) {
         </p>
         <PlainTable
           wide label={`${name} funds`}
-          head={["Fund", "1 year", "3 years", "5 years", "Yearly cost", "Assets"]}
+          head={["Fund", "1 year", "3 years", "5 years", "Yearly cost", "Average assets"]}
           rows={[
             ...rows.map(({ fund, cells }) => [
               <Link key={fund.id} href={fundHref(fund.id, "overview")} className="hover:text-brand hover:underline hover:underline-offset-4">{fund.name}</Link>,

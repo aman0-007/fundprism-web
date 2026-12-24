@@ -39,7 +39,7 @@ export function FlowsTab({ data, category }: TabProps<FlowsData>) {
 }
 
 function Assets({ data: { meta, quarters } }: Props) {
-  const lines = useMemo(() => [{ name: "Assets", series: { dates: quarters.map((q) => q.end), values: quarters.map((q) => q.aum) }, color: COLORS.fund, area: true, width: 2.5 }], [quarters]);
+  const lines = useMemo(() => [{ name: "Average assets", series: { dates: quarters.map((q) => q.end), values: quarters.map((q) => q.aum) }, color: COLORS.fund, area: true, width: 2.5 }], [quarters]);
   const now = quarters.at(-1)!;
   const before = quarters.at(-5);
   const change = before && now.aum / before.aum - 1;

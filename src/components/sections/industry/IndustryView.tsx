@@ -96,7 +96,7 @@ function Shares({ houses, groups, quarters, scope }: HouseProps & { houses: Hous
       <ChartCard
         title="Market share of each fund house" method="share"
         reading={`${gainer.name} gained most in a year (${bps(gainer.change)}). Select a name to see its history, or a figure to see where it came from. 100 bps is one percentage point.`}
-        table={{ head: ["Fund house", "Assets", "Share", "Change in a year"], rows: houses.map((h) => [h.name, crore(h.aum), pct(h.share, 2), bps(h.change)]) }}
+        table={{ head: ["Fund house", "Average assets", "Share", "Change in a year"], rows: houses.map((h) => [h.name, crore(h.aum), pct(h.share, 2), bps(h.change)]) }}
       >
         <ol className="text-sm">
           {houses.slice(0, all ? undefined : FIRST).map((h, i) => (

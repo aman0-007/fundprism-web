@@ -8,7 +8,7 @@ import { useFundSearch } from "@/components/search/FundSearch";
 import { StarButton } from "@/components/shortlist/StarButton";
 import { categoryHref, fundHref } from "@/config/navigation";
 import { categoryById } from "@/config/universe";
-import { crore, day, given, num, rupees } from "@/lib/format";
+import { crore, day, given, num, quarter, rupees } from "@/lib/format";
 import { rememberFund } from "@/lib/recent";
 import type { FundMeta } from "@/types";
 
@@ -17,9 +17,11 @@ interface Props {
   /** Another fund of the category, to start a comparison with. */
   rival: string;
   asOf: string;
+  /** Last day of the quarter the assets are averaged over. */
+  assetsTo: string | null;
 }
 
-export function FundHeader({ meta, rival, asOf }: Props) {
+export function FundHeader({ meta, rival, asOf, assetsTo }: Props) {
   const router = useRouter();
   const search = useFundSearch();
   const tab = usePathname().split("/")[3] || "overview";
@@ -29,7 +31,7 @@ export function FundHeader({ meta, rival, asOf }: Props) {
   const facts: [string, ReactNode][] = [
     ["Category", <Link key="category" href={categoryHref(meta.category)} className="tap underline underline-offset-4 hover:text-brand">{category}</Link>],
     ["Compared with", benchmarkName],
-    ["Assets", given(meta.aum, crore)],
+    [assetsTo ? `Average assets, ${quarter(assetsTo)}` : "Average assets", given(meta.aum, crore)],
     ["Yearly cost", given(meta.ter, (v) => `${num(v)}%`)],
     ["Prices since", day(meta.since)],
     // Shown only for the funds that have them.

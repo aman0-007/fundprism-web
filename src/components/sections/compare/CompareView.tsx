@@ -152,7 +152,7 @@ function Summary({ picked, categories }: Loaded) {
     ["Volatility, 3Y", (f) => (f.volatility === null ? "Too new" : pct(f.volatility))],
     ["Sharpe ratio, 3Y", (f) => (f.sharpe === null ? "Too new" : num(f.sharpe))],
     ["Yearly cost", (f) => given(f.meta.ter, (v) => `${num(v)}%`)],
-    ["Assets", (f) => given(f.meta.aum, crore)],
+    ["Average assets, latest quarter", (f) => given(f.meta.aum, crore)],
     ["Prices since", (f) => day(f.meta.since)],
   ];
   return (

@@ -153,7 +153,7 @@ function RiskReturn({ data, category }: Props) {
       title="Return against risk, last three years" method="volatility"
       reading={own ? "Top left is best. This fund is named and outlined; select any other dot to open it." : "This fund is under three years old, so only its peers are shown."}
       table={{
-        head: ["Fund", "3Y return a year", "Volatility", "Sharpe ratio", "Assets"],
+        head: ["Fund", "3Y return a year", "Volatility", "Sharpe ratio", "Average assets"],
         rows: [...category.risk].sort((a, b) => b.ret - a.ret).map((p) => [p.name, pct(p.ret), pct(p.vol), num(p.sharpe), given(p.aum, crore)]),
       }}
       review={() => riskReturnReview(category, data.meta.id)}

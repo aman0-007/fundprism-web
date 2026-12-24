@@ -144,7 +144,7 @@ export function CompanyAnswer({ intent, file, ask }: Props<"company">) {
   );
 }
 
-const FIELD_NAME: Record<Field, (period: string) => string> = { return: (p) => `${p} return${/^([2-9]|10)Y$/.test(p) ? " a year" : ""}`, ter: () => "Yearly cost", aum: () => "Assets", vol: () => "Volatility, 3Y", sharpe: () => "Sharpe ratio, 3Y" };
+const FIELD_NAME: Record<Field, (period: string) => string> = { return: (p) => `${p} return${/^([2-9]|10)Y$/.test(p) ? " a year" : ""}`, ter: () => "Yearly cost", aum: () => "Average assets", vol: () => "Volatility, 3Y", sharpe: () => "Sharpe ratio, 3Y" };
 const FIELD_FORMAT: Record<Field, (v: number) => string> = { return: (v) => pct(v), ter: (v) => `${num(v)}%`, aum: crore, vol: (v) => pct(v), sharpe: (v) => num(v) };
 const ORDER: Record<Field, [low: string, high: string]> = { return: ["lowest return first", "highest return first"], ter: ["cheapest first", "costliest first"], aum: ["smallest first", "largest first"], vol: ["calmest first", "largest swings first"], sharpe: ["lowest Sharpe ratio first", "highest Sharpe ratio first"] };
 

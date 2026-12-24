@@ -45,7 +45,7 @@ function Rankings({ view }: { view: CategoryView }) {
           reading="Top left is best: more return for less movement. Colour is the quarter by 3Y return, and larger dots are larger funds. Select a dot to open the fund."
           note={missing ? `${missing} ${missing === 1 ? "fund is left out because it is" : "funds are left out because they are"} under three years old.` : undefined}
           table={{
-            head: ["Fund", "3Y return a year", "Volatility", "Sharpe ratio", "Assets", "Quarter by return"],
+            head: ["Fund", "3Y return a year", "Volatility", "Sharpe ratio", "Average assets", "Quarter by return"],
             rows: [...view.risk].sort((a, b) => b.ret - a.ret).map((p) => [p.name, pct(p.ret), pct(p.vol), num(p.sharpe), given(p.aum, crore), QUARTILE[p.quartile].name]),
           }}
         >

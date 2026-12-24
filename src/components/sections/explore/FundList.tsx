@@ -48,7 +48,7 @@ export function FundList({ funds }: { funds: FundMeta[] }) {
             <option value="ter">Lowest cost first</option>
           </select>
         </label>
-        <p className="pb-3 text-sm text-muted" aria-live="polite">{shown.length} of {funds.length} funds</p>
+        <p className="pb-3 text-sm text-muted" aria-live="polite">{shown.length} of {funds.length} funds. Sizes are averages for the latest quarter.</p>
       </div>
 
       {shown.length === 0 ? (
