@@ -1,12 +1,25 @@
+<div align="center">
+
+<img src=".github/assets/logo.svg" alt="FundPrism logo" width="150" />
+
 # FundPrism
 
+**See what a fund’s return is made of**
+
+Free analysis of about 300 Indian equity mutual funds, on real data, with no login.
+
 [![Publish](https://github.com/aman0-007/fundprism-web/actions/workflows/pages.yml/badge.svg)](https://github.com/aman0-007/fundprism-web/actions/workflows/pages.yml)
+[![Next.js](https://img.shields.io/badge/Next.js-16-1c2538?logo=nextdotjs)](https://nextjs.org)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-0ea5e9?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
+[![Data: AMFI](https://img.shields.io/badge/data-AMFI-2a9a7a)](https://fundprism.sai9.tech/methods/#data)
+[![License: all rights reserved](https://img.shields.io/badge/license-all_rights_reserved-5b667a)](LICENSE)
 
-**See what a fund’s return is made of.** Free analysis of about 300 Indian equity mutual funds, on real data, with no login.
+[**View the live site**](https://fundprism.sai9.tech) or the [copy on GitHub Pages](https://aman0-007.github.io/fundprism-web/)
 
-**Live site: [fundprism.sai9.tech](https://fundprism.sai9.tech)** ([copy on GitHub Pages](https://aman0-007.github.io/fundprism-web/))
+</div>
 
-[![FundPrism home page](docs/home.png)](https://fundprism.sai9.tech)
+![FundPrism on a laptop and a phone](.github/assets/social-preview.jpg)
 
 - **Like with like:** a fund is ranked only against funds in its own category, over the same dates.
 - **Every number shows its working:** select a figure to see the dates, the peers and the sum behind it.
@@ -17,7 +30,7 @@ FundPrism explains what happened. It is not investment advice and does not recom
 
 | Rankings | One fund |
 |---|---|
-| ![Flexi cap funds ranked over nine periods](docs/rankings.png) | ![Overview of one fund](docs/fund.png) |
+| ![Flexi cap funds ranked over nine periods](.github/assets/rankings.png) | ![Overview of one fund](.github/assets/fund.png) |
 
 ## What is in it
 
@@ -88,6 +101,7 @@ If the site lives in a sub-folder, set `NEXT_PUBLIC_BASE_PATH` when building, fo
 ## Where things are
 
 ```
+.github/                     The publish workflow, issue form and README pictures
 scripts/fetch-data.ts        Downloads the data and prints a check of it
 data/                        The downloaded JSON, not in git
 src/app/                     One folder per page. app/data/ writes the JSON files the browser loads
