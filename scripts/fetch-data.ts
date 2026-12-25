@@ -227,7 +227,7 @@ async function main() {
     if (!prices.length || daysApart(prices.at(-1)![0], asOf) > STALE_DAYS) return notes.push(`${x.item.scheme_name}: left out, no recent price`), [];
     const line = onCalendar(prices, dates);
     if (line.values.length < MIN_DAYS) return notes.push(`${x.item.scheme_name}: left out, under six months old`), [];
-    return [{ ...x, ...line }];
+    return [{ ...x, ...line, pricedTo: prices.at(-1)![0] }];
   });
 
   const ids = new Set<string>([EXAMPLE_FUND.id]);
@@ -239,7 +239,7 @@ async function main() {
     return id;
   };
 
-  const funds = await each(kept, async ({ item, category, startIndex, values }): Promise<FundData> => {
+  const funds = await each(kept, async ({ item, category, startIndex, values, pricedTo }): Promise<FundData> => {
     const of = `/api/v1/funds/${item.scheme_code}`;
     const profile = await get<Profile>(`${of}/profile`);
     const assets = await get<{ points: AumPoint[] }>(`${of}/aum-history`);
@@ -253,7 +253,7 @@ async function main() {
     const costs = (facts?.points ?? []).filter((p) => p.ter_pct !== null);
     const name = fundName(item.scheme_name);
     const meta: FundMeta = {
-      id: idOf(item.scheme_code, name), code: item.scheme_code, name, amcName: item.amc_name, category: category.id, since: dates[startIndex],
+      id: idOf(item.scheme_code, name), code: item.scheme_code, name, amcName: item.amc_name, category: category.id, since: dates[startIndex], pricedTo,
       aum: quarters.at(-1)?.aum ?? null, ter: profile?.costs.ter_pct ?? item.ter_pct, riskometer: levelOf(profile?.riskometer ?? null),
       exitLoad: profile?.costs.exit_load_text ?? null, minSip: profile?.investor_fit.min_sip_amount ?? null, lockIn: profile?.investor_fit.lock_in_years ?? null,
     };

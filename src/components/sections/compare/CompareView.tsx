@@ -46,7 +46,7 @@ export function CompareView({ funds, start }: { funds: Listed[]; start: string[]
     setReady(true);
   }, [funds]);
   useEffect(() => {
-    if (ready) window.history.replaceState(null, "", `?f=${ids.map((i) => i ?? "").join(",")}`);
+    if (ready) window.history.replaceState(null, "", `?f=${ids.map((i) => i ?? "").join(",").replace(/,+$/, "")}`);
   }, [ids, ready]);
 
   // Nothing is loaded until the address has been read, so a shared link does not fetch the starting funds first.

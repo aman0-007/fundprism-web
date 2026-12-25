@@ -45,7 +45,7 @@ export function FundHeader({ meta, rival, asOf, assetsTo }: Props) {
       <div className="grid gap-5 md:grid-cols-[1fr_20rem] md:items-end">
         <div>
           <h1 className="text-2xl leading-[1.2] sm:text-[2.625rem]">{meta.name}</h1>
-          <p className="mt-1 text-muted max-sm:text-sm sm:mt-2">{meta.amcName}. Direct plan, growth option. Figures to {day(asOf)}.</p>
+          <p className="mt-1 text-muted max-sm:text-sm sm:mt-2">{meta.amcName}. Direct plan, growth option. Figures to {day(asOf)}{meta.pricedTo && meta.pricedTo < asOf ? `, using its latest price, from ${day(meta.pricedTo)}` : ""}.</p>
           <div className="mt-3 flex flex-wrap gap-2 text-[0.9375rem] sm:mt-4 sm:gap-3">
             <Link href={`/lab/?fund=${meta.id}`} className="rounded-card bg-action px-4 py-2 font-semibold text-white hover:bg-action-dark">Calculate<span className="max-sm:hidden"> with this fund</span></Link>
             <Link href={`/compare/?f=${meta.id},${rival}`} className="rounded-card border border-line bg-paper px-4 py-2 font-semibold hover:border-brand hover:text-brand">Compare<span className="max-sm:hidden"> it</span></Link>

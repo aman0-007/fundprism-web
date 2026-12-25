@@ -24,6 +24,8 @@ export interface FundMeta {
   category: CategoryId;
   /** First day with a price in our data. Direct plans began in January 2013. */
   since: string;
+  /** Day of its latest price. Some fund houses publish a day later than the rest. */
+  pricedTo?: string;
   /** ₹ crore, average over the latest quarter, all plans of the fund. */
   aum: number | null;
   /** % a year. */
