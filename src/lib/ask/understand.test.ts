@@ -4,7 +4,7 @@ import type { AskFile, AskFund } from "./types";
 import { applyFilter, understand } from "./understand";
 
 const fund = (id: string, name: string, house: string, category: CategoryId, aum: number, extra: Partial<AskFund> = {}): AskFund => ({
-  id, name, amcName: `${house} Mutual Fund`, category, aum, ter: 0.8, returns: { "1Y": { value: 0.1, rank: 1, count: 9 }, "3Y": { value: 0.15, rank: 1, count: 9 }, "5Y": { value: 0.15, rank: 1, count: 9 } }, vol: 0.15, sharpe: 0.5, up: 1, down: 1, monthly: [], holds: true, ...extra,
+  id, name, amcName: `${house} Mutual Fund`, category, aum, ter: 0.8, returns: { "1Y": { value: 0.1, rank: 1, count: 9 }, "3Y": { value: 0.15, rank: 1, count: 9 }, "5Y": { value: 0.15, rank: 1, count: 9 } }, falls: { "3Y": 0.2 }, years: { "2023": [0.3, 0.1], "2025": [0.05, 0.12], "2026": [0.02, 0.09] }, vol: 0.15, sharpe: 0.5, up: 1, down: 1, monthly: [], holds: true, ...extra,
 });
 const FUNDS = [
   fund("hdfc-flexi-cap", "HDFC Flexi Cap Fund", "HDFC", "flexi-cap", 90000, { ter: 0.7 }),
@@ -24,7 +24,7 @@ const FUNDS = [
   fund("invesco-india-contra", "Invesco India Contra Fund", "Invesco", "contra", 19000),
 ];
 const COMPANIES = ["HDFC Bank Ltd", "Reliance Industries Ltd", "Infosys Ltd", "Tata Consultancy Services Ltd", "ITC Ltd", "Larsen & Toubro Ltd", "Tata Motors Ltd", "Axis Bank Ltd", "State Bank of India", "Power Grid Corporation of India Ltd", "Parag Milk Foods Ltd"].map((name) => ({ name, by: [[0, 0.05]] as [number, number][] }));
-const FILE: AskFile = { funds: FUNDS, companies: COMPANIES };
+const FILE: AskFile = { funds: FUNDS, companies: COMPANIES, openYear: "2026" };
 const ask = (q: string, before?: string[]) => understand(q, FILE, before);
 
 describe("understand", () => {
@@ -126,6 +126,33 @@ describe("understand", () => {
     expect(top("top five small cap funds")).toBe(5);
     expect(top("best 3 year return small cap funds")).toBe(null);
     expect(ask("large cap vs mid cap")).toMatchObject({ kind: "categories", categories: ["large-cap", "mid-cap"] });
+  });
+  it("answers for one calendar year", () => {
+    const list = (q: string) => { const a = ask(q); return a.kind === "list" ? a.filter : a; };
+    expect(list("Best small cap fund in 2023")).toMatchObject({ category: "small-cap", period: "2023", sort: { field: "return", descending: true } });
+    expect(list("Which flexi cap funds fell least in 2023")).toMatchObject({ category: "flexi-cap", period: "2023", sort: { field: "fall", descending: false } });
+    expect(list("mid cap funds that fell the most last year")).toMatchObject({ period: "2025", sort: { field: "fall", descending: true } });
+    expect(list("small cap funds that returned over 20% in 2023")).toMatchObject({ period: "2023", conditions: [{ field: "return", over: true, value: 0.2 }] });
+    expect(list("flexi cap funds that fell less than 15% in 2023")).toMatchObject({ period: "2023", conditions: [{ field: "fall", over: false, value: 0.15 }], sort: { field: "fall", descending: false } });
+    expect(list("top 3 hdfc funds this year")).toMatchObject({ house: "HDFC Mutual Fund", period: "2026", top: 3 });
+    expect(list("which small cap funds fell least")).toMatchObject({ period: "3Y", sort: { field: "fall", descending: false } });
+    expect(ask("hdfc flexi cap in 2023")).toMatchObject({ kind: "fund", id: "hdfc-flexi-cap", tab: "performance", year: "2023", chart: "Return in each calendar year" });
+    expect(ask("how much did sbi small cap fall in 2023")).toMatchObject({ kind: "fund", id: "sbi-small-cap", tab: "risk", year: "2023" });
+    expect(ask("hdfc flexi cap vs quant flexi cap in 2023")).toMatchObject({ kind: "compare", year: "2023" });
+  });
+  it("says so when a year cannot be used", () => {
+    expect(ask("best small cap funds in 2008")).toMatchObject({ kind: "missing", about: "year", what: "2008" });
+    expect(ask("best small cap funds in the covid crash")).toMatchObject({ kind: "missing", about: "year", what: "2020" });
+    expect(ask("return of hdfc flexi cap since 2023")).toMatchObject({ kind: "missing", about: "span", id: "hdfc-flexi-cap" });
+    expect(ask("best flexi cap funds between 2023 and 2025")).toMatchObject({ kind: "missing", about: "span" });
+    expect(ask("which funds owned infosys in 2023")).toMatchObject({ kind: "company", unused: "2023" });
+    expect(ask("which funds owned zomato in 2023").kind).not.toBe("list");
+    expect(ask("cheapest small cap funds in 2023")).toMatchObject({ kind: "list", unused: "2023" });
+    expect(ask("best small cap funds in 2023").unused).toBe(null);
+  });
+  it("does not take an amount for a year", () => {
+    expect(ask("small cap funds with aum over 2000 crore")).toMatchObject({ kind: "list", filter: { period: "3Y", conditions: [{ field: "aum", value: 2000 }] } });
+    expect(ask("small cap funds with aum above 2023")).toMatchObject({ kind: "list", filter: { period: "3Y" } });
   });
   it("asks which fund, and admits when it does not understand", () => {
     expect(ask("open the drawdown chart").kind).not.toBe("unknown");

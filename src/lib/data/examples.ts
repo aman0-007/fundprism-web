@@ -27,7 +27,7 @@ export function askExamples() {
     { title: "Find similar funds", text: "By the companies they own and how they move.", questions: [`Funds similar to ${short(small)}`] },
     { title: "Analyse one fund", text: "What stands out, then every chart.", questions: [`Analyse ${short(mid)}`, `How risky is ${short(small)}?`] },
     { title: "See who owns a company", text: "Every fund that holds it, and how much.", questions: [`Which funds own ${company}?`] },
-    { title: "Filter the list", text: "By cost, size, return or risk.", questions: ["Small cap funds with cost under 0.7%", "Calmest large cap funds"] },
+    { title: "Filter the list", text: "By cost, size, risk, or one year’s return.", questions: ["Small cap funds with cost under 0.7%", "Calmest large cap funds", "Which flexi cap funds fell least in 2020?"] },
     { title: "Understand a figure", text: "In plain words, with the fund’s own number.", questions: ["What is a Sharpe ratio?", `Expense ratio of ${short(flexi)}`] },
   ];
 }

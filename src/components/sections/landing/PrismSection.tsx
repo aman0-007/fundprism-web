@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { LogoMark } from "@/components/layout/Logo";
-import { AskBoxLink, askHref } from "@/components/sections/ask/AskBox";
+import { AskBoxLink } from "@/components/sections/ask/AskBox";
+import { askHref } from "@/config/navigation";
 import { COLORS } from "@/config/theme";
 import { pct } from "@/lib/format";
 

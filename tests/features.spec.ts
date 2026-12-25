@@ -75,6 +75,27 @@ test("Ask Prism answers with the right fund", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Sharpe ratio of HDFC Flexi Cap" })).toBeVisible();
 });
 
+test("Ask Prism answers for one year", async ({ page }) => {
+  await page.goto(`ask/?q=${encodeURIComponent("Which flexi cap funds fell least in 2020")}`);
+  await expect(page.getByRole("heading", { name: "Flexi Cap funds, smallest fall in 2020 first" })).toBeVisible();
+  await page.goto(`ask/?q=${encodeURIComponent("Best small cap fund in 2023")}`);
+  await expect(page.getByRole("heading", { name: "Small Cap funds, highest return in 2023 first" })).toBeVisible();
+});
+
+test("fund search hands a question to Ask Prism", async ({ page }) => {
+  for (const start of ["", "ask/"]) {
+    await page.goto(start);
+    await page.getByRole("button", { name: "Search funds" }).first().click();
+    await page.getByRole("combobox").fill("cheapest small cap funds");
+    await page.getByRole("option", { name: /^Ask Prism/ }).click();
+    await expect(page.getByRole("heading", { name: "Small Cap funds, cheapest first" })).toBeVisible();
+  }
+});
+
+test("the tab icon is there for browsers that ask for it by its old name", async ({ request }) => {
+  expect((await request.get("favicon.ico")).status()).toBe(200);
+});
+
 test("the theme button changes the theme and is remembered", async ({ page }) => {
   await page.goto("");
   const theme = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);

@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PrismLoader } from "@/components/layout/Logo";
 import { Loading } from "@/components/ui/Loading";
+import { askHref } from "@/config/navigation";
 import type { AskFile, Understood } from "@/lib/ask/types";
 import { understand } from "@/lib/ask/understand";
 import { FILES, useFiles } from "@/lib/data/client";
-import { AskBox, askHref } from "./AskBox";
+import { AskBox } from "./AskBox";
 import { AdviceAnswer, CategoriesAnswer, CompanyAnswer, CompareAnswer, ExplainAnswer, FundAnswer, ListAnswer, MissingAnswer, OwnersAnswer, SimilarAnswer, WhichAnswer } from "./answers";
 import { Answer, Chips, shortName, type Ask } from "./parts";
 
@@ -74,6 +75,7 @@ export function AskView({ examples }: { examples: Example[] }) {
         ) : (
           <div key={asked.question + asked.about.join()} className="arrive">
             <Reading answer={answer} file={file} question={asked.question} ask={ask} />
+            {answer.unused && <p className="mb-8 max-w-prose border-l-2 border-brand pl-4">You asked about {answer.unused}, but these are the latest figures. For past years Prism only has returns and falls.</p>}
             <Shown answer={answer} file={file} question={asked.question} examples={examples} ask={ask} />
           </div>
         )}

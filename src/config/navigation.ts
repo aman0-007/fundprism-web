@@ -39,3 +39,6 @@ export const PAGES: Page[] = [
   { href: "/methods/", name: "Methods", summary: "The formula and a plain explanation for every measure." },
   { href: "/ask/", name: "Ask Prism", summary: "Type a question and get charts: compare funds, find similar ones or see who owns a company." },
 ];
+
+/** A question on the Ask Prism page. `about` is the funds that "it" points to. */
+export const askHref = (question: string, about: string[] = []) => `/ask/?q=${encodeURIComponent(question)}${about.length ? `&of=${about.join(",")}` : ""}`;

@@ -3,7 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Loading } from "@/components/ui/Loading";
-import { fundHref } from "@/config/navigation";
+import { askHref, fundHref } from "@/config/navigation";
 import { CATEGORIES } from "@/config/universe";
 import { FILES, useFiles } from "@/lib/data/client";
 import { crore } from "@/lib/format";
@@ -30,6 +30,8 @@ export interface SearchRequest {
   /** Choices other than funds, listed above them. */
   extra?: Group[];
   onPick: (id: string) => void;
+  /** Takes the text to Ask Prism when no fund has that name. Left out where a fund has to be chosen. */
+  onAsk?: (question: string) => void;
 }
 
 const Context = createContext<(r: SearchRequest) => void>(() => {});
@@ -48,6 +50,8 @@ export function useGoToFund() {
       title: here ? "Switch fund" : "Find a fund",
       current: here,
       onPick: (id) => router.push(fundHref(id, (here && tab) || "overview"), { scroll: !here }),
+      // The Ask Prism page reads its address when it opens, so there it is opened afresh.
+      onAsk: (q) => (section === "ask" ? window.location.assign(`?q=${encodeURIComponent(q)}`) : router.push(askHref(q))),
     });
   }, [open, router, section, fund, tab]);
 }
@@ -118,6 +122,9 @@ function find(funds: SearchFund[], query: string, extra: Group[] = []): Group[] 
   ].filter((g) => g.options.length);
 }
 
+/** Stands for the question itself in the list of results. */
+const ASK = "ask-prism";
+
 function Panel({ request, close }: { request: SearchRequest; close: () => void }) {
   const files = useFiles<SearchFund[]>([FILES.funds]);
   const funds = files.status === "ready" ? files.data[0] : null;
@@ -127,7 +134,12 @@ function Panel({ request, close }: { request: SearchRequest; close: () => void }
   const id = useId();
   const typed = query.trim() !== "";
 
-  const groups = useMemo(() => (funds ? (typed ? find(funds, query, request.extra) : browse(funds, request)) : []), [funds, query, typed, request]);
+  const groups = useMemo(() => {
+    if (!funds) return [];
+    if (!typed) return browse(funds, request);
+    const found = find(funds, query, request.extra);
+    return found.length || !request.onAsk ? found : [{ heading: "No fund has that name", options: [{ id: ASK, name: `Ask Prism: “${query.trim()}”` }] }];
+  }, [funds, query, typed, request]);
   const options = groups.flatMap((g) => g.options);
   const open = (o: Option) => o.id === request.current || !request.taken?.includes(o.id);
 
@@ -139,7 +151,8 @@ function Panel({ request, close }: { request: SearchRequest; close: () => void }
   const pick = (o: Option | undefined) => {
     if (!o || !open(o)) return;
     close();
-    if (o.id !== request.current) request.onPick(o.id);
+    if (o.id === ASK) request.onAsk?.(query.trim());
+    else if (o.id !== request.current) request.onPick(o.id);
   };
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.nativeEvent.isComposing) return;
@@ -174,6 +187,7 @@ function Panel({ request, close }: { request: SearchRequest; close: () => void }
           autoCorrect="off"
           spellCheck={false}
           enterKeyHint="go"
+          maxLength={200}
           value={query}
           onChange={(e) => type(e.target.value)}
           onKeyDown={onKeyDown}
@@ -213,13 +227,14 @@ function Panel({ request, close }: { request: SearchRequest; close: () => void }
             ))}
           </div>
         )}
+        {funds && options[0]?.id === ASK && <p className="px-5 pt-2 pb-5 text-sm text-muted">Prism can compare funds, filter them, or say who owns a company.</p>}
         {funds && !options.length && (
           <p className="px-5 py-8">
             No fund matches “{query.trim()}”. Try the fund house, such as HDFC, or a category, such as small cap.
           </p>
         )}
       </div>
-      <p role="status" className="sr-only">{funds && typed ? `${options.length} results` : ""}</p>
+      <p role="status" className="sr-only">{funds && typed ? (options[0]?.id === ASK ? "No fund has that name. Press Enter to ask Prism." : `${options.length} results`) : ""}</p>
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { CATEGORIES } from "@/config/universe";
 import type { CategoryId } from "@/types";
 import { factIn, themeIn } from "./missing";
 import type { AskFile, AskFund, Condition, Field, Filter, Intent, Mention, Understood } from "./types";
+import { figure, whenIn, yearsOf } from "./years";
 
 /**
  * Turns a typed question into something the page can show. It works by rules:
@@ -32,7 +33,7 @@ const STOP = new Set(
     "good bad best better worst great top bottom high higher highest low lower lowest most least more less much many any all every each some other others one two three four five ten first last latest recent now today year years yr yrs month months day days week " +
     "return returns performance perform performing performed risk risky riskier safe safer cost costs costly cheap cheaper cheapest expense expenses ratio fee fees charge charges size big bigger biggest large larger largest small smaller smallest assets aum " +
     "own owns owned owning hold holds holding holdings held stock stocks share shares company companies sector sectors portfolio invest invests invested investing investment buy buying sell money equity rank ranks ranking ranked category peers index market overlap common both together " +
-    "under over above below than within upto around near up down out into from since during indian sharpe alpha beta volatility volatile sip lumpsum nav rolling drawdown fall falls crash quartile really actually just also only very too quite doing going still even ever " +
+    "under over above below than within upto around near up down out into from since during indian sharpe alpha beta volatility volatile sip lumpsum nav rolling drawdown fall falls fell fallen drop dropped lost lose loss losses decline declined held crash covid pandemic crisis previous date ytd quartile really actually just also only very too quite doing going still even ever " +
     "me ka ki ke ko se hai hain kya kaisa kaise kaisi kitna kitni kitne kaun kaunsa konsa accha acha achha sabse aur mein bhai sir batao bata dikhao").split(" "),
 );
 /** Category words: they narrow a search but do not name a fund on their own. */
@@ -174,6 +175,7 @@ const MEASURES: [RegExp, string][] = [
   [/rolling/, "rolling"], [/xirr|\bsip\b/, "sip"], [/calendar/, "calendar"], [/excess return/, "excess"], [/moving average/, "average"], [/quartile|\bq[1-4]\b/, "quartile"], [/correlat/, "correlation"], [/overlap/, "overlap"],
   [/factor|style/, "factors"], [/net flow|inflow|outflow|\bflows?\b/, "flows"], [/market share/, "share"], [/expense|\bter\b|\bcosts?\b|\bfees?\b/, "cost"], [/median/, "median"], [/cagr|absolute return/, "return"],
 ];
+const YEARLY_CHART = "Return in each calendar year";
 const measureIn = (t: string) => MEASURES.find(([r]) => r.test(t))?.[1] ?? null;
 
 const TAB_WORDS: [RegExp, FundTab][] = [
@@ -197,7 +199,8 @@ function periodIn(t: string, ids: string[]): string | null {
   return id && ids.includes(id) ? id : null;
 }
 
-const FIELD: Record<Field, string> = { ter: "costs?|expense ratios?|expenses?|ter|fees?|charges?", aum: "aum|assets|size", vol: "volatility|swings?", sharpe: "sharpe(?: ratio)?", return: "returns?|returned|gain(?:ed|s)?|cagr" };
+const FELL = "fell|falls?|fallen|drop(?:s|ped)?|lost|lose|loss(?:es)?|crash(?:es|ed)?|declin(?:e|es|ed)|draw ?downs?";
+const FIELD: Record<Field, string> = { fall: FELL, ter: "costs?|expense ratios?|expenses?|ter|fees?|charges?", aum: "aum|assets|size", vol: "volatility|swings?", sharpe: "sharpe(?: ratio)?", return: "returns?|returned|gain(?:ed|s)?|cagr" };
 const OP = "(under|below|less than|lower than|at most|up ?to|<=?|over|above|more than|greater than|higher than|at least|>=?)";
 const AMOUNT = "₹? ?(?:rs\\.? ?)?(\\d[\\d,]*(?:\\.\\d+)?)(?!\\d| ?-?(?:y|yr|yrs|years?|months?)\\b) ?(%|percent|lakh ?(?:cr|crores?)?|l ?cr|k|thousand|crores?|cr)?";
 
@@ -207,12 +210,18 @@ function conditionsIn(t: string): Condition[] {
     if (!m) return [];
     const amount = Number(m[2].replace(/,/g, ""));
     const unit = m[3] ?? "";
-    const value = field === "return" || field === "vol" ? amount / 100 : field === "aum" ? amount * (/^(lakh|l)/.test(unit) ? 1e5 : /^(k|thousand)/.test(unit) ? 1000 : 1) : amount;
+    const value = field === "return" || field === "fall" || field === "vol" ? amount / 100 : field === "aum" ? amount * (/^(lakh|l)/.test(unit) ? 1e5 : /^(k|thousand)/.test(unit) ? 1000 : 1) : amount;
     return [{ field, over: /over|above|more|greater|higher|least|>/.test(m[1]), value }];
   });
 }
 
+const near = (a: string, b: string) => new RegExp(`\\b(?:${a})\\b.{0,12}\\b(?:${b})\\b|\\b(?:${b})\\b.{0,12}\\b(?:${a})\\b`);
+const FELL_LEAST = near("least|less|smallest|lowest|shallowest|mildest|best", FELL);
+const FELL_MOST = near("most|more|biggest|largest|deepest|worst|hardest|highest|steepest", FELL);
+
 function sortIn(t: string): Filter["sort"] | null {
+  if (FELL_LEAST.test(t) || /held up/.test(t)) return { field: "fall", descending: false };
+  if (FELL_MOST.test(t)) return { field: "fall", descending: true };
   if (/cheap|(low|least|lowest)[- ](cost|expense|fee|ter)/.test(t)) return { field: "ter", descending: false };
   if (/costl|expensive|high(est)? (cost|expense|fee)/.test(t)) return { field: "ter", descending: true };
   if (/(low|least|lowest|less)[- ](risk|volatil|swing)|least risky|calm|stead(y|iest)|\bstable|safest/.test(t)) return { field: "vol", descending: false };
@@ -231,7 +240,7 @@ function categoryIn(t: string): CategoryId | null {
 }
 
 /** Every company asked about, when a question names more than one: "funds that own both TCS and Infosys". */
-function severalCompanies(t: string, { funds, companies }: AskFile): number[] {
+function severalCompanies(t: string, { funds, companies }: Pick<AskFile, "funds" | "companies">): number[] {
   const parts = t.split(/,|\band\b|\bboth\b|\bplus\b/).filter((p) => p.trim());
   if (parts.length < 2) return [];
   const named = parts.flatMap((p) => {
@@ -261,14 +270,22 @@ export function understand(question: string, { funds, companies }: AskFile, befo
   const mentions = found.map(({ said, id, others }): Mention => ({ said, id, others }));
   const carried = !found.length && before.length > 0 && POINTS_BACK.test(t);
   let ids = carried ? before : mentions.map((m) => m.id);
-  const done = (intent: Intent): Understood => ({ ...intent, mentions: "id" in intent || "ids" in intent ? mentions : [], carried });
+  const known = yearsOf(funds);
+  // With no fund named, "the covid crash" is a question about 2020. One fund has its own chart of bad markets.
+  const when = whenIn(ids.length ? t : t.replace(/\b(covid|pandemic)( ?19)?\b/, "2020"), known);
+  const year = when?.kind === "year" ? when.year : null;
+  const usesYear = (x: Intent) =>
+    x.kind === "list" ? [x.filter.sort, ...x.filter.conditions].some((c) => c.field === "return" || c.field === "fall")
+    : x.kind === "fund" ? !["portfolio", "flows", "peers"].includes(x.tab)
+    : !["explain", "company", "owners", "similar"].includes(x.kind);
+  const done = (intent: Intent): Understood => ({ ...intent, mentions: "id" in intent || "ids" in intent ? mentions : [], carried, unused: year && year !== known.at(-1) && !usesYear(intent) ? year : null });
 
   if (ADVICE.test(t)) return done({ kind: "advice", ids: ids.slice(0, 4) });
 
   // What there are no figures for comes first, so that the nearest fund is never shown in its place.
   const theme = themeIn(t);
   const houseOf = () => (found.length ? funds.find((f) => f.id === ids[0])!.amcName : null);
-  const missing = (about: "fund" | "sector" | "fact" | "name", what: string, id: string | null): Understood => ({ ...done({ kind: "missing", about, what, house: houseOf(), id }), mentions: [] });
+  const missing = (about: Extract<Intent, { kind: "missing" }>["about"], what: string, id: string | null): Understood => ({ ...done({ kind: "missing", about, what, house: houseOf(), id }), mentions: [] });
   const inCompany = theme !== null && company.words.length > 1 && theme.said.split(" ").some((w) => company.words.includes(w));
   if (theme && !inCompany) {
     // "HDFC Flexi Cap in pharma" is about a fund that is covered; "HDFC Pharma Fund" is not one.
@@ -278,6 +295,8 @@ export function understand(question: string, { funds, companies }: AskFile, befo
   }
   const fact = factIn(t);
   if (fact) return missing("fact", fact, ids[0] ?? null);
+  if (when?.kind === "none") return missing("year", when.year, ids[0] ?? null);
+  if (when?.kind === "span") return missing("span", when.said, ids[0] ?? null);
 
   if (OWNS.test(t) && /\bfunds?\b|\bwho\b|\bwhich\b/.test(t)) {
     const several = severalCompanies(t, { funds, companies });
@@ -308,7 +327,7 @@ export function understand(question: string, { funds, companies }: AskFile, befo
   // "HDFC Flexi Cap vs Nifty" is about one fund: its own charts already set it against its index.
   const compare = COMPARE.test(t) && !(ids.length === 1 && /\b(nifty|sensex|index|benchmark)\b/.test(t));
 
-  if (ids.length > 1 && !(similar && !compare && found.length === 1)) return done({ kind: "compare", ids: ids.slice(0, 4) });
+  if (ids.length > 1 && !(similar && !compare && found.length === 1)) return done({ kind: "compare", ids: ids.slice(0, 4), year });
   if (similar && ids.length) return done({ kind: "similar", id: ids[0] });
 
   // "HDFC funds" asks for a list, "HDFC Flexi Cap Fund" for one fund.
@@ -318,21 +337,24 @@ export function understand(question: string, { funds, companies }: AskFile, befo
     const kinds = CATEGORIES.map((c) => c.id).filter((id) => t.split(SPLIT).some((p) => categoryIn(p) === id));
     if (kinds.length > 1) return done({ kind: "categories", categories: kinds });
   }
-  if (!ids.length && (house || conditions.length || (sort && (category || plural || /\bfund\b/.test(t))) || (category && !measure))) {
+  if (!ids.length && (house || conditions.length || ((sort || (year && plural && !asked)) && (category || plural || /\bfund\b/.test(t))) || (category && !measure))) {
     const periods = [...new Set(funds.flatMap((f) => Object.keys(f.returns)))];
     const top = t.replace(/\b(one|two|three|five|six|seven|ten)\b/g, (w) => NUMBER_WORDS[w]).match(/\b(?:top|best|first|cheapest|largest) (\d{1,2})\b(?! ?-?(?:y|yrs?|years?|m|months?)\b)/);
-    return { ...done({ kind: "list", filter: { category, house, period: periodIn(t, periods) ?? "3Y", conditions, sort: sort ?? { field: conditions[0]?.field ?? "return", descending: conditions[0] ? conditions[0].over : true }, top: top ? Number(top[1]) : null } }), mentions: [] };
+    const fallback = conditions[0] ? { field: conditions[0].field, descending: conditions[0].over } : { field: new RegExp(`\\b(${FELL})\\b`).test(t) ? "fall" as const : "return" as const, descending: true };
+    return { ...done({ kind: "list", filter: { category, house, period: year ?? periodIn(t, periods) ?? "3Y", conditions, sort: sort ?? fallback, top: top ? Number(top[1]) : null } }), mentions: [] };
   }
 
-  if (compare && ids.length === 1) return done({ kind: "compare", ids: [...before.filter((b) => b !== ids[0]), ids[0]].slice(-4) });
+  if (compare && ids.length === 1) return done({ kind: "compare", ids: [...before.filter((b) => b !== ids[0]), ids[0]].slice(-4), year });
   const wantsChart = CHART.test(t) || /\bshow\b/.test(t);
   const chart = CHARTS.find((c) => c.words.test(t)) ?? null;
   if (measure && !(ids.length && wantsChart)) return done({ kind: "explain", method: measure, id: ids[0] ?? null });
   if (ids.length) {
-    if (chart && wantsChart) return done({ kind: "fund", id: ids[0], tab: chart.tab, chart: chart.title });
+    if (chart && wantsChart) return done({ kind: "fund", id: ids[0], tab: chart.tab, chart: chart.title, year });
     // The fund's own name is left out, so "Bank of India Value" is not read as a question about value.
     const rest = found.reduce((x, m) => m.words.reduce((y, w) => y.replace(w, " "), x), t);
-    return done({ kind: "fund", id: ids[0], tab: TAB_WORDS.find(([r]) => r.test(rest))?.[1] ?? "overview", chart: null });
+    const tab = new RegExp(`\\b(${FELL})\\b`).test(rest) ? "risk" : (TAB_WORDS.find(([r]) => r.test(rest))?.[1] ?? "overview");
+    if (year && (tab === "overview" || tab === "performance")) return done({ kind: "fund", id: ids[0], tab: "performance", chart: YEARLY_CHART, year });
+    return done({ kind: "fund", id: ids[0], tab, chart: null, year });
   }
   if (company.matches.length) return { ...done({ kind: "company", company: company.matches[0], others: company.matches.slice(1, 5), id: null }), mentions: [] };
   if (chart || compare || similar || CHART.test(t) || (EXPLAIN.test(t) && TAB_WORDS.some(([r]) => r.test(t)))) return done({ kind: "which" });
@@ -341,7 +363,7 @@ export function understand(question: string, { funds, companies }: AskFile, befo
 
 /** Funds that pass a filter, in its order. Funds without the figure being sorted by are left out. */
 export function applyFilter(funds: AskFund[], filter: Filter): AskFund[] {
-  const read = (f: AskFund, field: Field) => (field === "return" ? (f.returns[filter.period]?.value ?? null) : f[field]);
+  const read = (f: AskFund, field: Field) => figure(f, field, filter.period);
   const passes = (f: AskFund) =>
     (!filter.category || f.category === filter.category) && (!filter.house || f.amcName === filter.house) && read(f, filter.sort.field) !== null &&
     filter.conditions.every((c) => { const v = read(f, c.field); return v !== null && (c.over ? v > c.value : v < c.value); });

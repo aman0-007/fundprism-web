@@ -3,9 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LogoMark } from "@/components/layout/Logo";
+import { askHref } from "@/config/navigation";
 import { useTyping } from "./useTyping";
-
-export const askHref = (question: string, about: string[] = []) => `/ask/?q=${encodeURIComponent(question)}${about.length ? `&of=${about.join(",")}` : ""}`;
 
 interface Props {
   /** The question on screen, shown in the box. */

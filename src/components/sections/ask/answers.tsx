@@ -18,6 +18,7 @@ import { CATEGORIES, categoryById } from "@/config/universe";
 import { similarTo } from "@/lib/ask/similar";
 import type { AskFile, AskFund, Field, Filter, Intent } from "@/lib/ask/types";
 import { applyFilter } from "@/lib/ask/understand";
+import { figure, isYear, periodText, yearOf, yearsOf } from "@/lib/ask/years";
 import { quartileOf } from "@/lib/calculations/peers";
 import { crore, num, pct } from "@/lib/format";
 import { list } from "@/lib/reviews/words";
@@ -36,6 +37,14 @@ const compareAll = (funds: AskFund[]) => `Compare ${funds.map((f) => f.name).joi
 /** The largest funds of the same category, as something to compare with. */
 const largestPeers = (file: AskFile, fund: AskFund, count: number) => file.funds.filter((f) => f.category === fund.category && f.id !== fund.id).sort((a, b) => (b.aum ?? 0) - (a.aum ?? 0)).slice(0, count);
 
+/** What a fund did in one calendar year, in a sentence. */
+function yearSentence(fund: AskFund, year: string, file: AskFile) {
+  const y = yearOf(fund, year, file);
+  if (!y) return `It was not running for all of ${year}, so there is no figure for that year.`;
+  const when = periodText(year, file.openYear);
+  return `${when.charAt(0).toUpperCase()}${when.slice(1)} it returned ${pct(y.value)}, number ${y.rank} of ${y.count} ${categoryById(fund.category).name} funds. Its deepest fall within the year was ${pct(y.fall)}.`;
+}
+
 export function CompareAnswer({ intent, file, ask }: Props<"compare">) {
   const key = intent.ids.join();
   const chosen = useMemo(() => key.split(",").map((id, slot) => ({ id, slot })), [key]);
@@ -50,6 +59,12 @@ export function CompareAnswer({ intent, file, ask }: Props<"compare">) {
   }
   return (
     <Answer title={`${list(funds.map((f) => shortName(f.name)), 4)}, side by side`}>
+      {intent.year && (
+        <div className="card p-5 sm:p-6">
+          <h3 className="mb-3 text-lg">{`${periodText(intent.year, file.openYear).replace("in ", "")}, the year you asked about`}</h3>
+          <PlainTable label={`Figures for ${intent.year}`} head={["Fund", "Return", "Deepest fall"]} rows={funds.map((f) => { const y = f.years[intent.year!]; return [f.name, ...(y ? y.map((v) => pct(v)) : ["Too new", "Too new"])]; })} />
+        </div>
+      )}
       <Comparison funds={file.funds} chosen={chosen} />
       <Link href={`/compare/?f=${key}`} className={button}>Change the funds on the Compare page</Link>
     </Answer>
@@ -78,8 +93,9 @@ export function FundAnswer({ intent, file, ask }: Props<"fund">) {
     return () => watch.disconnect();
   }, [intent.id, intent.chart]);
   const about = intent.chart && found ? `The chart you asked for is outlined below, with the rest of the ${tab.name.toLowerCase()} charts around it.` : intent.tab === "overview" ? undefined : `Here you can see ${tab.about}`;
+  const lead = intent.year ? [yearSentence(fund, intent.year, file), about].filter(Boolean).join(" ") : about;
   return (
-    <Answer title={`${fund.name}${intent.tab === "overview" ? "" : `: ${tab.name.toLowerCase()}`}`} lead={about}>
+    <Answer title={`${fund.name}${intent.tab === "overview" ? "" : `: ${tab.name.toLowerCase()}`}`} lead={lead}>
       <div ref={area}><FundView fund={fund.id} category={fund.category} tab={intent.tab} /></div>
       <nav aria-label={`More about ${fund.name}`} className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <span className="text-muted">On the fund’s own page:</span>
@@ -144,29 +160,36 @@ export function CompanyAnswer({ intent, file, ask }: Props<"company">) {
   );
 }
 
-const FIELD_NAME: Record<Field, (period: string) => string> = { return: (p) => `${p} return${/^([2-9]|10)Y$/.test(p) ? " a year" : ""}`, ter: () => "Yearly cost", aum: () => "Average assets", vol: () => "Volatility, 3Y", sharpe: () => "Sharpe ratio, 3Y" };
-const FIELD_FORMAT: Record<Field, (v: number) => string> = { return: (v) => pct(v), ter: (v) => `${num(v)}%`, aum: crore, vol: (v) => pct(v), sharpe: (v) => num(v) };
-const ORDER: Record<Field, [low: string, high: string]> = { return: ["lowest return first", "highest return first"], ter: ["cheapest first", "costliest first"], aum: ["smallest first", "largest first"], vol: ["calmest first", "largest swings first"], sharpe: ["lowest Sharpe ratio first", "highest Sharpe ratio first"] };
+const FIELD_NAME: Record<Field, (period: string, openYear: string | null) => string> = { return: (p, open) => (isYear(p) ? `Return ${periodText(p, open)}` : `${p} return${/^([2-9]|10)Y$/.test(p) ? " a year" : ""}`), fall: (p, open) => `Deepest fall ${periodText(p, open)}`, ter: () => "Yearly cost", aum: () => "Average assets", vol: () => "Volatility, 3Y", sharpe: () => "Sharpe ratio, 3Y" };
+const FIELD_FORMAT: Record<Field, (v: number) => string> = { return: (v) => pct(v), fall: (v) => pct(v), ter: (v) => `${num(v)}%`, aum: crore, vol: (v) => pct(v), sharpe: (v) => num(v) };
+const ORDER: Record<Field, [low: string, high: string]> = { return: ["lowest return first", "highest return first"], fall: ["smallest fall first", "deepest fall first"], ter: ["cheapest first", "costliest first"], aum: ["smallest first", "largest first"], vol: ["calmest first", "largest swings first"], sharpe: ["lowest Sharpe ratio first", "highest Sharpe ratio first"] };
 
-function describe({ category, house, conditions, sort, period }: Filter) {
+function describe({ category, house, conditions, sort, period }: Filter, openYear: string | null) {
+  // The period is part of the order for a fall, and for the return of one year.
+  const withPeriod = sort.field === "fall" || (sort.field === "return" && isYear(period));
+  const order = ORDER[sort.field][Number(sort.descending)].replace(/ first$/, withPeriod ? ` ${periodText(period, openYear)} first` : " first");
   const which = `${house ? `${house.replace(/ Mutual Fund$/, "")} ` : ""}${category ? `${categoryById(category).name} ` : ""}funds`;
-  const rules = conditions.map((c) => `${FIELD_NAME[c.field](period).toLowerCase().replace("sharpe", "Sharpe").replace(/^(\d+)([ym]) /, (_, n, u) => `${n}${u.toUpperCase()} `)} ${c.over ? "over" : "under"} ${FIELD_FORMAT[c.field](c.value)}`);
-  return `${which.charAt(0).toUpperCase()}${which.slice(1)}${rules.length ? ` with ${rules.join(" and ")}` : ""}, ${ORDER[sort.field][Number(sort.descending)]}`;
+  const rules = conditions.map((c) => `${FIELD_NAME[c.field](period, openYear).toLowerCase().replace("sharpe", "Sharpe").replace(/^(\d+)([ym]) /, (_, n, u) => `${n}${u.toUpperCase()} `)} ${c.over ? "over" : "under"} ${FIELD_FORMAT[c.field](c.value)}`);
+  return `${which.charAt(0).toUpperCase()}${which.slice(1)}${rules.length ? ` with ${rules.join(" and ")}` : ""}, ${order}`;
 }
 
 const FIRST_ROWS = 10;
+/** Figures that belong to a period, rather than to today. */
+const dated = (field: Field) => field === "return" || field === "fall";
 
 export function ListAnswer({ intent: { filter }, file, ask }: Props<"list">) {
   const [all, setAll] = useState(false);
   const found = useMemo(() => applyFilter(file.funds, filter), [file, filter]);
   const { field } = filter.sort;
-  const read = (f: AskFund, x: Field) => (x === "return" ? (f.returns[filter.period]?.value ?? null) : f[x]);
+  const read = (f: AskFund, x: Field) => figure(f, x, filter.period);
+  const name = (x: Field) => FIELD_NAME[x](filter.period, file.openYear);
+  const title = describe(filter, file.openYear);
   const cell = (f: AskFund, x: Field) => { const v = read(f, x); return v === null ? <span className="text-muted">Too new</span> : FIELD_FORMAT[x](v); };
   const funds = filter.top ? found.slice(0, filter.top) : found;
   const rows = all ? funds : funds.slice(0, FIRST_ROWS);
   if (!funds.length) {
     return (
-      <Answer title="No fund fits all of that" lead={`Nothing matches this: ${describe(filter)}. Try a looser limit.`}>
+      <Answer title="No fund fits all of that" lead={`Nothing matches this: ${title}. Try a looser limit.`}>
         {filter.category && <Chips label="Ask next" ask={ask} items={[[`All ${categoryById(filter.category).name} funds`, `All ${categoryById(filter.category).name} funds`]]} />}
       </Answer>
     );
@@ -174,12 +197,12 @@ export function ListAnswer({ intent: { filter }, file, ask }: Props<"list">) {
   const columns: Field[] = [...new Set<Field>([field, "return", "ter", "vol", "aum"])];
   const drawn = funds.slice(0, 12);
   return (
-    <Answer title={describe(filter)} lead={`${funds.length} ${funds.length === 1 ? "fund" : "funds"}${filter.top && found.length > funds.length ? ` of ${found.length}` : ""}. This is a list by one figure, not a recommendation.`}>
-      <ChartCard title={FIELD_NAME[field](filter.period)} anchor="Ask list" reading={funds.length > drawn.length ? `The first ${drawn.length} of ${funds.length}. Select a bar to analyse the fund.` : "Select a bar to analyse the fund."} note="Direct plans, after costs.">
-        <BarChart horizontal showValues categories={drawn.map((f) => shortName(f.name))} series={[{ name: FIELD_NAME[field](filter.period), color: COLORS.fund, negativeColor: COLORS.below, values: drawn.map((f) => read(f, field)) }]} format={FIELD_FORMAT[field]} height={drawn.length * 34 + 40} label={describe(filter)} onSelect={(i) => ask(`Analyse ${drawn[i].name}`)} />
+    <Answer title={title} lead={`${funds.length} ${funds.length === 1 ? "fund" : "funds"}${filter.top && found.length > funds.length ? ` of ${found.length}` : ""}. ${isYear(filter.period) && dated(field) ? `Funds that did not run for all of ${filter.period} are left out. ` : ""}This is a list by one figure, not a recommendation.`}>
+      <ChartCard title={name(field)} anchor="Ask list" reading={funds.length > drawn.length ? `The first ${drawn.length} of ${funds.length}. Select a bar to analyse the fund.` : "Select a bar to analyse the fund."} note={field === "fall" ? "The largest drop from a high to a later low in that time, in per cent. Direct plans, after costs." : "Direct plans, after costs."}>
+        <BarChart horizontal showValues categories={drawn.map((f) => shortName(f.name))} series={[{ name: name(field), color: COLORS.fund, negativeColor: COLORS.below, values: drawn.map((f) => read(f, field)) }]} format={FIELD_FORMAT[field]} height={drawn.length * 34 + 40} label={title} onSelect={(i) => ask(`Analyse ${drawn[i].name}`)} />
       </ChartCard>
       <div className="card p-5 sm:p-6">
-        <PlainTable wide label="Funds that match" head={["Fund", ...(filter.category ? [] : ["Category"]), ...columns.map((c) => FIELD_NAME[c](filter.period))]} rows={rows.map((f) => [<FundLink key={f.id} fund={f} />, ...(filter.category ? [] : [categoryById(f.category).name]), ...columns.map((c) => cell(f, c))])} />
+        <PlainTable wide label="Funds that match" head={["Fund", ...(filter.category ? [] : ["Category"]), ...columns.map(name)]} rows={rows.map((f) => [<FundLink key={f.id} fund={f} />, ...(filter.category ? [] : [categoryById(f.category).name]), ...columns.map((c) => cell(f, c))])} />
         {funds.length > FIRST_ROWS && <button type="button" onClick={() => setAll(!all)} className={`mt-4 ${button}`}>{all ? "Show fewer" : `Show all ${funds.length}`}</button>}
       </div>
       {funds.length > 1 && <Chips label="Ask next" ask={ask} items={[[`Compare the first ${Math.min(4, funds.length)}`, compareAll(funds.slice(0, 4))]]} />}
@@ -280,6 +303,16 @@ export function MissingAnswer({ intent: { about, what, house, id }, file, ask }:
     return (
       <Answer title={`Prism does not have the ${what}`} lead={`${fund ? `It is on the fund house’s website, in the factsheet of ${fund.name}.` : "It is on the fund house’s website, in the fund’s factsheet."} FundPrism has prices, risk, holdings, size and yearly cost.`}>
         {fund && <Chips label="It can show you" ask={ask} items={[[`Analyse ${shortName(fund.name)}`, `Analyse ${fund.name}`], ["Its yearly cost", `Expense ratio of ${fund.name}`], ["What it holds", `What does ${fund.name} hold`]]} />}
+      </Answer>
+    );
+  }
+  if (about === "year" || about === "span") {
+    const years = yearsOf(file.funds);
+    const full = years.findLast((y) => y !== file.openYear)!;
+    const items: [string, string][] = fund ? [[`${shortName(fund.name)} in ${full}`, `${fund.name} in ${full}`], [`All its returns`, `Performance of ${fund.name}`]] : [[`Flexi Cap funds in ${full}`, `Best flexi cap funds in ${full}`], ["Over three years", "Best flexi cap funds over 3 years"]];
+    return (
+      <Answer title={about === "year" ? `Prism has no figures for ${what}` : `Prism cannot answer for “${what}”`} lead={`It knows each calendar year from ${years[0]} to ${years.at(-1)}, and the last 1, 3, 5 and 10 years. Direct plans, the only ones shown here, began in January 2013.`}>
+        <Chips label="You can ask" ask={ask} items={items} />
       </Answer>
     );
   }
