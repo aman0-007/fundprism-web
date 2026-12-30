@@ -3,7 +3,7 @@ import Link from "next/link";
 import { CategoryGrowth } from "@/components/sections/landing/CategoryGrowth";
 import { Hero } from "@/components/sections/landing/Hero";
 import { PrismSection } from "@/components/sections/landing/PrismSection";
-import { TRY_PERIODS } from "@/components/sections/landing/periods";
+import { GROWTH_RANGES, TRY_PERIODS } from "@/components/sections/landing/periods";
 import { TryIt } from "@/components/sections/landing/TryIt";
 import { BoardPreview, BridgePreview, FallPreview, LinePreview, OverlapPreview } from "@/components/sections/landing/previews";
 import { JsonLd } from "@/components/ui/JsonLd";
@@ -13,6 +13,7 @@ import { SITE_URL, pageMeta } from "@/config/site";
 import { SIZE_COLORS } from "@/config/theme";
 import { CATEGORIES, EXAMPLE_FUND, categoryById } from "@/config/universe";
 import { overlap } from "@/lib/calculations/compare";
+import { lightGrowth } from "@/lib/calculations/light-growth";
 import { sip } from "@/lib/calculations/performance";
 import { PERIODS, rollingReturns } from "@/lib/calculations/returns";
 import { drawdown } from "@/lib/calculations/risk";
@@ -23,7 +24,7 @@ import { benchmarkSeries, fundsIn, getFund, getFunds, getMarket, navSeries } fro
 import { driverPeriod } from "@/lib/data/tabs/drivers";
 import { categoryView, medianRolling, type Cells } from "@/lib/data/views";
 import { day } from "@/lib/format";
-import type { CategoryId, Series } from "@/types";
+import type { CategoryId } from "@/types";
 
 const HOME = pageMeta({
   title: "FundPrism: free mutual fund analysis for India",
@@ -41,10 +42,6 @@ const SIZES: CategoryId[] = ["large-cap", "mid-cap", "small-cap"];
 /** The largest flexi cap funds, which visitors are most likely to know. */
 const familiar = (count: number) => [...categoryView("flexi-cap").rows].filter((r) => r.cells["3Y"]).sort((a, b) => (b.fund.aum ?? 0) - (a.fund.aum ?? 0)).slice(0, count);
 
-const weekly = (s: Series): Series => {
-  const keep = (_: unknown, i: number) => (s.dates.length - 1 - i) % 5 === 0;
-  return { dates: s.dates.filter(keep), values: s.values.filter(keep) };
-};
 /** Every nth value counted back from the last, for the small still pictures. */
 const every = (x: number[], n: number) => x.filter((_, i) => (x.length - 1 - i) % n === 0);
 
@@ -94,7 +91,7 @@ const FAQ = [
 const sectionClass = "mx-auto max-w-7xl px-4 sm:px-6";
 
 export default function Home() {
-  const lines = SIZES.map((id, i) => ({ name: categoryById(id).benchmarkName, color: SIZE_COLORS[i], series: weekly(benchmarkSeries(id)) }));
+  const lines = SIZES.map((id, i) => ({ name: categoryById(id).benchmarkName, color: SIZE_COLORS[i], ...lightGrowth(benchmarkSeries(id), GROWTH_RANGES.map((r) => Number(r.id))) }));
   const { benchmarkName, periods, rows } = categoryView("flexi-cap");
   // Only the four periods shown, to keep the page light.
   const peers = { benchmarkName, periods, rows: rows.map(({ fund, cells }) => ({ fund, cells: Object.fromEntries(TRY_PERIODS.map((p) => [p, cells[p]])) as Cells })) };

@@ -5,7 +5,8 @@ import { addMonths, indexOnOrBefore, isMonthOpen } from "./dates";
 import { alpha, beta, histogram, rollingRisk, skewness, splitGap, tailLoss, trackingError, worstFalls } from "./market-risk";
 import { calendarYears, movingAverage, sip, xirr } from "./performance";
 import { rankPeers, quartileBands, quartileOf, splitAtLevel } from "./peers";
-import { monthlyReturns, periodReturn, rollingReturns } from "./returns";
+import { lightGrowth } from "./light-growth";
+import { growthOf, lastMonths, monthlyReturns, periodReturn, rollingReturns } from "./returns";
 import { correlation, overlap } from "./compare";
 import { assetChange, familyOf, houseShares } from "./industry";
 import { capture, drawdown, ratios, sharpe, volatility } from "./risk";
@@ -246,5 +247,35 @@ describe("spread", () => {
   it("splits ranges by quartile, copes with one value and makes room for the index", () => {
     expect(spread([{ name: "a", value: 0.1, quartile: 2 }, { name: "b", value: 0.1, quartile: 1 }]).columns[0].quartiles).toEqual([{ quartile: 1, count: 1 }, { quartile: 2, count: 1 }]);
     expect(spread([{ name: "a", value: 1 }, { name: "b", value: 2 }], 10, 3).to).toBeGreaterThan(3);
+  });
+});
+
+describe("light growth", () => {
+  /** Rises slowly for 900 days, with one sharp fall whose lowest point lasts a single day. */
+  const DAYS = 900;
+  const LOW = 500;
+  const at = (i: number) => (i === LOW - 1 ? 0.8 : i === LOW ? 0.5 : i === LOW + 1 ? 0.75 : 1) * (100 + i * 0.01);
+  const full = (days: number): Series => ({
+    dates: Array.from({ length: days }, (_, i) => new Date(Date.UTC(2024, 0, 1 + i)).toISOString().slice(0, 10)),
+    values: Array.from({ length: days }, (_, i) => at(i)),
+  });
+
+  it("gives the same deepest fall whichever day it is run", () => {
+    for (const later of [0, 1, 2, 3, 4]) {
+      const s = full(DAYS + later);
+      const { falls, series } = lightGrowth(s, [24]);
+      expect(falls[24]).toBe(drawdown(s).max);
+      expect(falls[24]).toBeCloseTo(at(LOW) / at(LOW - 2) - 1, 10);
+      expect(series.dates.length).toBeLessThan(s.dates.length / 4);
+    }
+  });
+  it("starts each period on its exact first day, so the growth is right", () => {
+    const s = full(DAYS + 3);
+    const { series } = lightGrowth(s, [12, 24]);
+    for (const months of [12, 24]) {
+      const [light, every] = [series, s].map((x) => growthOf(lastMonths(x, months)));
+      expect(light.dates[0]).toBe(every.dates[0]);
+      expect(light.values.at(-1)).toBe(every.values.at(-1));
+    }
   });
 });
